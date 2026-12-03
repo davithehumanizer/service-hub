@@ -1,12 +1,14 @@
 # Suivi des appareils (Device Passport) — plan
 
-Proposition rédigée le 16/10/2026 à partir du livrable **D1.5.6 Integration
-device tracking** (Thomas More Mechelen-Antwerpen, période 5) et d'une lecture
-du code. **Ce plan n'est pas validé** et rien n'est commencé : aucune ligne de
-code, aucune migration, aucun PBI.
+Rédigé le 16/10/2026 à partir du livrable **D1.5.6 Integration device
+tracking** (Thomas More Mechelen-Antwerpen, période 5) et d'une lecture du
+code. Mis à jour le 03/12/2026, après la réunion du 24/11 avec l'auteur du
+livrable et une relecture du code : menu, rôle `contributor`, purge des données
+de démonstration, e-mails.
 
-Les décisions déjà prises sont au §2.1. Les choix du §2.2 sont des valeurs par
-défaut qui restent à confirmer.
+Toutes les décisions sont au §2. Le développement se fait sur la branche
+`feat/device-tracking`, partie de `dev` le 03/12. Au 03/12, aucune ligne
+de code ni aucune migration n'est écrite.
 
 Lire d'abord `CLAUDE.md` (conventions, pièges qui échouent en silence),
 `docs/OPERATIONS.md` (permissions, déploiement) et `docs/migrations.md`.
@@ -85,7 +87,16 @@ La spec précise que ce système n'est pas le passeport produit européen (DPP).
 | Format de l'identifiant | **Préfixe + aléatoire** : `VITES-7K3F9Q` pour une organisation, `SH-7K3F9Q` pour un particulier |
 | Temps passé | **Durée facultative en minutes** sur chaque intervention, et temps passé affiché au tableau de bord de l'organisation |
 
-### 2.2 Choix par défaut, à confirmer
+### 2.2 Prises le 03/12/2026
+
+| Sujet | Décision |
+|---|---|
+| Choix du §2.3 | **Confirmés.** La réunion du 24/11 avec l'auteur du D1.5.6 n'en a changé aucun. |
+| Branche | `feat/device-tracking`, partie de `dev`. Elle est fusionnée dans `dev` à chaque mise en production (lots 1-3, puis 4-7), pour qu'une PR `dev` → `main` n'embarque jamais un module à moitié fait. |
+| Purge des données de démonstration | Un passeport qui pointe vers une **variante fictive d'un modèle réel** est **détaché** de cette variante et garde son historique. Il n'est supprimé que si son **modèle** est fictif (§6.12). C'est un assouplissement de la « contagion stricte » de `docs/demo-data.md`, pour les seuls appareils personnels. |
+| Comptes `contributor` | **Pas d'accès** au module : ce rôle n'a pas `tracking.use`. |
+
+### 2.3 Choix confirmés le 03/12/2026
 
 | Sujet | Proposition |
 |---|---|
@@ -116,8 +127,11 @@ La spec précise que ce système n'est pas le passeport produit européen (DPP).
 | Saisie manuelle | `ManualDeviceEntry.tsx`, `POST /v2/device-models` (modèle manuel) | Un appareil inconnu du catalogue crée un modèle manuel, comme le fait déjà le parcours de réparation |
 | Recherche dans le catalogue | `GET /v2/device-models`, `SearchFilters.tsx` | Étape « Identifier » de l'enregistrement |
 | Stockage de fichiers | `api-gateway/src/storage/` (local ou S3) | Il faut ajouter une lecture `getFile(key)`, car les URL actuelles sont publiques (§6.10) |
-| E-mails | cmd `send_email` de `notifications-service`, modèles en 4 langues dans `user-management` (`sendConfirmationEmail`) | Invitations et transferts |
-| Rôles et permissions | `user-management/src/roles/role-seeder.service.ts` | Deux nouvelles permissions (§5) |
+| E-mails | cmd `send_email` de `notifications-service`. `user-management` a des modèles en 4 langues et `sendAwaited`, qui dit si l'e-mail est parti ; l'invitation d'un contributeur (`sendContributorInvitation`) s'en sert déjà. | Invitations et transferts, sur le même modèle : le responsable ou le détenteur est prévenu quand l'e-mail n'est pas parti |
+| Masquage des logs | `api-gateway/src/common/log-redaction.ts` masque toute clé qui contient `token` | Les jetons d'invitation et de transfert circulent dans un champ nommé `token` |
+| Rôles et permissions | `user-management/src/roles/role-seeder.service.ts`. Rôles : `guest`, `user`, `repairer`, `admin`, et `contributor`, qui n'hérite pas de `user` | Deux nouvelles permissions (§5), sans `contributor` |
+| Menu | `frontend/src/routes/sidebar.tsx`, organisé par intention : Trouver, Contribuer, Impact, Admin | Un nouveau groupe « Mes appareils », entre « Trouver » et « Contribuer » (§8) |
+| Purge des données de démonstration | `devices-service/src/demo-data/demo-data.service.ts` (sélection et SQL), `api-gateway/src/demo-data/demo-data.controller.ts` (fichiers) | À adapter aux passeports (§6.12) |
 | Graphiques | chart.js et react-chartjs-2 (`components/RepairMonitor/OutcomeDonutChart.tsx`…) | Tableau de bord |
 | Timeline | `Timeline` de `@mantine/core` 7.17, déjà installé | Onglet Timeline |
 | Sélecteurs mois et année | `EditPersonalDevice` dans `UserDevices.tsx` | À extraire en `MonthYearSelect` pour la date d'achat |
@@ -167,7 +181,7 @@ n'a rien saisi. Pour les appareils existants, on ne peut donc pas distinguer
 |---|---|---|
 | `id` | uuid PK | |
 | `ownershipId` | uuid FK → `ownerships` | |
-| `type` | enum | Types d'intervention (§2.2), plus les types système `registered`, `status_changed`, `transferred` |
+| `type` | enum | Types d'intervention (§2.3), plus les types système `registered`, `status_changed`, `transferred` |
 | `occurredAt` | date | Jamais dans le futur, avec une tolérance d'un jour (« aujourd'hui » est calculé en UTC côté serveur) |
 | `description` | varchar(255), nullable | Titre de l'entrée (« Écran remplacé ») |
 | `notes` | text, nullable | |
@@ -235,6 +249,11 @@ nullable), `storageKey`, `mimeType`, `kind` (`photo` / `document`),
   format `<epoch-ms>-PascalCase.ts`.
 - **Lancer `schema:log` avant**, parce que certaines entités sont héritées de
   `synchronize: true` et n'ont jamais eu de migration.
+  - Relevé du 03/12 sur la base locale : `ownership-service` est à jour ;
+    `user-management` ne propose que de renommer des index de
+    `user_refresh_tokens`, sans effet sur les données.
+  - La base locale n'est pas la référence : relancer `schema:log` sur la
+    production avant d'écrire la première migration.
 - Le remplissage de `code` pour les lignes existantes se fait en TypeScript
   dans la migration : on génère les codes, puis on vérifie leur unicité.
 
@@ -246,7 +265,7 @@ nullable), `storageKey`, `mimeType`, `kind` (`photo` / `document`),
 
 | Permission | Rôles | Couvre |
 |---|---|---|
-| `tracking.use` | `user`, donc aussi `repairer` et `admin` | Toutes les routes `tracking/*`, `organizations/*`, `invitations/*` |
+| `tracking.use` | `user`, donc aussi `repairer` et `admin`. Pas `contributor`, qui n'hérite pas de `user` (§2.2). | Toutes les routes `tracking/*`, `organizations/*`, `invitations/*` |
 | `organization.admin` | `admin` | `admin/organizations` |
 
 Le seed ne fait qu'ajouter. Après un déploiement, il faut redémarrer
@@ -519,6 +538,31 @@ La visibilité après transfert suit le §5.
 | « Ajouter à mes appareils » (fiche modèle), `JourneyDevicePrompt`, « Mes réparations » | Continuent de créer des appareils, qui reçoivent maintenant un code. Les liens « Voir mes appareils » pointent vers le nouveau module. |
 | Parcours de réparation | Toujours liés par `ownershipId`. Ils n'entrent pas dans la timeline ; la vue d'ensemble affiche seulement un lien vers eux. |
 
+### 6.12 Purge des données de démonstration
+
+La purge (`docs/demo-data.md` §4.4, étape 4) supprime aujourd'hui toute ligne
+de `ownerships` qui appartient à un contributeur ou qui pointe vers un modèle
+ou une variante fictifs. Une fois fusionnée avec le passeport, cette ligne
+porte un historique : la supprimer pour une variante fictive effacerait
+l'historique d'un appareil bien réel. Décision du 03/12 (§2.2) :
+
+| Ligne de `ownerships` | Effet de la purge |
+|---|---|
+| Modèle réel, variante fictive | **Détachée** : `deviceId` passe à `NULL`, le code, l'historique et les pièces jointes restent |
+| Modèle fictif (supprimé par la purge) | Supprimée |
+| Appartenant à un compte contributeur | Supprimée, avec le compte |
+
+- La règle vaut pour toute ligne de `ownerships`, d'un particulier comme d'une
+  organisation. Les parcours, relevés et abonnements gardent la contagion
+  stricte.
+- Une ligne supprimée emporte ses événements, pièces et transferts par cascade.
+  Les **fichiers** des pièces jointes, eux, ne suivent pas : la purge lit leurs
+  `storageKey` avant de supprimer, et `demo-data.controller.ts` (api-gateway)
+  les efface comme il efface déjà les photos fictives.
+- L'aperçu de la purge compte à part les passeports détachés et les passeports
+  supprimés.
+- `docs/demo-data.md` est mis à jour en même temps que le code (lot 1).
+
 ---
 
 ## 7. API (gateway, `/api/v1/…`)
@@ -555,8 +599,10 @@ un champ absent du DTO est supprimé sans erreur.
 
 ## 8. Frontend
 
-- **Menu** : un nouveau groupe « Suivi des appareils » dans
-  `routes/sidebar.tsx`, pour tout utilisateur connecté.
+- **Menu** : un nouveau groupe « Mes appareils » dans `routes/sidebar.tsx`,
+  entre « Trouver » (`nav.find`) et « Contribuer » (`nav.contribute`). Il est
+  réservé aux rôles `customer`, `repairer` et `admin` : ni aux invités, ni aux
+  comptes `contributor`.
 - **Routes** : `/app/tracking`, `/app/tracking/new`, `/app/tracking/devices`,
   `/app/tracking/devices/:code`, `/app/tracking/organization`,
   `/app/tracking/invitation`, `/app/tracking/transfer`,
@@ -581,7 +627,7 @@ un champ absent du DTO est supprimé sans erreur.
     libellé.
 - **Traductions** : un espace de clés `tracking.*`, environ 150 à 200 clés,
   ajoutées en même temps dans `en`, `fr`, `nl` et `de`. Les quatre fichiers
-  doivent garder le même nombre de clés (1 461 aujourd'hui). Les e-mails
+  doivent garder le même nombre de clés (1 745 au 03/12). Les e-mails
   d'invitation et de transfert sont aussi rédigés dans les quatre langues.
 
 ---
@@ -590,9 +636,9 @@ un champ absent du DTO est supprimé sans erreur.
 
 | Lot | Contenu | Taille | Dépend de |
 |---|---|---|---|
-| 1 | **Fusion et appareils, espace personnel** : migration de `ownerships` et codes de l'existant, génération sur tous les chemins, routes `tracking/devices`, menu, enregistrement, liste et recherche, vue d'ensemble et détails, redirection de l'ancien onglet | L | — |
+| 1 | **Fusion et appareils, espace personnel** : migration de `ownerships` et codes de l'existant, génération sur tous les chemins, routes `tracking/devices`, menu, enregistrement, liste et recherche, vue d'ensemble et détails, redirection de l'ancien onglet, purge des données de démonstration qui détache la variante (§6.12) et mise à jour de `docs/demo-data.md` | L | — |
 | 2 | **Événements, suivi et timeline** : `device_events` et pièces, formulaire, statut et `status_changed`, timeline, indicateurs, durée | L | 1 |
-| 3 | **Pièces jointes privées** : `getFile`, PDF, route authentifiée, photo d'identification jointe à l'enregistrement | M | 2 |
+| 3 | **Pièces jointes privées** : `getFile`, PDF, route authentifiée, photo d'identification jointe à l'enregistrement, effacement de leurs fichiers par la purge des données de démonstration (§6.12) | M | 2 |
 | 4 | **Organisations et invitations** : tables, permissions, admin, e-mails, acceptation, page Membres, sélecteur d'espace, en-tête, accès des membres sur toutes les routes | L | 1 |
 | 5 | **Transfert** : table, e-mails, acceptation, visibilité, événement `transferred` | L | 2, 4 |
 | 6 | **Tableau de bord** : personnel, puis organisation avec temps passé et délai moyen | M | 2, 4 |
@@ -626,7 +672,7 @@ explique pourquoi) et n'est commité qu'après relecture.
   affichage bureau et téléphone.
 - **E-mails** : la stack locale n'a pas de capteur d'e-mails (le SMTP pointe
   vers `host.docker.internal`). On vérifie avec « Copier le lien » et la ligne
-  en base.
+  en base, et l'on vérifie que l'échec d'envoi est bien signalé à l'écran.
 - **Scénario de bout en bout** :
   1. un particulier enregistre un iPhone 14 par photo, puis ajoute « Écran
      remplacé » avec une pièce, un coût et 45 minutes ;
@@ -643,6 +689,10 @@ explique pourquoi) et n'est commité qu'après relecture.
 
 ## 11. Points d'attention
 
+- **Le dépôt est public** (AGPL) : ni nom de serveur, ni adresse e-mail réelle,
+  ni secret dans le code, les migrations, les données de test ou les messages
+  de commit. Les jetons d'invitation et de transfert passent dans des champs
+  nommés `token`, que `common/log-redaction.ts` masque dans les journaux.
 - **Déploiement** : deux nouvelles permissions. Il faut redémarrer
   `user-management` puis la gateway, et prévenir les utilisateurs qu'ils
   devront se reconnecter.
