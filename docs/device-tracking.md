@@ -187,19 +187,20 @@ compter en lecture seule les lignes de production concernées.
 |---|---|---|
 | `id` | uuid PK | |
 | `ownershipId` | uuid FK → `ownerships` | |
-| `type` | enum | Types d'intervention (§2.3), plus les types système `registered`, `status_changed`, `transferred` |
+| `type` | varchar | Types d'intervention (§2.3), plus les types système `registered`, `status_changed`, `transferred` ; contrôlé par le DTO et le service |
 | `occurredAt` | date | Jamais dans le futur, avec une tolérance d'un jour (« aujourd'hui » est calculé en UTC côté serveur) |
 | `description` | varchar(255), nullable | Titre de l'entrée (« Écran remplacé ») |
 | `notes` | text, nullable | |
 | `cost` | numeric(10,2), nullable | En euros |
 | `durationMinutes` | int, nullable | De 1 à 10 000 |
 | `data` | jsonb, nullable | Types système uniquement : `{from, to}` pour un statut, détenteurs d'origine et d'arrivée pour un transfert |
-| `source` | enum `verified` / `user_reported` / `system` | **Déduite par le serveur**, jamais envoyée par le client |
+| `source` | varchar `verified` / `user_reported` / `system` | **Déduite par le serveur**, jamais envoyée par le client |
 | `authorUserId` | int | |
 | `authorOrganizationId` | uuid, nullable | Fixé à la création. C'est lui qui décide de la visibilité après un transfert. |
-| `createdAt`, `updatedAt` | timestamptz | `updatedAt` différent de `createdAt` affiche la mention « modifié » |
+| `createdAt`, `updatedAt` | timestamptz | `createdAt` vaut `clock_timestamp()`, `updatedAt` vaut `now()` : un `updatedAt` postérieur à `createdAt` affiche la mention « modifié » |
 
-Index sur `(ownershipId, occurredAt DESC, createdAt DESC)`.
+Index sur `(ownershipId, occurredAt, createdAt)`, parcouru à l'envers par la
+timeline.
 
 **`device_event_parts`** : `id`, `eventId` (FK, suppression en cascade),
 `name` (varchar(255), requis), `partNumber` (varchar(100), nullable),
@@ -382,7 +383,7 @@ Il s'ouvre dans une fenêtre sur la fiche, en plein écran sur un téléphone.
 | Date | `TextInput type="date"` | Requise, aujourd'hui par défaut, `max` = aujourd'hui |
 | Description | `TextInput` | 255 caractères au plus |
 | Pièces changées | Lignes répétables : nom, référence, état neuve / réemployée / reconditionnée | Le nom est requis sur chaque ligne |
-| Coût (€) | `NumberInput` | ≥ 0 |
+| Coût (€) | `NumberInput`, séparateur décimal de la langue | ≥ 0, deux décimales |
 | Durée | `NumberInput`, en minutes, affichée « 1 h 15 » | De 1 à 10 000 |
 | Notes | `Textarea` | |
 | Pièces jointes | Photos et PDF | 10 au plus |
@@ -587,7 +588,7 @@ un champ absent du DTO est supprimé sans erreur.
 | PATCH | `tracking/devices/:code` | `tracking.use` | Modifier |
 | POST | `tracking/devices/:code/status` | `tracking.use` | Changer le statut |
 | DELETE | `tracking/devices/:code` | `tracking.use` | Archiver |
-| GET | `tracking/devices/:code/timeline?type=&source=&cursor=` | `tracking.use` | Timeline |
+| GET | `tracking/devices/:code/timeline?type=&source=&offset=` | `tracking.use` | Timeline |
 | POST | `tracking/devices/:code/events` | `tracking.use` | Ajouter un événement |
 | PATCH, DELETE | `tracking/events/:id` | `tracking.use` | Modifier, supprimer |
 | POST | `tracking/devices/:code/attachments` (multipart, `eventId` facultatif) | `tracking.use` | Joindre |
@@ -635,7 +636,7 @@ un champ absent du DTO est supprimé sans erreur.
     libellé.
 - **Traductions** : un espace de clés `tracking.*`, environ 150 à 200 clés,
   ajoutées en même temps dans `en`, `fr`, `nl` et `de`. Les quatre fichiers
-  doivent garder le même nombre de clés (1 745 au 03/12). Les e-mails
+  doivent garder le même nombre de clés (1 935 après le lot 2). Les e-mails
   d'invitation et de transfert sont aussi rédigés dans les quatre langues.
 
 ---
@@ -669,6 +670,25 @@ l'ouvre aux organisations, et le lot 5 relie les deux.
   liste viennent avec le lot 2 ;
 - la date d'achat devient facultative, et la migration vide celles qui
   n'étaient que la date d'ajout (§4.1).
+
+**Lot 2, choix faits en codant (03/12)** :
+- l'événement `registered` est créé par un subscriber TypeORM sur
+  `Ownership`, dans la transaction de l'insertion : il couvre tous les chemins
+  de création, parcours de réparation compris. La migration le crée pour les
+  appareils existants, à la date de leur `createdAt` ;
+- `createdAt` d'un événement vaut `clock_timestamp()` et non `now()`, pour
+  qu'une intervention et le changement de statut enregistrés dans la même
+  transaction gardent leur ordre ;
+- la timeline pagine par décalage (`offset`), pas par curseur : un curseur sur
+  `createdAt` perdrait ses microsecondes en passant par JavaScript ;
+- le statut change par sa propre route, ou par le champ `status` du formulaire
+  d'événement ;
+- seul l'auteur modifie ou supprime une intervention, jamais une entrée
+  système. Supprimer une intervention ne défait pas le changement de statut
+  qu'elle a entraîné, qui est une entrée à part ;
+- le temps passé et le coût total ne comptent que les saisies du détenteur
+  lui-même. Le retrait, dans la timeline, des champs saisis par un autre espace
+  vient avec le transfert (lot 5).
 
 Chaque lot fait l'objet de ses propres commits (conventional commits, corps qui
 explique pourquoi) et n'est commité qu'après relecture.

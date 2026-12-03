@@ -4,8 +4,6 @@ import {
   Delete,
   Get,
   Headers,
-  HttpException,
-  HttpStatus,
   Inject,
   Logger,
   Param,
@@ -23,7 +21,6 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { firstValueFrom } from 'rxjs';
 import { FlexibleAuthGuard } from 'src/auth/flexible-auth.guard';
 import { PermissionsGuard } from 'src/auth/permission.guard';
 import { Permissions } from 'src/auth/permission.decorator';
@@ -38,15 +35,13 @@ import {
   TrackedDevicesQueryDto,
   UpdateTrackedDeviceDto,
 } from './dto/tracked-device.dto';
+import { ChangeStatusDto } from './dto/device-event.dto';
+import { callService, NOT_SIGNED_IN, User, userOf } from './tracking-rpc';
 
 type Stored = Omit<TrackedDeviceDto, 'model' | 'variant'>;
-type User = { user?: { id?: number; sub?: string } };
 
 const localeOf = (acceptLanguage?: string) =>
   (acceptLanguage || 'en').split(/[,;]/)[0].trim().slice(0, 2);
-
-const NOT_SIGNED_IN =
-  'Not signed in (a guest, or an OAuth2 client acting for itself, has no devices), or without `tracking.use`.';
 
 /**
  * The device tracking module (docs/device-tracking.md): the signed-in
@@ -85,7 +80,7 @@ export class TrackingDevicesController {
     @Body() body: RegisterTrackedDeviceDto,
     @Headers('accept-language') acceptLanguage?: string,
   ): Promise<TrackedDeviceDto> {
-    const userId = this.userOf(req);
+    const userId = userOf(req);
     const { typed, ...given } = body;
     const { modelId, deviceId } = await this.resolver.resolve(
       given.modelId == null && given.deviceId == null && typed
@@ -115,7 +110,7 @@ export class TrackingDevicesController {
     @Query() query: TrackedDevicesQueryDto,
     @Headers('accept-language') acceptLanguage?: string,
   ): Promise<TrackedDevicePageDto> {
-    const userId = this.userOf(req);
+    const userId = userOf(req);
     // Brands and model names live in the catalogue: matched here on the
     // models of the user's own devices, a handful.
     const ids = await this.call<number[]>('tracking_device_model_ids', {
@@ -165,7 +160,7 @@ export class TrackingDevicesController {
   @ApiOperation({
     summary: 'Get one of the signed-in user’s devices',
     description:
-      'By its code, typed any way: any case, with or without the dash, O for 0, I or L for 1.',
+      'By its code, typed any way: any case, with or without the dash, O for 0, I or L for 1. With the figures of its overview.',
   })
   @ApiParam({ name: 'code', type: 'string', example: 'SH-7K3F9Q' })
   @ApiResponse({ status: 200, type: TrackedDeviceDto })
@@ -178,7 +173,7 @@ export class TrackingDevicesController {
   ): Promise<TrackedDeviceDto> {
     const device = await this.call<Stored>('tracking_get_device', {
       code,
-      userId: this.userOf(req),
+      userId: userOf(req),
     });
     const [withModel] = await this.withModels([device], acceptLanguage);
     return withModel;
@@ -203,7 +198,7 @@ export class TrackingDevicesController {
     @Body() body: UpdateTrackedDeviceDto,
     @Headers('accept-language') acceptLanguage?: string,
   ): Promise<TrackedDeviceDto> {
-    const userId = this.userOf(req);
+    const userId = userOf(req);
     const changes: UpdateTrackedDeviceDto = { ...body };
     if (body.modelId != null || body.deviceId != null) {
       const current = await this.call<Stored>('tracking_get_device', {
@@ -235,6 +230,34 @@ export class TrackingDevicesController {
   }
 
   @Permissions('tracking.use')
+  @Post(':code/status')
+  @ApiOperation({
+    summary: 'Change the status of one of the signed-in user’s devices',
+    description:
+      'Recorded in its history as a status change, and the time in the status starts again. The same status changes nothing.',
+  })
+  @ApiParam({ name: 'code', type: 'string', example: 'SH-7K3F9Q' })
+  @ApiBody({ type: ChangeStatusDto })
+  @ApiResponse({ status: 201, type: TrackedDeviceDto })
+  @ApiResponse({ status: 400, description: 'Not a status.' })
+  @ApiResponse({ status: 403, description: NOT_SIGNED_IN })
+  @ApiResponse({ status: 404, description: 'No such device of this user.' })
+  async changeStatus(
+    @Request() req: User,
+    @Param('code') code: string,
+    @Body() body: ChangeStatusDto,
+    @Headers('accept-language') acceptLanguage?: string,
+  ): Promise<TrackedDeviceDto> {
+    const device = await this.call<Stored>('tracking_change_status', {
+      code,
+      userId: userOf(req),
+      status: body.status,
+    });
+    const [withModel] = await this.withModels([device], acceptLanguage);
+    return withModel;
+  }
+
+  @Permissions('tracking.use')
   @Delete(':code')
   @ApiOperation({
     summary: 'Archive one of the signed-in user’s devices',
@@ -251,23 +274,8 @@ export class TrackingDevicesController {
   ): Promise<{ success: true }> {
     return this.call('tracking_archive_device', {
       code,
-      userId: this.userOf(req),
+      userId: userOf(req),
     });
-  }
-
-  /**
-   * The signed-in user: `sub` from OAuth2, `id` from the site's own tokens;
-   * reading one alone would take every user of the other kind for a guest.
-   */
-  private userOf(req: User): number {
-    const id = Number(req.user?.sub ?? req.user?.id);
-    if (!Number.isInteger(id)) {
-      throw new HttpException(
-        'Tracked devices belong to a signed-in user',
-        HttpStatus.FORBIDDEN,
-      );
-    }
-    return id;
   }
 
   /** As a repair journey's typed device: the catalogue's, or a new one. */
@@ -320,29 +328,19 @@ export class TrackingDevicesController {
       usageIntensity: d.usageIntensity,
       acquiredAt: d.acquiredAt,
       createdAt: d.createdAt,
+      indicators: d.indicators,
+      interventions: d.interventions,
+      lastInterventionAt: d.lastInterventionAt,
       model: byId.get(d.modelId) ?? null,
       variant: (d.deviceId != null && variantById.get(d.deviceId)) || null,
     }));
   }
 
-  private async call<T>(
+  private call<T>(
     cmd: string,
     payload: object,
     client: ClientProxy = this.ownership,
   ): Promise<T> {
-    try {
-      return await firstValueFrom(client.send<T>({ cmd }, payload));
-    } catch (error) {
-      const message: string = error?.message || `${cmd} failed`;
-      this.logger.error(`${cmd} failed: ${message}`);
-      throw new HttpException(
-        message,
-        typeof error?.status === 'number'
-          ? error.status
-          : /not found/i.test(message)
-            ? HttpStatus.NOT_FOUND
-            : HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
+    return callService<T>(this.logger, client, cmd, payload);
   }
 }

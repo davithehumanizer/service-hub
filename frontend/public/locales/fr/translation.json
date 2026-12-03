@@ -2090,7 +2090,13 @@
     "register": {
       "title": "Enregistrer un appareil",
       "subtitle": "Il reçoit un code à lui, pour toute sa vie.",
+      "steps": {
+        "identify": "Identifier",
+        "complete": "Compléter",
+        "code": "Recevoir son code"
+      },
       "identify": "De quel appareil s'agit-il ?",
+      "identifyHint": "Choisissez comment le reconnaître.",
       "methods": {
         "photo": "Prendre une photo",
         "photoHint": "L'appareil est reconnu sur une photo.",
@@ -2106,10 +2112,12 @@
       "manualHint": "Décrivez-le : il est ajouté au catalogue, ou retrouvé s'il y est déjà.",
       "typedNote": "ajouté au catalogue à l'enregistrement",
       "change": "Changer",
+      "completeTitle": "Ce que vous en savez",
       "completeHint": "Tout ce qui suit est facultatif et pourra être modifié.",
       "submit": "Enregistrer",
       "done": "L'appareil est enregistré.",
       "codeHint": "Son code, pour toute sa vie : notez-le, ou collez-le sur l'appareil.",
+      "codeLabel": "Code de l'appareil",
       "viewDevice": "Voir l'appareil",
       "another": "En enregistrer un autre"
     },
@@ -2132,7 +2140,10 @@
       "perPageValue": "{{n}} par page",
       "empty": "Vous n'avez encore enregistré aucun appareil.",
       "noMatch": "Aucun appareil ne correspond.",
-      "loadFailed": "Vos appareils n'ont pas pu être chargés."
+      "loadFailed": "Vos appareils n'ont pas pu être chargés.",
+      "interventions_one": "{{count}} intervention",
+      "interventions_other": "{{count}} interventions",
+      "lastOn": "dernière le {{date}}"
     },
     "device": {
       "backToList": "Mes appareils",
@@ -2151,7 +2162,124 @@
       "archiveTitle": "Archiver cet appareil ?",
       "archiveConfirm": "{{name}} quittera vos appareils. Son historique est conservé, ainsi que ses réparations dans Mes réparations.",
       "archived": "{{code}} a été archivé.",
-      "archiveFailed": "L'appareil n'a pas pu être archivé."
+      "archiveFailed": "L'appareil n'a pas pu être archivé.",
+      "timeline": "Historique",
+      "changeStatus": "Changer le statut",
+      "newStatus": "Nouveau statut",
+      "statusSaved": "Statut modifié.",
+      "statusFailed": "Le statut n'a pas pu être modifié.",
+      "interventions": "Interventions",
+      "partsReplaced": "Pièces remplacées",
+      "timeSpent": "Temps passé",
+      "totalCost": "Coût total",
+      "recent": "Dernières entrées"
+    },
+    "events": {
+      "add": "Ajouter un événement",
+      "addTitle": "Nouvel événement",
+      "editTitle": "Modifier l'événement",
+      "save": "Enregistrer",
+      "saved": "Événement enregistré.",
+      "updated": "Événement modifié.",
+      "saveFailed": "L'événement n'a pas pu être enregistré.",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "deleteTitle": "Supprimer cet événement ?",
+      "deleteConfirm": "Il quittera définitivement l'historique de l'appareil.",
+      "deleted": "Événement supprimé.",
+      "deleteFailed": "L'événement n'a pas pu être supprimé.",
+      "edited": "modifié",
+      "empty": "Rien dans son historique pour l'instant.",
+      "loadFailed": "L'historique n'a pas pu être chargé.",
+      "loadMore": "Charger plus",
+      "showAll": "Voir tout l'historique",
+      "anyType": "Tous les types",
+      "anySource": "Toutes les sources",
+      "source": "Source",
+      "purchase": "Achat",
+      "statusChanged": "Statut : {{from}} → {{to}}",
+      "duration": {
+        "minutes": "{{m}} min",
+        "hours": "{{h}} h",
+        "hoursMinutes": "{{h}} h {{m}}"
+      },
+      "errors": {
+        "typeRequired": "Choisissez ce qui a été fait.",
+        "dateRequired": "Indiquez la date.",
+        "dateFuture": "La date ne peut pas être dans le futur.",
+        "partNameRequired": "Nommez la pièce."
+      },
+      "fields": {
+        "type": "Ce qui a été fait",
+        "date": "Date",
+        "descriptionPlaceholder": "Par exemple : Écran remplacé",
+        "parts": "Pièces changées",
+        "partName": "Nom de la pièce",
+        "partNumber": "Référence",
+        "partCondition": "État",
+        "addPart": "Ajouter une pièce",
+        "cost": "Coût",
+        "notes": "Notes",
+        "typeQuestion": "Qu'est-ce qui a été fait ?",
+        "moreTypes": "Plus de types",
+        "inAFewWords": "En quelques mots",
+        "optional": "facultatif",
+        "when": "Quand ?",
+        "today": "Aujourd'hui",
+        "yesterday": "Hier",
+        "otherDate": "Autre date",
+        "addIfNeeded": "Ajouter si besoin",
+        "removeDetail": "Retirer : {{name}}",
+        "partNumberOptional": "Référence (facultatif)",
+        "otherDuration": "Autre durée",
+        "hours": "Heures",
+        "minutes": "Minutes",
+        "hoursUnit": "h",
+        "minutesUnit": "min",
+        "statusQuestion": "Et maintenant, l'appareil est…",
+        "statusNow": "Statut actuel :",
+        "statusHistoryNote": "Un changement s'ajoute aussi à l'historique.",
+        "statusUnchanged": "Inchangé",
+        "suggested": "suggéré",
+        "otherStatus": "Autre statut…"
+      },
+      "placeholders": {
+        "inspection": "Par exemple : batterie à 71 %",
+        "repair": "Par exemple : connecteur de charge ressoudé",
+        "part_replacement": "Par exemple : écran remplacé",
+        "maintenance": "Par exemple : ventilateur dépoussiéré",
+        "software_update": "Par exemple : passage à la dernière version",
+        "upgrade": "Par exemple : SSD de 1 To",
+        "issue": "Par exemple : ne charge plus",
+        "quality_check": "Par exemple : tests de fonctionnement passés",
+        "resale_preparation": "Par exemple : données effacées",
+        "other": "Par exemple : housse de protection ajoutée"
+      },
+      "types": {
+        "inspection": "Inspection / diagnostic",
+        "repair": "Réparation",
+        "part_replacement": "Remplacement de pièce",
+        "maintenance": "Entretien / nettoyage",
+        "software_update": "Mise à jour logicielle",
+        "upgrade": "Mise à niveau",
+        "issue": "Problème constaté",
+        "quality_check": "Contrôle qualité",
+        "resale_preparation": "Préparation à la revente",
+        "other": "Autre",
+        "registered": "Enregistré dans le Service Hub",
+        "status_changed": "Changement de statut",
+        "transferred": "Transfert"
+      },
+      "sources": {
+        "verified": "Vérifié",
+        "user_reported": "Déclaré",
+        "system": "Automatique"
+      },
+      "conditions": {
+        "new": "Neuve",
+        "reused": "Réemployée",
+        "refurbished": "Reconditionnée"
+      }
     }
   }
 }

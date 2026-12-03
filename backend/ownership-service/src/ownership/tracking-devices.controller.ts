@@ -5,10 +5,11 @@ import {
   TrackedDeviceQuery,
   TrackingDevicesService,
 } from './tracking-devices.service';
+import { DeviceEventsService } from './device-events.service';
 
 // An HttpException thrown here would reach the gateway as "Internal server
 // error": its message and its status are passed on instead.
-const rpc = async <T>(work: () => Promise<T>): Promise<T> => {
+export const rpc = async <T>(work: () => Promise<T>): Promise<T> => {
   try {
     return await work();
   } catch (error) {
@@ -32,7 +33,10 @@ const revive = <T extends { acquiredAt?: Date | string | null }>(
 /** Tracked devices, over TCP, for the gateway's /api/v1/tracking/devices. */
 @Controller()
 export class TrackingDevicesController {
-  constructor(private readonly devices: TrackingDevicesService) {}
+  constructor(
+    private readonly devices: TrackingDevicesService,
+    private readonly events: DeviceEventsService,
+  ) {}
 
   @MessagePattern({ cmd: 'tracking_register_device' })
   register(
@@ -48,9 +52,21 @@ export class TrackingDevicesController {
     return rpc(() => this.devices.register(userId, revive(device)));
   }
 
+  /** Each device with how many interventions it had, and the latest. */
   @MessagePattern({ cmd: 'tracking_list_devices' })
   list(@Payload() query: TrackedDeviceQuery) {
-    return rpc(() => this.devices.list(query));
+    return rpc(async () => {
+      const page = await this.devices.list(query);
+      const summaries = await this.events.summaries(page.items.map((d) => d.id));
+      return {
+        ...page,
+        items: page.items.map((d) => ({
+          ...d,
+          interventions: summaries[d.id]?.interventions ?? 0,
+          lastInterventionAt: summaries[d.id]?.lastInterventionAt ?? null,
+        })),
+      };
+    });
   }
 
   @MessagePattern({ cmd: 'tracking_device_model_ids' })
@@ -58,9 +74,16 @@ export class TrackingDevicesController {
     return rpc(() => this.devices.modelIds(userId));
   }
 
+  /** The device and its overview's figures. */
   @MessagePattern({ cmd: 'tracking_get_device' })
   get(@Payload() { code, userId }: { code: string; userId: number }) {
-    return rpc(() => this.devices.get(code, userId));
+    return rpc(async () => {
+      const device = await this.devices.get(code, userId);
+      return {
+        ...device,
+        indicators: await this.events.indicators(device, userId),
+      };
+    });
   }
 
   @MessagePattern({ cmd: 'tracking_update_device' })

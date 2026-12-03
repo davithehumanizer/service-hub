@@ -2090,7 +2090,13 @@
     "register": {
       "title": "Een apparaat registreren",
       "subtitle": "Het krijgt een eigen code, voor zijn hele leven.",
+      "steps": {
+        "identify": "Identificeren",
+        "complete": "Aanvullen",
+        "code": "Code ontvangen"
+      },
       "identify": "Om welk apparaat gaat het?",
+      "identifyHint": "Kies hoe u het herkent.",
       "methods": {
         "photo": "Een foto nemen",
         "photoHint": "Het apparaat wordt op een foto herkend.",
@@ -2106,10 +2112,12 @@
       "manualHint": "Beschrijf het: het wordt aan de catalogus toegevoegd, of daar teruggevonden als het er al in staat.",
       "typedNote": "bij de registratie aan de catalogus toegevoegd",
       "change": "Wijzigen",
+      "completeTitle": "Wat u ervan weet",
       "completeHint": "Alles hieronder is optioneel en kan later worden gewijzigd.",
       "submit": "Registreren",
       "done": "Het apparaat is geregistreerd.",
       "codeHint": "Zijn code, voor zijn hele leven: noteer ze, of kleef ze op het apparaat.",
+      "codeLabel": "Apparaatcode",
       "viewDevice": "Het apparaat bekijken",
       "another": "Nog een registreren"
     },
@@ -2132,7 +2140,10 @@
       "perPageValue": "{{n}} per pagina",
       "empty": "U hebt nog geen apparaat geregistreerd.",
       "noMatch": "Geen apparaat komt overeen.",
-      "loadFailed": "Uw apparaten konden niet worden geladen."
+      "loadFailed": "Uw apparaten konden niet worden geladen.",
+      "interventions_one": "{{count}} ingreep",
+      "interventions_other": "{{count}} ingrepen",
+      "lastOn": "laatste op {{date}}"
     },
     "device": {
       "backToList": "Mijn apparaten",
@@ -2151,7 +2162,124 @@
       "archiveTitle": "Dit apparaat archiveren?",
       "archiveConfirm": "{{name}} verdwijnt uit uw apparaten. Zijn geschiedenis blijft bewaard, net als zijn reparaties in Mijn reparaties.",
       "archived": "{{code}} is gearchiveerd.",
-      "archiveFailed": "Het apparaat kon niet worden gearchiveerd."
+      "archiveFailed": "Het apparaat kon niet worden gearchiveerd.",
+      "timeline": "Geschiedenis",
+      "changeStatus": "Status wijzigen",
+      "newStatus": "Nieuwe status",
+      "statusSaved": "Status gewijzigd.",
+      "statusFailed": "De status kon niet worden gewijzigd.",
+      "interventions": "Ingrepen",
+      "partsReplaced": "Vervangen onderdelen",
+      "timeSpent": "Bestede tijd",
+      "totalCost": "Totale kosten",
+      "recent": "Laatste items"
+    },
+    "events": {
+      "add": "Gebeurtenis toevoegen",
+      "addTitle": "Nieuwe gebeurtenis",
+      "editTitle": "Gebeurtenis bewerken",
+      "save": "Opslaan",
+      "saved": "Gebeurtenis opgeslagen.",
+      "updated": "Gebeurtenis bijgewerkt.",
+      "saveFailed": "De gebeurtenis kon niet worden opgeslagen.",
+      "edit": "Bewerken",
+      "delete": "Verwijderen",
+      "deleteTitle": "Deze gebeurtenis verwijderen?",
+      "deleteConfirm": "Ze verdwijnt definitief uit de geschiedenis van het apparaat.",
+      "deleted": "Gebeurtenis verwijderd.",
+      "deleteFailed": "De gebeurtenis kon niet worden verwijderd.",
+      "edited": "bewerkt",
+      "empty": "Nog niets in de geschiedenis.",
+      "loadFailed": "De geschiedenis kon niet worden geladen.",
+      "loadMore": "Meer laden",
+      "showAll": "Volledige geschiedenis bekijken",
+      "anyType": "Alle types",
+      "anySource": "Alle bronnen",
+      "source": "Bron",
+      "purchase": "Aankoop",
+      "statusChanged": "Status: {{from}} → {{to}}",
+      "duration": {
+        "minutes": "{{m}} min",
+        "hours": "{{h}} u",
+        "hoursMinutes": "{{h}} u {{m}} min"
+      },
+      "errors": {
+        "typeRequired": "Kies wat er is gedaan.",
+        "dateRequired": "Geef de datum op.",
+        "dateFuture": "De datum kan niet in de toekomst liggen.",
+        "partNameRequired": "Geef het onderdeel een naam."
+      },
+      "fields": {
+        "type": "Wat er is gedaan",
+        "date": "Datum",
+        "descriptionPlaceholder": "Bijvoorbeeld: Scherm vervangen",
+        "parts": "Vervangen onderdelen",
+        "partName": "Naam van het onderdeel",
+        "partNumber": "Referentie",
+        "partCondition": "Staat",
+        "addPart": "Onderdeel toevoegen",
+        "cost": "Kosten",
+        "notes": "Notities",
+        "typeQuestion": "Wat is er gedaan?",
+        "moreTypes": "Meer soorten",
+        "inAFewWords": "In een paar woorden",
+        "optional": "optioneel",
+        "when": "Wanneer?",
+        "today": "Vandaag",
+        "yesterday": "Gisteren",
+        "otherDate": "Andere datum",
+        "addIfNeeded": "Toevoegen indien nodig",
+        "removeDetail": "Verwijderen: {{name}}",
+        "partNumberOptional": "Referentie (optioneel)",
+        "otherDuration": "Andere duur",
+        "hours": "Uren",
+        "minutes": "Minuten",
+        "hoursUnit": "u",
+        "minutesUnit": "min",
+        "statusQuestion": "En nu is het apparaat…",
+        "statusNow": "Huidige status:",
+        "statusHistoryNote": "Een wijziging komt ook in de geschiedenis.",
+        "statusUnchanged": "Ongewijzigd",
+        "suggested": "voorgesteld",
+        "otherStatus": "Andere status…"
+      },
+      "placeholders": {
+        "inspection": "Bijvoorbeeld: Batterij op 71%",
+        "repair": "Bijvoorbeeld: Laadconnector opnieuw gesoldeerd",
+        "part_replacement": "Bijvoorbeeld: Scherm vervangen",
+        "maintenance": "Bijvoorbeeld: Ventilator ontstoft",
+        "software_update": "Bijvoorbeeld: Bijgewerkt naar de nieuwste versie",
+        "upgrade": "Bijvoorbeeld: SSD van 1 TB",
+        "issue": "Bijvoorbeeld: Laadt niet meer op",
+        "quality_check": "Bijvoorbeeld: Functietests geslaagd",
+        "resale_preparation": "Bijvoorbeeld: Gegevens gewist",
+        "other": "Bijvoorbeeld: Beschermhoes toegevoegd"
+      },
+      "types": {
+        "inspection": "Inspectie / diagnose",
+        "repair": "Reparatie",
+        "part_replacement": "Vervanging van onderdeel",
+        "maintenance": "Onderhoud / reiniging",
+        "software_update": "Software-update",
+        "upgrade": "Upgrade",
+        "issue": "Probleem vastgesteld",
+        "quality_check": "Kwaliteitscontrole",
+        "resale_preparation": "Voorbereiding op doorverkoop",
+        "other": "Overig",
+        "registered": "Geregistreerd in de Service Hub",
+        "status_changed": "Statuswijziging",
+        "transferred": "Overdracht"
+      },
+      "sources": {
+        "verified": "Geverifieerd",
+        "user_reported": "Gemeld",
+        "system": "Automatisch"
+      },
+      "conditions": {
+        "new": "Nieuw",
+        "reused": "Hergebruikt",
+        "refurbished": "Gereviseerd"
+      }
     }
   }
 }

@@ -4,10 +4,11 @@ import { DevicesModule } from 'src/devices/devices.module';
 import { RolesModule } from 'src/roles/roles.module';
 import { AuthModule } from 'src/auth/auth.module';
 import { TrackingDevicesController } from './tracking-devices.controller';
+import { TrackingEventsController } from './tracking-events.controller';
 
 /** Device tracking: the devices live in ownership-service. */
 @Module({
   imports: [RolesModule, AuthModule, DevicesModule, OwnershipModule],
-  controllers: [TrackingDevicesController],
+  controllers: [TrackingDevicesController, TrackingEventsController],
 })
 export class TrackingModule {}

@@ -2090,7 +2090,13 @@
     "register": {
       "title": "Ein Gerät registrieren",
       "subtitle": "Es erhält einen eigenen Code, für sein ganzes Leben.",
+      "steps": {
+        "identify": "Identifizieren",
+        "complete": "Ergänzen",
+        "code": "Code erhalten"
+      },
       "identify": "Um welches Gerät handelt es sich?",
+      "identifyHint": "Wählen Sie, wie es erkannt wird.",
       "methods": {
         "photo": "Ein Foto machen",
         "photoHint": "Das Gerät wird auf einem Foto erkannt.",
@@ -2106,10 +2112,12 @@
       "manualHint": "Beschreiben Sie es: Es wird dem Katalog hinzugefügt oder dort gefunden, wenn es schon darin ist.",
       "typedNote": "bei der Registrierung dem Katalog hinzugefügt",
       "change": "Ändern",
+      "completeTitle": "Was Sie darüber wissen",
       "completeHint": "Alles Folgende ist freiwillig und kann später geändert werden.",
       "submit": "Registrieren",
       "done": "Das Gerät ist registriert.",
       "codeHint": "Sein Code, für sein ganzes Leben: Notieren Sie ihn oder kleben Sie ihn auf das Gerät.",
+      "codeLabel": "Gerätecode",
       "viewDevice": "Das Gerät ansehen",
       "another": "Ein weiteres registrieren"
     },
@@ -2132,7 +2140,10 @@
       "perPageValue": "{{n}} pro Seite",
       "empty": "Sie haben noch kein Gerät registriert.",
       "noMatch": "Kein Gerät entspricht der Suche.",
-      "loadFailed": "Ihre Geräte konnten nicht geladen werden."
+      "loadFailed": "Ihre Geräte konnten nicht geladen werden.",
+      "interventions_one": "{{count}} Eingriff",
+      "interventions_other": "{{count}} Eingriffe",
+      "lastOn": "zuletzt am {{date}}"
     },
     "device": {
       "backToList": "Meine Geräte",
@@ -2151,7 +2162,124 @@
       "archiveTitle": "Dieses Gerät archivieren?",
       "archiveConfirm": "{{name}} verschwindet aus Ihren Geräten. Sein Verlauf bleibt erhalten, ebenso seine Reparaturen in Meine Reparaturen.",
       "archived": "{{code}} wurde archiviert.",
-      "archiveFailed": "Das Gerät konnte nicht archiviert werden."
+      "archiveFailed": "Das Gerät konnte nicht archiviert werden.",
+      "timeline": "Verlauf",
+      "changeStatus": "Status ändern",
+      "newStatus": "Neuer Status",
+      "statusSaved": "Status geändert.",
+      "statusFailed": "Der Status konnte nicht geändert werden.",
+      "interventions": "Eingriffe",
+      "partsReplaced": "Ersetzte Teile",
+      "timeSpent": "Aufgewendete Zeit",
+      "totalCost": "Gesamtkosten",
+      "recent": "Letzte Einträge"
+    },
+    "events": {
+      "add": "Ereignis hinzufügen",
+      "addTitle": "Neues Ereignis",
+      "editTitle": "Ereignis bearbeiten",
+      "save": "Speichern",
+      "saved": "Ereignis gespeichert.",
+      "updated": "Ereignis aktualisiert.",
+      "saveFailed": "Das Ereignis konnte nicht gespeichert werden.",
+      "edit": "Bearbeiten",
+      "delete": "Löschen",
+      "deleteTitle": "Dieses Ereignis löschen?",
+      "deleteConfirm": "Es wird endgültig aus dem Verlauf des Geräts entfernt.",
+      "deleted": "Ereignis gelöscht.",
+      "deleteFailed": "Das Ereignis konnte nicht gelöscht werden.",
+      "edited": "bearbeitet",
+      "empty": "Noch nichts im Verlauf.",
+      "loadFailed": "Der Verlauf konnte nicht geladen werden.",
+      "loadMore": "Mehr laden",
+      "showAll": "Ganzen Verlauf ansehen",
+      "anyType": "Alle Arten",
+      "anySource": "Alle Quellen",
+      "source": "Quelle",
+      "purchase": "Kauf",
+      "statusChanged": "Status: {{from}} → {{to}}",
+      "duration": {
+        "minutes": "{{m}} Min.",
+        "hours": "{{h}} Std.",
+        "hoursMinutes": "{{h}} Std. {{m}} Min."
+      },
+      "errors": {
+        "typeRequired": "Wählen Sie, was gemacht wurde.",
+        "dateRequired": "Geben Sie das Datum an.",
+        "dateFuture": "Das Datum darf nicht in der Zukunft liegen.",
+        "partNameRequired": "Benennen Sie das Teil."
+      },
+      "fields": {
+        "type": "Was gemacht wurde",
+        "date": "Datum",
+        "descriptionPlaceholder": "Zum Beispiel: Bildschirm ersetzt",
+        "parts": "Getauschte Teile",
+        "partName": "Name des Teils",
+        "partNumber": "Referenz",
+        "partCondition": "Zustand",
+        "addPart": "Teil hinzufügen",
+        "cost": "Kosten",
+        "notes": "Notizen",
+        "typeQuestion": "Was wurde gemacht?",
+        "moreTypes": "Weitere Arten",
+        "inAFewWords": "In wenigen Worten",
+        "optional": "optional",
+        "when": "Wann?",
+        "today": "Heute",
+        "yesterday": "Gestern",
+        "otherDate": "Anderes Datum",
+        "addIfNeeded": "Bei Bedarf hinzufügen",
+        "removeDetail": "Entfernen: {{name}}",
+        "partNumberOptional": "Referenz (optional)",
+        "otherDuration": "Andere Dauer",
+        "hours": "Stunden",
+        "minutes": "Minuten",
+        "hoursUnit": "Std.",
+        "minutesUnit": "Min.",
+        "statusQuestion": "Und jetzt ist das Gerät…",
+        "statusNow": "Aktueller Status:",
+        "statusHistoryNote": "Eine Änderung erscheint auch im Verlauf.",
+        "statusUnchanged": "Unverändert",
+        "suggested": "vorgeschlagen",
+        "otherStatus": "Anderer Status…"
+      },
+      "placeholders": {
+        "inspection": "Zum Beispiel: Akku bei 71 %",
+        "repair": "Zum Beispiel: Ladebuchse neu gelötet",
+        "part_replacement": "Zum Beispiel: Bildschirm ersetzt",
+        "maintenance": "Zum Beispiel: Lüfter entstaubt",
+        "software_update": "Zum Beispiel: Auf die neueste Version aktualisiert",
+        "upgrade": "Zum Beispiel: 1-TB-SSD",
+        "issue": "Zum Beispiel: Lädt nicht mehr",
+        "quality_check": "Zum Beispiel: Funktionstests bestanden",
+        "resale_preparation": "Zum Beispiel: Daten gelöscht",
+        "other": "Zum Beispiel: Schutzhülle hinzugefügt"
+      },
+      "types": {
+        "inspection": "Inspektion / Diagnose",
+        "repair": "Reparatur",
+        "part_replacement": "Teileaustausch",
+        "maintenance": "Wartung / Reinigung",
+        "software_update": "Software-Update",
+        "upgrade": "Aufrüstung",
+        "issue": "Problem festgestellt",
+        "quality_check": "Qualitätskontrolle",
+        "resale_preparation": "Vorbereitung zum Wiederverkauf",
+        "other": "Sonstiges",
+        "registered": "Im Service Hub registriert",
+        "status_changed": "Statusänderung",
+        "transferred": "Übertragung"
+      },
+      "sources": {
+        "verified": "Verifiziert",
+        "user_reported": "Gemeldet",
+        "system": "Automatisch"
+      },
+      "conditions": {
+        "new": "Neu",
+        "reused": "Wiederverwendet",
+        "refurbished": "Generalüberholt"
+      }
     }
   }
 }

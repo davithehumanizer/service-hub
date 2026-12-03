@@ -42,7 +42,7 @@ export interface TrackedDevicePage {
 
 // TypeORM leaves a null or undefined key out of `where`: without a holder,
 // a query would match every device.
-const holder = (userId: number): number => {
+export const holder = (userId: number): number => {
   if (!Number.isInteger(userId)) {
     throw new ForbiddenException('A tracked device belongs to a user');
   }

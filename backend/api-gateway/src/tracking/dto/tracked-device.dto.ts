@@ -245,6 +245,47 @@ export class TrackedDevicesQueryDto {
   limit?: number = 25;
 }
 
+export class TrackedDeviceIndicatorsDto {
+  static name = 'TrackedDevice.Indicators';
+
+  @ApiProperty({
+    description: 'Interventions, system entries aside',
+    example: 3,
+  })
+  interventions: number;
+
+  @ApiProperty({
+    nullable: true,
+    description: 'The latest intervention',
+    example: {
+      type: 'repair',
+      occurredAt: '2026-11-20',
+      description: 'Screen replaced',
+    },
+  })
+  lastIntervention: {
+    type: string;
+    occurredAt: string;
+    description: string | null;
+  } | null;
+
+  @ApiProperty({ example: 2 })
+  partsReplaced: number;
+
+  @ApiProperty({
+    description:
+      "Minutes the signed-in user entered; another space's never count",
+    example: 75,
+  })
+  minutesSpent: number;
+
+  @ApiProperty({
+    description: 'In euros, what the signed-in user entered',
+    example: 89.9,
+  })
+  totalCost: number;
+}
+
 export class TrackedDeviceDto {
   static name = 'TrackedDevice.Device';
 
@@ -303,6 +344,26 @@ export class TrackedDeviceDto {
     description: 'The variant, null when not known or no longer existing',
   })
   variant: DeviceModelVariantDto | null;
+
+  @ApiPropertyOptional({
+    type: TrackedDeviceIndicatorsDto,
+    description: "The overview's figures, on the device's own page only",
+  })
+  indicators?: TrackedDeviceIndicatorsDto;
+
+  @ApiPropertyOptional({
+    description: 'In the list: interventions so far',
+    example: 3,
+  })
+  interventions?: number;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description: 'In the list: the day of the latest intervention',
+    example: '2026-11-20',
+  })
+  lastInterventionAt?: string | null;
 }
 
 export class TrackedDevicePageDto {

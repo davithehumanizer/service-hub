@@ -15,6 +15,76 @@ export const DEVICE_STATUSES = [
 ] as const;
 export type DeviceStatus = (typeof DEVICE_STATUSES)[number];
 
+/** What a holder may enter, one per event. */
+export const INTERVENTION_TYPES = [
+  "inspection",
+  "repair",
+  "part_replacement",
+  "maintenance",
+  "software_update",
+  "upgrade",
+  "issue",
+  "quality_check",
+  "resale_preparation",
+  "other",
+] as const;
+export const SYSTEM_EVENT_TYPES = ["registered", "status_changed", "transferred"] as const;
+export type InterventionType = (typeof INTERVENTION_TYPES)[number];
+export type DeviceEventType = InterventionType | (typeof SYSTEM_EVENT_TYPES)[number];
+
+export const EVENT_SOURCES = ["verified", "user_reported", "system"] as const;
+export type DeviceEventSource = (typeof EVENT_SOURCES)[number];
+
+export const PART_CONDITIONS = ["new", "reused", "refurbished"] as const;
+export type PartCondition = (typeof PART_CONDITIONS)[number];
+
+export type DevicePart = {
+  name: string;
+  partNumber?: string | null;
+  condition?: PartCondition | null;
+};
+
+/** An entry of a device's history. */
+export type DeviceEvent = {
+  id: string;
+  type: DeviceEventType;
+  /** A day, "2024-03-18". */
+  occurredAt: string;
+  description: string | null;
+  notes: string | null;
+  /** In euros. */
+  cost: number | null;
+  durationMinutes: number | null;
+  /** A status change: `{from, to}`. */
+  data: { from?: DeviceStatus; to?: DeviceStatus } | null;
+  source: DeviceEventSource;
+  parts: DevicePart[];
+  createdAt: string;
+  edited: boolean;
+  editable: boolean;
+};
+
+export type DeviceEventInput = {
+  type?: InterventionType;
+  occurredAt?: string;
+  description?: string | null;
+  notes?: string | null;
+  cost?: number | null;
+  durationMinutes?: number | null;
+  parts?: DevicePart[];
+};
+
+export type TimelinePage = { items: DeviceEvent[]; nextOffset: number | null };
+
+export type DeviceIndicators = {
+  interventions: number;
+  lastIntervention: Pick<DeviceEvent, "type" | "occurredAt" | "description"> | null;
+  partsReplaced: number;
+  /** What one entered oneself. */
+  minutesSpent: number;
+  totalCost: number;
+};
+
 /** A device and its passport, designated by its code. */
 export type TrackedDevice = {
   id: string;
@@ -34,6 +104,11 @@ export type TrackedDevice = {
   /** Null if the model no longer exists. */
   model: DeviceModel | null;
   variant: DeviceModelVariant | null;
+  /** On the device's own page. */
+  indicators?: DeviceIndicators;
+  /** In the list. */
+  interventions?: number;
+  lastInterventionAt?: string | null;
 };
 
 export type TrackedDeviceChanges = {
@@ -133,6 +208,57 @@ export const trackingService = {
       await api.delete(path(code));
     } catch (error: any) {
       throw failure(error, "Failed to archive the device");
+    }
+  },
+
+  changeStatus: async (code: string, status: DeviceStatus): Promise<TrackedDevice> => {
+    try {
+      const response = await api.post(`${path(code)}/status`, { status }, { headers: locale() });
+      return response.data;
+    } catch (error: any) {
+      throw failure(error, "Failed to change the status");
+    }
+  },
+
+  timeline: async (
+    code: string,
+    query: { type?: DeviceEventType; source?: DeviceEventSource; offset?: number } = {},
+  ): Promise<TimelinePage> => {
+    try {
+      const response = await api.get(`${path(code)}/timeline`, { params: query });
+      return response.data;
+    } catch (error: any) {
+      throw failure(error, "Failed to read the history");
+    }
+  },
+
+  /** With `status`, the device changes status after it. */
+  addEvent: async (
+    code: string,
+    event: DeviceEventInput & { type: InterventionType; occurredAt: string; status?: DeviceStatus },
+  ): Promise<DeviceEvent> => {
+    try {
+      const response = await api.post(`${path(code)}/events`, event);
+      return response.data;
+    } catch (error: any) {
+      throw failure(error, "Failed to add the event");
+    }
+  },
+
+  updateEvent: async (id: string, changes: DeviceEventInput): Promise<DeviceEvent> => {
+    try {
+      const response = await api.patch(`${API_URL}/v1/tracking/events/${encodeURIComponent(id)}`, changes);
+      return response.data;
+    } catch (error: any) {
+      throw failure(error, "Failed to change the event");
+    }
+  },
+
+  removeEvent: async (id: string): Promise<void> => {
+    try {
+      await api.delete(`${API_URL}/v1/tracking/events/${encodeURIComponent(id)}`);
+    } catch (error: any) {
+      throw failure(error, "Failed to delete the event");
     }
   },
 };

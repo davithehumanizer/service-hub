@@ -2090,7 +2090,13 @@
     "register": {
       "title": "Register a device",
       "subtitle": "It gets a code of its own, for its whole life.",
+      "steps": {
+        "identify": "Identify",
+        "complete": "Complete",
+        "code": "Get its code"
+      },
       "identify": "What device is it?",
+      "identifyHint": "Choose how to recognise it.",
       "methods": {
         "photo": "Take a photo",
         "photoHint": "The device is recognised from a picture.",
@@ -2106,10 +2112,12 @@
       "manualHint": "Describe it: it is added to the catalogue, or found there if it already is.",
       "typedNote": "added to the catalogue when registered",
       "change": "Change",
+      "completeTitle": "What you know about it",
       "completeHint": "Everything below is optional, and can be changed later.",
       "submit": "Register",
       "done": "The device is registered.",
       "codeHint": "Its code, for its whole life: note it down, or stick it on the device.",
+      "codeLabel": "Device code",
       "viewDevice": "View the device",
       "another": "Register another one"
     },
@@ -2132,7 +2140,10 @@
       "perPageValue": "{{n}} per page",
       "empty": "You have not registered any device yet.",
       "noMatch": "No device matches.",
-      "loadFailed": "Your devices could not be loaded."
+      "loadFailed": "Your devices could not be loaded.",
+      "interventions_one": "{{count}} intervention",
+      "interventions_other": "{{count}} interventions",
+      "lastOn": "latest on {{date}}"
     },
     "device": {
       "backToList": "My devices",
@@ -2151,7 +2162,124 @@
       "archiveTitle": "Archive this device?",
       "archiveConfirm": "{{name}} will leave your devices. Its history is kept, and so are its repairs in My repairs.",
       "archived": "{{code}} has been archived.",
-      "archiveFailed": "The device could not be archived."
+      "archiveFailed": "The device could not be archived.",
+      "timeline": "History",
+      "changeStatus": "Change status",
+      "newStatus": "New status",
+      "statusSaved": "Status changed.",
+      "statusFailed": "The status could not be changed.",
+      "interventions": "Interventions",
+      "partsReplaced": "Parts replaced",
+      "timeSpent": "Time spent",
+      "totalCost": "Total cost",
+      "recent": "Latest entries"
+    },
+    "events": {
+      "add": "Add an event",
+      "addTitle": "New event",
+      "editTitle": "Edit the event",
+      "save": "Save",
+      "saved": "Event saved.",
+      "updated": "Event updated.",
+      "saveFailed": "The event could not be saved.",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteTitle": "Delete this event?",
+      "deleteConfirm": "It will leave the device's history for good.",
+      "deleted": "Event deleted.",
+      "deleteFailed": "The event could not be deleted.",
+      "edited": "edited",
+      "empty": "Nothing in its history yet.",
+      "loadFailed": "The history could not be loaded.",
+      "loadMore": "Load more",
+      "showAll": "See the whole history",
+      "anyType": "All types",
+      "anySource": "All sources",
+      "source": "Source",
+      "purchase": "Bought",
+      "statusChanged": "Status: {{from}} → {{to}}",
+      "duration": {
+        "minutes": "{{m}} min",
+        "hours": "{{h}} h",
+        "hoursMinutes": "{{h}} h {{m}} min"
+      },
+      "errors": {
+        "typeRequired": "Choose what was done.",
+        "dateRequired": "Give the date.",
+        "dateFuture": "The date cannot be in the future.",
+        "partNameRequired": "Name the part."
+      },
+      "fields": {
+        "type": "What was done",
+        "date": "Date",
+        "descriptionPlaceholder": "For example: Screen replaced",
+        "parts": "Parts changed",
+        "partName": "Part name",
+        "partNumber": "Reference",
+        "partCondition": "Condition",
+        "addPart": "Add a part",
+        "cost": "Cost",
+        "notes": "Notes",
+        "typeQuestion": "What was done?",
+        "moreTypes": "More types",
+        "inAFewWords": "In a few words",
+        "optional": "optional",
+        "when": "When?",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "otherDate": "Another date",
+        "addIfNeeded": "Add if needed",
+        "removeDetail": "Remove: {{name}}",
+        "partNumberOptional": "Reference (optional)",
+        "otherDuration": "Other duration",
+        "hours": "Hours",
+        "minutes": "Minutes",
+        "hoursUnit": "h",
+        "minutesUnit": "min",
+        "statusQuestion": "And now, the device is…",
+        "statusNow": "Current status:",
+        "statusHistoryNote": "A change is also added to the history.",
+        "statusUnchanged": "Unchanged",
+        "suggested": "suggested",
+        "otherStatus": "Other status…"
+      },
+      "placeholders": {
+        "inspection": "For example: Battery at 71%",
+        "repair": "For example: Charging port resoldered",
+        "part_replacement": "For example: Screen replaced",
+        "maintenance": "For example: Fan dusted",
+        "software_update": "For example: Updated to the latest version",
+        "upgrade": "For example: 1 TB SSD",
+        "issue": "For example: No longer charges",
+        "quality_check": "For example: Function tests passed",
+        "resale_preparation": "For example: Data wiped",
+        "other": "For example: Protective case added"
+      },
+      "types": {
+        "inspection": "Inspection / diagnosis",
+        "repair": "Repair",
+        "part_replacement": "Part replacement",
+        "maintenance": "Maintenance / cleaning",
+        "software_update": "Software update",
+        "upgrade": "Upgrade",
+        "issue": "Issue found",
+        "quality_check": "Quality check",
+        "resale_preparation": "Preparation for resale",
+        "other": "Other",
+        "registered": "Registered in the Service Hub",
+        "status_changed": "Status change",
+        "transferred": "Transfer"
+      },
+      "sources": {
+        "verified": "Verified",
+        "user_reported": "Reported",
+        "system": "Automatic"
+      },
+      "conditions": {
+        "new": "New",
+        "reused": "Reused",
+        "refurbished": "Refurbished"
+      }
     }
   }
 }

@@ -12,7 +12,7 @@ import {
   trackingService,
 } from "../services/trackingService";
 import DevicePicture from "../components/Tracking/DevicePicture";
-import { STATUS_COLORS, daysSince, modelName } from "../components/Tracking/trackingLabels";
+import { CARD, STATUS_COLORS, daysSince, formatDay, modelName } from "../components/Tracking/trackingLabels";
 
 const DEBOUNCE_MS = 400;
 const PAGE_SIZES = ["10", "25", "50"];
@@ -24,7 +24,7 @@ type Activity = "active" | "inactive" | "all";
  * opens its device.
  */
 const TrackingDevices = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const history = useHistory();
   const user = useSelector((state: RootState) => state.auth.user);
   const userType = useSelector(selectUserType);
@@ -84,23 +84,31 @@ const TrackingDevices = () => {
   const pages = found ? Math.max(1, Math.ceil(found.total / found.limit)) : 1;
 
   return (
-    <div className="w-full py-10 space-y-6">
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center">
-          <span className="material-symbols-outlined text-3xl text-blue-600 dark:text-blue-400 mr-3">devices</span>
+    <div className="w-full py-8 space-y-6">
+      <div className={`${CARD} p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4`}>
+        <div className="flex items-center gap-4">
+          <span className="flex flex-shrink-0 items-center justify-center w-11 h-11 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600 dark:from-blue-900 dark:to-blue-800 dark:text-blue-300">
+            <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+              devices
+            </span>
+          </span>
           <div>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t("tracking.devices.title")}</h1>
             <p className="text-sm text-gray-600 dark:text-gray-400">{t("tracking.devices.subtitle")}</p>
           </div>
         </div>
         <div>
-          <Button component={Link} to="/app/tracking/new" color="blue">
+          <Button
+            component={Link}
+            to="/app/tracking/new"
+            leftSection={<span className="material-symbols-outlined text-base">add</span>}
+          >
             {t("tracking.registerDevice")}
           </Button>
         </div>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg space-y-4">
+      <div className={`${CARD} p-4 sm:p-6 space-y-4`}>
         <TextInput
           aria-label={t("tracking.devices.search")}
           placeholder={t("tracking.devices.search")}
@@ -164,7 +172,7 @@ const TrackingDevices = () => {
               {filtered ? t("tracking.devices.noMatch") : t("tracking.devices.empty")}
             </p>
             {!filtered && (
-              <Button component={Link} to="/app/tracking/new" color="blue">
+              <Button component={Link} to="/app/tracking/new">
                 {t("tracking.registerDevice")}
               </Button>
             )}
@@ -181,9 +189,9 @@ const TrackingDevices = () => {
                 <Link
                   key={device.id}
                   to={`/app/tracking/devices/${device.code}`}
-                  className="flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 p-3 hover:bg-gray-50 dark:hover:bg-gray-700"
+                  className="flex items-center gap-3 sm:gap-4 rounded-xl border border-gray-200 dark:border-gray-700 p-3 hover:border-customgreen-500 hover:shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-customgreen-500"
                 >
-                  <DevicePicture model={device.model} className="w-14 h-14" />
+                  <DevicePicture model={device.model} className="w-14 h-14 flex-shrink-0" />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-gray-900 dark:text-white break-words">
                       {device.nickname || modelName(device) || t("personalDevices.modelGone")}
@@ -191,9 +199,21 @@ const TrackingDevices = () => {
                     {device.nickname && (
                       <p className="text-sm text-gray-600 dark:text-gray-300 break-words">{modelName(device)}</p>
                     )}
-                    <p className="font-mono text-xs text-gray-500 dark:text-gray-400">{device.code}</p>
+                    <p className="mt-0.5 font-mono text-xs text-gray-500 dark:text-gray-400">{device.code}</p>
+                    {device.interventions ? (
+                      <p className="mt-1 flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300">
+                        <span className="material-symbols-outlined text-sm text-customgreen-700 dark:text-customgreen-300" aria-hidden="true">
+                          build
+                        </span>
+                        {t("tracking.devices.interventions", { count: device.interventions })}
+                        {device.lastInterventionAt &&
+                          ` · ${t("tracking.devices.lastOn", {
+                            date: formatDay(device.lastInterventionAt, i18n.language),
+                          })}`}
+                      </p>
+                    ) : null}
                   </div>
-                  <div className="text-right space-y-1">
+                  <div className="flex-shrink-0 text-right space-y-1">
                     <Badge color={STATUS_COLORS[device.status]} variant="light" style={{ textTransform: "none" }}>
                       {t(`tracking.status.${device.status}`)}
                     </Badge>

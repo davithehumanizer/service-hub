@@ -5,6 +5,7 @@ import { IsNull } from 'typeorm';
 import { Ownership } from '../ownership.entity';
 import { TrackingDevicesService } from '../tracking-devices.service';
 import { TrackingDevicesController } from '../tracking-devices.controller';
+import { DeviceEventsService } from '../device-events.service';
 
 /** A query builder that records what it is asked, Brackets included. */
 const builder = (result: { items?: unknown[]; total?: number; raw?: unknown[] }) => {
@@ -44,6 +45,10 @@ describe('TrackingDevicesService', () => {
   };
   let service: TrackingDevicesService;
   let controller: TrackingDevicesController;
+  const events = {
+    summaries: jest.fn(async () => ({})),
+    indicators: jest.fn(async () => ({ interventions: 0 })),
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -52,6 +57,7 @@ describe('TrackingDevicesService', () => {
       providers: [
         TrackingDevicesService,
         { provide: getRepositoryToken(Ownership), useValue: repo },
+        { provide: DeviceEventsService, useValue: events },
       ],
     }).compile();
     service = module.get(TrackingDevicesService);
@@ -82,12 +88,23 @@ describe('TrackingDevicesService', () => {
   });
 
   it('lists the holder’s devices only, archived ones aside, a page at a time', async () => {
-    const { qb, calls } = builder({ items: [{ id: 'a' }], total: 31 });
+    const { qb, calls } = builder({ items: [{ id: 'a' }, { id: 'b' }], total: 31 });
     repo.createQueryBuilder.mockReturnValue(qb);
+    events.summaries.mockResolvedValueOnce({
+      a: { interventions: 2, lastInterventionAt: '2024-03-18' },
+    } as never);
 
     const page = await controller.list({ userId: 42, page: 2, limit: 10 });
 
-    expect(page).toEqual({ items: [{ id: 'a' }], total: 31, exactCode: null });
+    expect(events.summaries).toHaveBeenCalledWith(['a', 'b']);
+    expect(page).toEqual({
+      items: [
+        { id: 'a', interventions: 2, lastInterventionAt: '2024-03-18' },
+        { id: 'b', interventions: 0, lastInterventionAt: null },
+      ],
+      total: 31,
+      exactCode: null,
+    });
     expect(calls).toContainEqual({ method: 'where', args: ['o.userId = :userId', { userId: 42 }] });
     expect(calls).toContainEqual({ method: 'andWhere', args: ['o.archivedAt IS NULL'] });
     expect(calls).toContainEqual({ method: 'skip', args: [10] });
@@ -160,6 +177,16 @@ describe('TrackingDevicesService', () => {
     await expect(controller.list({ userId: null as never })).rejects.toBeInstanceOf(RpcException);
     await expect(service.modelIds(Number('abc'))).rejects.toThrow('belongs to a user');
     expect(repo.createQueryBuilder).not.toHaveBeenCalled();
+  });
+
+  it('gives a device with its overview figures', async () => {
+    repo.findOne.mockResolvedValue({ id: 'a', code: 'SH-7K3F9Q' });
+    expect(await controller.get({ code: 'SH-7K3F9Q', userId: 42 })).toEqual({
+      id: 'a',
+      code: 'SH-7K3F9Q',
+      indicators: { interventions: 0 },
+    });
+    expect(events.indicators).toHaveBeenCalledWith({ id: 'a', code: 'SH-7K3F9Q' }, 42);
   });
 
   it("does not find another holder's device, nor an archived one, nor a non-code", async () => {

@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link, Redirect } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Alert, Button, CopyButton, Text, UnstyledButton } from "@mantine/core";
+import { Alert, Button, CopyButton } from "@mantine/core";
 import { RootState } from "../stores/globalStore";
 import { selectUserType } from "../stores/authSlice";
 import { Device } from "../models/device";
@@ -13,6 +13,7 @@ import ManualDeviceEntry from "../components/Wizard/Steps/DeviceSearch/ManualDev
 import CatalogueSearch from "../components/Tracking/CatalogueSearch";
 import DevicePicture from "../components/Tracking/DevicePicture";
 import TrackedDeviceFields, { TrackedDeviceValues } from "../components/Tracking/TrackedDeviceFields";
+import { CARD, modelName } from "../components/Tracking/trackingLabels";
 
 type Method = "photo" | "catalogue";
 
@@ -36,6 +37,12 @@ const METHODS: { method: Method | "manual"; icon: string }[] = [
   { method: "catalogue", icon: "search" },
   { method: "manual", icon: "edit" },
 ];
+
+const STEPS = ["identify", "complete", "code"] as const;
+
+/** A method's icon, in the action colour: these are choices, not signs. */
+const TILE =
+  "flex flex-shrink-0 items-center justify-center w-11 h-11 rounded-lg bg-customgreen-50 text-customgreen-700 dark:bg-customgreen-900 dark:text-customgreen-300";
 
 /**
  * Registering a device (docs/device-tracking.md §6.1): identify it by a
@@ -104,45 +111,136 @@ const TrackingRegister = () => {
     setError(null);
   };
 
-  const header = (
-    <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg flex items-center">
-      <span className="material-symbols-outlined text-3xl text-blue-600 dark:text-blue-400 mr-3">add_circle</span>
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t("tracking.register.title")}</h1>
-        <p className="text-sm text-gray-600 dark:text-gray-400">{t("tracking.register.subtitle")}</p>
-      </div>
+  const step = created ? 3 : identified ? 2 : 1;
+
+  // The page's frame: back to the list, the title, and where one is in the three steps.
+  const frame = (content: ReactNode) => (
+    <div className="w-full max-w-3xl mx-auto py-8 space-y-6">
+      <Link
+        to="/app/tracking/devices"
+        className="inline-flex items-center gap-1 text-sm font-medium text-customgreen-700 dark:text-customgreen-300 hover:underline"
+      >
+        <span className="material-symbols-outlined text-base" aria-hidden="true">
+          arrow_back
+        </span>
+        {t("tracking.device.backToList")}
+      </Link>
+
+      <header className={`${CARD} p-4 sm:p-6`}>
+        <div className="flex items-center gap-4">
+          <span className="flex flex-shrink-0 items-center justify-center w-11 h-11 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600 dark:from-blue-900 dark:to-blue-800 dark:text-blue-300">
+            <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+              add_circle
+            </span>
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">{t("tracking.register.title")}</h1>
+            <p className="text-sm text-gray-600 dark:text-gray-400">{t("tracking.register.subtitle")}</p>
+          </div>
+        </div>
+        <ol className="mt-5 pt-4 border-t border-gray-200 dark:border-gray-700 flex items-center gap-2 sm:gap-3">
+          {STEPS.map((name, i) => {
+            const n = i + 1;
+            const done = n < step;
+            const current = n === step;
+            return (
+              <li
+                key={name}
+                aria-current={current ? "step" : undefined}
+                className={`flex min-w-0 items-center gap-2 sm:gap-3 ${i < STEPS.length - 1 ? "flex-1" : ""}`}
+              >
+                <span
+                  className={`flex flex-shrink-0 items-center justify-center w-7 h-7 rounded-full border text-xs font-bold ${
+                    current
+                      ? "border-customgreen-600 bg-customgreen-600 text-white dark:border-customgreen-700 dark:bg-customgreen-700"
+                      : done
+                        ? "border-customgreen-500 bg-customgreen-50 text-customgreen-700 dark:bg-customgreen-900 dark:text-customgreen-300"
+                        : "border-gray-300 text-gray-500 dark:border-gray-600 dark:text-gray-400"
+                  }`}
+                >
+                  {done ? (
+                    <span className="material-symbols-outlined text-base" aria-hidden="true">
+                      check
+                    </span>
+                  ) : (
+                    n
+                  )}
+                </span>
+                <span
+                  className={`truncate text-sm ${
+                    current ? "font-semibold text-gray-900 dark:text-white" : "hidden sm:inline text-gray-500 dark:text-gray-400"
+                  }`}
+                >
+                  {t(`tracking.register.steps.${name}`)}
+                </span>
+                {i < STEPS.length - 1 && <span className="h-px flex-1 bg-gray-200 dark:bg-gray-700" aria-hidden="true" />}
+              </li>
+            );
+          })}
+        </ol>
+      </header>
+
+      {content}
     </div>
   );
 
-  // Confirmation: the code, big, to copy or write on a label later.
+  // Confirmation: the code, laid out like the label it will become.
   if (created) {
-    return (
-      <div className="w-full py-10 space-y-6">
-        {header}
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg text-center space-y-4">
-          <span className="material-symbols-outlined text-5xl text-green-600 dark:text-green-400">check_circle</span>
-          <p className="text-lg font-semibold text-gray-900 dark:text-white">{t("tracking.register.done")}</p>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{t("tracking.register.codeHint")}</p>
-          <p className="font-mono text-3xl sm:text-4xl font-bold tracking-wider text-gray-900 dark:text-white break-all">
+    const name = modelName(created);
+    return frame(
+      <section className={`${CARD} px-4 py-8 sm:p-10 text-center`}>
+        <span className="mx-auto flex w-14 h-14 items-center justify-center rounded-full bg-customgreen-50 text-customgreen-700 dark:bg-customgreen-900 dark:text-customgreen-300">
+          <span className="material-symbols-outlined text-3xl" aria-hidden="true">
+            check_circle
+          </span>
+        </span>
+        <h2 className="mt-4 text-xl font-bold text-gray-900 dark:text-white">{t("tracking.register.done")}</h2>
+        <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{t("tracking.register.codeHint")}</p>
+
+        <div className="mt-6 inline-flex max-w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-600 px-6 py-5 sm:px-12">
+          <span className="text-xs font-semibold uppercase tracking-widest text-gray-500 dark:text-gray-400">
+            {t("tracking.register.codeLabel")}
+          </span>
+          <span className="font-mono text-3xl sm:text-4xl font-bold tracking-wider text-gray-900 dark:text-white break-all">
             {created.code}
-          </p>
+          </span>
+          {name && <span className="text-sm text-gray-600 dark:text-gray-400 break-words">{name}</span>}
           <CopyButton value={created.code}>
             {({ copied, copy }) => (
-              <Button variant="light" color={copied ? "green" : "blue"} onClick={copy}>
+              <Button
+                variant="default"
+                size="xs"
+                mt={4}
+                onClick={copy}
+                leftSection={
+                  <span className="material-symbols-outlined text-base" aria-hidden="true">
+                    {copied ? "check" : "content_copy"}
+                  </span>
+                }
+              >
                 {copied ? t("tracking.copied") : t("tracking.copyCode")}
               </Button>
             )}
           </CopyButton>
-          <div className="flex flex-wrap justify-center gap-2 pt-2">
-            <Button component={Link} to={`/app/tracking/devices/${created.code}`} color="blue">
-              {t("tracking.register.viewDevice")}
-            </Button>
-            <Button variant="default" onClick={restart}>
-              {t("tracking.register.another")}
-            </Button>
-          </div>
         </div>
-      </div>
+
+        <div className="mt-8 flex flex-col-reverse sm:flex-row justify-center gap-2">
+          <Button variant="default" onClick={restart}>
+            {t("tracking.register.another")}
+          </Button>
+          <Button
+            component={Link}
+            to={`/app/tracking/devices/${created.code}`}
+            rightSection={
+              <span className="material-symbols-outlined text-base" aria-hidden="true">
+                arrow_forward
+              </span>
+            }
+          >
+            {t("tracking.register.viewDevice")}
+          </Button>
+        </div>
+      </section>,
     );
   }
 
@@ -153,12 +251,11 @@ const TrackingRegister = () => {
       "model" in identified
         ? `${identified.model.brand} ${identified.model.name}`
         : `${identified.typed.brand} ${identified.typed.name}`;
-    return (
-      <div className="w-full py-10 space-y-6">
-        {header}
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg space-y-5">
-          <div className="flex items-center gap-3">
-            <DevicePicture model={model} />
+    return frame(
+      <section className={`${CARD} overflow-hidden`}>
+        <div className="p-4 sm:p-6 space-y-6">
+          <div className="flex items-center gap-3 sm:gap-4 rounded-xl border border-gray-200 dark:border-gray-700 p-3">
+            <DevicePicture model={model} className="w-14 h-14" />
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-gray-900 dark:text-white break-words">{title}</p>
               {!model && (
@@ -173,7 +270,10 @@ const TrackingRegister = () => {
               {t("tracking.register.change")}
             </Button>
           </div>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{t("tracking.register.completeHint")}</p>
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{t("tracking.register.completeTitle")}</h2>
+            <p className="text-sm text-gray-600 dark:text-gray-400">{t("tracking.register.completeHint")}</p>
+          </div>
           <TrackedDeviceFields
             model={model}
             values={values}
@@ -184,62 +284,104 @@ const TrackingRegister = () => {
               {error}
             </Alert>
           )}
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="default" onClick={() => setIdentified(null)}>
-              {t("tracking.back")}
-            </Button>
-            <Button color="blue" loading={saving} onClick={register}>
-              {t("tracking.register.submit")}
-            </Button>
-          </div>
         </div>
-      </div>
+        <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 dark:border-gray-700 px-4 py-3 sm:px-6">
+          <Button variant="default" onClick={() => setIdentified(null)}>
+            {t("tracking.back")}
+          </Button>
+          <Button loading={saving} onClick={register}>
+            {t("tracking.register.submit")}
+          </Button>
+        </div>
+      </section>,
     );
   }
 
+  const methodTitle = (m: Method) => (
+    <div className="flex items-center gap-3">
+      <span className={TILE}>
+        <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+          {METHODS.find((x) => x.method === m)?.icon}
+        </span>
+      </span>
+      <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{t(`tracking.register.methods.${m}`)}</h2>
+    </div>
+  );
+
   // Identify: by a photo, the catalogue, or by hand.
-  return (
-    <div className="w-full py-10 space-y-6">
-      {header}
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg space-y-4">
+  return frame(
+    <>
+      <section className={`${CARD} p-4 sm:p-6 space-y-5`}>
         {method === null && (
           <>
-            <Text fw={600}>{t("tracking.register.identify")}</Text>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{t("tracking.register.identify")}</h2>
+              <p className="text-sm text-gray-600 dark:text-gray-400">{t("tracking.register.identifyHint")}</p>
+            </div>
+            <div className="space-y-3">
               {METHODS.map(({ method: m, icon }) => (
-                <UnstyledButton
+                <button
                   key={m}
+                  type="button"
                   onClick={() => (m === "manual" ? setManual({ brand: "", name: query }) : setMethod(m))}
-                  className="rounded-2xl border border-gray-200 dark:border-gray-700 p-4 text-left hover:bg-gray-50 dark:hover:bg-gray-700"
+                  className="group flex w-full items-center gap-4 rounded-xl border border-gray-200 dark:border-gray-700 p-4 text-left transition-colors duration-150 hover:border-customgreen-500 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-customgreen-500"
                 >
-                  <span className="material-symbols-outlined text-3xl text-blue-600 dark:text-blue-400">{icon}</span>
-                  <p className="font-semibold text-gray-900 dark:text-white mt-2">{t(`tracking.register.methods.${m}`)}</p>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">{t(`tracking.register.methods.${m}Hint`)}</p>
-                </UnstyledButton>
+                  <span className={TILE}>
+                    <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+                      {icon}
+                    </span>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-gray-900 dark:text-white">
+                      {t(`tracking.register.methods.${m}`)}
+                    </span>
+                    <span className="block text-sm text-gray-600 dark:text-gray-400">
+                      {t(`tracking.register.methods.${m}Hint`)}
+                    </span>
+                  </span>
+                  <span
+                    className="material-symbols-outlined flex-shrink-0 text-gray-400 group-hover:text-customgreen-600 dark:text-gray-500"
+                    aria-hidden="true"
+                  >
+                    chevron_right
+                  </span>
+                </button>
               ))}
             </div>
           </>
         )}
 
         {method === "photo" && (
-          <PhotoIdentification
-            onDeviceSelected={(device, model) => pickModel(model, Number(device.device_id) || null)}
-            onCreateNewDevice={(device) => setManual({ brand: device.brand ?? "", name: device.model ?? "" })}
-            onRefineSearch={({ brand, model }) => {
-              setQuery([brand, model].filter(Boolean).join(" "));
-              setMethod("catalogue");
-            }}
-            guest={false}
-            onBack={() => setMethod(null)}
-            showDetailsButton={false}
-          />
+          <>
+            {methodTitle("photo")}
+            <PhotoIdentification
+              onDeviceSelected={(device, model) => pickModel(model, Number(device.device_id) || null)}
+              onCreateNewDevice={(device) => setManual({ brand: device.brand ?? "", name: device.model ?? "" })}
+              onRefineSearch={({ brand, model }) => {
+                setQuery([brand, model].filter(Boolean).join(" "));
+                setMethod("catalogue");
+              }}
+              guest={false}
+              onBack={() => setMethod(null)}
+              showDetailsButton={false}
+            />
+          </>
         )}
 
         {method === "catalogue" && (
           <>
+            {methodTitle("catalogue")}
             <CatalogueSearch initialQuery={query} onQueryChange={setQuery} onPick={(model) => pickModel(model)} />
-            <div className="flex flex-wrap justify-between gap-2 pt-2">
-              <Button variant="default" onClick={() => setMethod(null)}>
+            <div className="flex flex-wrap justify-between gap-2 pt-4 border-t border-gray-200 dark:border-gray-700">
+              <Button
+                variant="default"
+                onClick={() => setMethod(null)}
+                leftSection={
+                  <span className="material-symbols-outlined text-base" aria-hidden="true">
+                    arrow_back
+                  </span>
+                }
+              >
                 {t("tracking.back")}
               </Button>
               <Button variant="subtle" onClick={() => setManual({ brand: "", name: query })}>
@@ -248,7 +390,7 @@ const TrackingRegister = () => {
             </div>
           </>
         )}
-      </div>
+      </section>
 
       <ManualDeviceEntry
         opened={manual !== null}
@@ -260,7 +402,7 @@ const TrackingRegister = () => {
         onPickModel={(model) => pickModel(model)}
         hint={t("tracking.register.manualHint")}
       />
-    </div>
+    </>,
   );
 };
 

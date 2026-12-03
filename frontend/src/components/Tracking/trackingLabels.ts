@@ -1,5 +1,14 @@
 import { UsageIntensity, VisualCondition } from "../../stores/repairWorkflowSlice";
-import { DeviceStatus, TrackedDevice } from "../../services/trackingService";
+import {
+  DeviceEvent,
+  DeviceEventType,
+  DeviceStatus,
+  SYSTEM_EVENT_TYPES,
+  TrackedDevice,
+} from "../../services/trackingService";
+
+/** A page block: flat at rest, drawn by its rule (DESIGN.md, Elevation). */
+export const CARD = "bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm";
 
 export const STATUS_COLORS: Record<DeviceStatus, string> = {
   received: "blue",
@@ -33,3 +42,68 @@ export const modelName = (device: Pick<TrackedDevice, "model">) =>
 /** Days since a date, whole ones. */
 export const daysSince = (date: string) =>
   Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 86_400_000));
+
+/** A Material Symbols name per kind of entry. */
+export const EVENT_ICONS: Record<DeviceEventType, string> = {
+  inspection: "search",
+  repair: "build",
+  part_replacement: "memory",
+  maintenance: "cleaning_services",
+  software_update: "system_update",
+  upgrade: "upgrade",
+  issue: "report_problem",
+  quality_check: "verified",
+  resale_preparation: "sell",
+  other: "more_horiz",
+  registered: "add_circle",
+  status_changed: "swap_horiz",
+  transferred: "move_up",
+};
+
+/** What the system records reads quieter than what was done to the device. */
+export const isSystemEvent = (type: DeviceEventType) => (SYSTEM_EVENT_TYPES as readonly string[]).includes(type);
+
+/** An entry's icon tile: interventions in olive, a problem in red, the system in grey. */
+export const eventTile = (type: DeviceEventType) =>
+  type === "issue"
+    ? "bg-red-50 text-red-600 dark:bg-red-900 dark:text-red-200"
+    : isSystemEvent(type)
+      ? "bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300"
+      : "bg-customgreen-50 text-customgreen-700 dark:bg-customgreen-900 dark:text-customgreen-300";
+
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+/** "Screen replaced", or the kind of entry; a status change says which. */
+export const eventTitle = (event: DeviceEvent, t: Translate) => {
+  if (event.type === "status_changed" && event.data?.to) {
+    return t("tracking.events.statusChanged", {
+      from: event.data.from ? t(`tracking.status.${event.data.from}`) : "?",
+      to: t(`tracking.status.${event.data.to}`),
+    });
+  }
+  return event.description || t(`tracking.events.types.${event.type}`);
+};
+
+/** 75 → "1 h 15", 45 → "45 min". */
+export const formatDuration = (minutes: number, t: Translate) => {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return t("tracking.events.duration.minutes", { m });
+  if (!m) return t("tracking.events.duration.hours", { h });
+  return t("tracking.events.duration.hoursMinutes", { h, m: String(m).padStart(2, "0") });
+};
+
+export const formatCost = (amount: number, locale: string) =>
+  new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(amount);
+
+/** A day without a time, read as UTC: west of Greenwich it would be the day before. */
+export const formatDay = (day: string, locale: string) =>
+  new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Date(day),
+  );
+
+/** The user's today, "2024-03-18". */
+export const todayLocal = () => {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+};
