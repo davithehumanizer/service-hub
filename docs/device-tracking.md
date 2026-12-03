@@ -126,7 +126,7 @@ La spec précise que ce système n'est pas le passeport produit européen (DPP).
 | Identification par photo | `POST /v1/identification/analyze`, `PhotoIdentification.tsx` | Réutilisés tels quels. Le composant expose déjà `onDeviceSelected`, `onCreateNewDevice`, `onRefineSearch` et `onBack`. Il n'y a pas de score de confiance : la saisie manuelle prend le relais quand rien n'est reconnu. |
 | Saisie manuelle | `ManualDeviceEntry.tsx`, `POST /v2/device-models` (modèle manuel) | Un appareil inconnu du catalogue crée un modèle manuel, comme le fait déjà le parcours de réparation |
 | Recherche dans le catalogue | `GET /v2/device-models`, `SearchFilters.tsx` | Étape « Identifier » de l'enregistrement |
-| Stockage de fichiers | `api-gateway/src/storage/` (local ou S3) | Il faut ajouter une lecture `getFile(key)`, car les URL actuelles sont publiques (§6.10) |
+| Stockage de fichiers | `api-gateway/src/storage/` (local ou S3) | Réutilisé, avec le même volume. Tout ce volume étant servi sous `/api/uploads`, il faut une lecture `getFile(key)` et un préfixe `private/` que `/api/uploads` refuse (§6.10) |
 | E-mails | cmd `send_email` de `notifications-service`. `user-management` a des modèles en 4 langues et `sendAwaited`, qui dit si l'e-mail est parti ; l'invitation d'un contributeur (`sendContributorInvitation`) s'en sert déjà. | Invitations et transferts, sur le même modèle : le responsable ou le détenteur est prévenu quand l'e-mail n'est pas parti |
 | Masquage des logs | `api-gateway/src/common/log-redaction.ts` masque toute clé qui contient `token` | Les jetons d'invitation et de transfert circulent dans un champ nommé `token` |
 | Rôles et permissions | `user-management/src/roles/role-seeder.service.ts`. Rôles : `guest`, `user`, `repairer`, `admin`, et `contributor`, qui n'hérite pas de `user` | Deux nouvelles permissions (§5), sans `contributor` |
@@ -528,11 +528,29 @@ La visibilité après transfert suit le §5.
 
 ### 6.10 Pièces jointes privées
 
-- Les fichiers ne passent **pas** par `/api/uploads`, qui est public. Ils sont
-  servis par `GET tracking/attachments/:id` après vérification des droits : une
-  facture ou un n° de série ne doit pas être lisible par une simple URL.
+Une facture ou un n° de série ne doit pas être lisible par une simple URL.
+
+- Les fichiers passent par le `StorageService` existant
+  (`api-gateway/src/storage/`), sur le même volume `uploads_data` que les
+  autres envois. Pas de nouveau volume, rien à changer aux sauvegardes.
+- **Ce volume est public** : en production (`STORAGE_PROVIDER=local`),
+  `main.ts` sert tout `LOCAL_STORAGE_PATH` sous `/api/uploads`. Écrire une
+  pièce jointe avec `uploadFile` tel quel la rendrait lisible par son URL.
+  Les pièces jointes sont donc rangées sous le préfixe `private/`
+  (`private/tracking/<uuid>.<ext>`, extension tirée du type MIME comme pour
+  l'identification), et `/api/uploads` refuse ce préfixe (404) avant
+  `express.static`.
+- Ce refus est la seule barrière, et sa disparition ne produirait aucune
+  erreur : il vit dans une petite fonction couverte par un test unitaire.
+- Seule la clé est gardée en base ; l'URL publique que renvoie `uploadFile`
+  est ignorée. Les fichiers sont servis par `GET tracking/attachments/:id`
+  après vérification des droits, avec les en-têtes déjà posés sur
+  `/api/uploads` (`nosniff`, CSP `default-src 'none'`).
 - Il faut ajouter `getFile(key)` au `StorageService`, en local et sur S3, et
   une liste de types autorisés pour les PDF dans `common/upload.constraints.ts`.
+- Sur S3, qui n'est pas utilisé en production aujourd'hui, la politique du
+  bucket ne doit pas rendre `private/` lisible publiquement. C'est de la
+  configuration, à vérifier avant tout passage à S3.
 - Les miniatures sont les mêmes fichiers, réduits par le navigateur. Pas de
   traitement d'image côté serveur en v1.
 
@@ -647,7 +665,7 @@ un champ absent du DTO est supprimé sans erreur.
 |---|---|---|---|
 | 1 | **Fusion et appareils, espace personnel** : migration de `ownerships` et codes de l'existant, génération sur tous les chemins, routes `tracking/devices`, menu, enregistrement, liste et recherche, vue d'ensemble et détails, redirection de l'ancien onglet, purge des données de démonstration qui détache la variante (§6.12) et mise à jour de `docs/demo-data.md` | L | — |
 | 2 | **Événements, suivi et timeline** : `device_events` et pièces, formulaire, statut et `status_changed`, timeline, indicateurs, durée | L | 1 |
-| 3 | **Pièces jointes privées** : `getFile`, PDF, route authentifiée, photo d'identification jointe à l'enregistrement, effacement de leurs fichiers par la purge des données de démonstration (§6.12) | M | 2 |
+| 3 | **Pièces jointes privées** : préfixe `private/` refusé par `/api/uploads`, `getFile`, PDF, route authentifiée, photo d'identification jointe à l'enregistrement, effacement de leurs fichiers par la purge des données de démonstration (§6.12) | M | 2 |
 | 4 | **Organisations et invitations** : tables, permissions, admin, e-mails, acceptation, page Membres, sélecteur d'espace, en-tête, accès des membres sur toutes les routes | L | 1 |
 | 5 | **Transfert** : table, e-mails, acceptation, visibilité, événement `transferred` | L | 2, 4 |
 | 6 | **Tableau de bord** : personnel, puis organisation avec temps passé et délai moyen | M | 2, 4 |
