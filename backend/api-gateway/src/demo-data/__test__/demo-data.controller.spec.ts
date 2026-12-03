@@ -43,6 +43,7 @@ describe('DemoDataController', () => {
       purge_demo_catalogue: ({ dryRun }) => ({
         report: CATALOGUE,
         photoKeys: dryRun ? [] : ['devices/11/a.jpg', 'device-models/5/b.jpg'],
+        attachmentKeys: dryRun ? [] : ['private/tracking/c.pdf'],
       }),
     });
     repairers = client({ purge_demo_repairers: () => ({ repairers: 3 }) });
@@ -77,6 +78,7 @@ describe('DemoDataController', () => {
       // At once: a second run would not name these files again.
       'file',
       'file',
+      'file',
       'purge_demo_repairers',
       'purge_contributors',
     ]);
@@ -86,6 +88,7 @@ describe('DemoDataController', () => {
     );
     expect(storage.deleteFile).toHaveBeenCalledWith('devices/11/a.jpg');
     expect(storage.deleteFile).toHaveBeenCalledWith('device-models/5/b.jpg');
+    expect(storage.deleteFile).toHaveBeenCalledWith('private/tracking/c.pdf');
     expect(report).toEqual({ accounts: 2, ...CATALOGUE, repairers: 3, filesLeft: 0 });
   });
 
@@ -106,7 +109,7 @@ describe('DemoDataController', () => {
     });
     expect(order).not.toContain('purge_contributors');
     // The catalogue went through: its files went with it.
-    expect(storage.deleteFile).toHaveBeenCalledTimes(2);
+    expect(storage.deleteFile).toHaveBeenCalledTimes(3);
   });
 
   it('says a failed preview removed nothing', async () => {

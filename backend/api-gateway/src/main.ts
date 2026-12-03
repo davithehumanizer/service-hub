@@ -27,6 +27,7 @@ import { ApiDocumentationService } from './common/api-documentation.service';
 import { RequestLoggingInterceptor } from './common/request-logging.interceptor';
 import { collectOAuth2Scopes } from './common/openapi-scopes';
 import { describeLanguageHeader } from './common/openapi-language';
+import { refusePrivateUploads } from './storage/private-uploads';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -89,6 +90,8 @@ async function bootstrap() {
   fs.mkdirSync(uploadDir, { recursive: true });
   app.use(
     '/api/uploads',
+    // Tracking attachments live in the same folder, but are not public.
+    refusePrivateUploads,
     express.static(uploadDir, {
       index: false,
       dotfiles: 'deny',

@@ -44,6 +44,29 @@ export type DevicePart = {
   condition?: PartCondition | null;
 };
 
+export type AttachmentKind = "photo" | "document";
+
+/** What the server takes: images and PDFs, 10 MB each, 10 per event. */
+export const ATTACHMENT_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+export const MAX_ATTACHMENTS = 10;
+
+/** A photo or a PDF of a device or of one of its events. */
+export type DeviceAttachment = {
+  id: string;
+  /** Null for the device itself. */
+  eventId: string | null;
+  kind: AttachmentKind;
+  mimeType: string;
+  originalName: string;
+  sizeBytes: number;
+  createdAt: string;
+  /** Whether the user may remove it: who added it. */
+  deletable: boolean;
+  /** In a device's list only. */
+  event?: { type: DeviceEventType; occurredAt: string; description: string | null } | null;
+};
+
 /** An entry of a device's history. */
 export type DeviceEvent = {
   id: string;
@@ -62,6 +85,7 @@ export type DeviceEvent = {
   createdAt: string;
   edited: boolean;
   editable: boolean;
+  attachments: DeviceAttachment[];
 };
 
 export type DeviceEventInput = {
@@ -259,6 +283,46 @@ export const trackingService = {
       await api.delete(`${API_URL}/v1/tracking/events/${encodeURIComponent(id)}`);
     } catch (error: any) {
       throw failure(error, "Failed to delete the event");
+    }
+  },
+
+  /** To the device itself, or to one of its events. */
+  attach: async (code: string, files: File[], eventId?: string): Promise<DeviceAttachment[]> => {
+    try {
+      const form = new FormData();
+      files.forEach((file) => form.append("files", file));
+      if (eventId) form.append("eventId", eventId);
+      const response = await api.post(`${path(code)}/attachments`, form, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      return response.data;
+    } catch (error: any) {
+      throw failure(error, "Failed to attach the files");
+    }
+  },
+
+  attachments: async (code: string): Promise<DeviceAttachment[]> => {
+    try {
+      const response = await api.get(`${path(code)}/attachments`);
+      return response.data;
+    } catch (error: any) {
+      throw failure(error, "Failed to read the attachments");
+    }
+  },
+
+  /** The file itself: private, it needs the token an <img src> could not send. */
+  attachmentFile: async (id: string): Promise<Blob> => {
+    const response = await api.get(`${API_URL}/v1/tracking/attachments/${encodeURIComponent(id)}`, {
+      responseType: "blob",
+    });
+    return response.data;
+  },
+
+  removeAttachment: async (id: string): Promise<void> => {
+    try {
+      await api.delete(`${API_URL}/v1/tracking/attachments/${encodeURIComponent(id)}`);
+    } catch (error: any) {
+      throw failure(error, "Failed to remove the file");
     }
   },
 };

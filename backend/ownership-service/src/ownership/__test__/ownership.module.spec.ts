@@ -9,6 +9,7 @@ import { Ownership } from '../ownership.entity';
 import { DeviceEvent } from '../device-event.entity';
 import { DeviceEventPart } from '../device-event-part.entity';
 import { DeviceEventsService } from '../device-events.service';
+import { DeviceAttachment } from '../device-attachment.entity';
 
 // What TypeOrmModule.forRoot provides the whole application.
 const dataSource = { subscribers: [] as unknown[] };
@@ -26,7 +27,7 @@ describe('OwnershipModule', () => {
     module = await Test.createTestingModule({
       imports: [
         DatabaseModule,
-        TypeOrmModule.forFeature([Ownership, DeviceEvent, DeviceEventPart]),
+        TypeOrmModule.forFeature([Ownership, DeviceEvent, DeviceEventPart, DeviceAttachment]),
         OwnershipModule,
       ],
     })
@@ -35,6 +36,8 @@ describe('OwnershipModule', () => {
       .overrideProvider(getRepositoryToken(DeviceEvent))
       .useValue({})
       .overrideProvider(getRepositoryToken(DeviceEventPart))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(DeviceAttachment))
       .useValue({})
       .compile();
   });

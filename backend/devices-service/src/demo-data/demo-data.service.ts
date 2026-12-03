@@ -44,6 +44,8 @@ interface Targets {
   records: string[];
   subscriptions: string[];
   photos: { id: string; key: string; model: boolean }[];
+  /** The files of the deleted devices' attachments (§6.12). */
+  attachmentKeys: string[];
   report: DemoCatalogueReport;
 }
 
@@ -68,21 +70,26 @@ export class DemoDataService {
   ) {}
 
   /**
-   * What would go, or, unless `dryRun`, removes it. The photos' files are
-   * the gateway's to delete: their keys come back.
+   * What would go, or, unless `dryRun`, removes it. The files of the photos
+   * and of the deleted devices' attachments are the gateway's to delete:
+   * their keys come back.
    */
   async purge(
     contributorIds: number[],
     contributorEmails: string[],
     dryRun: boolean,
-  ): Promise<{ report: DemoCatalogueReport; photoKeys: string[] }> {
+  ): Promise<{
+    report: DemoCatalogueReport;
+    photoKeys: string[];
+    attachmentKeys: string[];
+  }> {
     const rules = dryRun ? null : await this.assignment.rules();
     const targets = await this.devices.manager.transaction(async (m) => {
       const t = await this.targets(m, contributorIds, contributorEmails);
       if (!dryRun) await this.remove(m, t, rules!);
       return t;
     });
-    if (dryRun) return { report: targets.report, photoKeys: [] };
+    if (dryRun) return { report: targets.report, photoKeys: [], attachmentKeys: [] };
 
     // Once committed, the rows are gone for good: whatever follows, the keys
     // of the files must reach the gateway, a second run having none to give.
@@ -104,6 +111,7 @@ export class DemoDataService {
     return {
       report: targets.report,
       photoKeys: targets.photos.map((p) => p.key),
+      attachmentKeys: targets.attachmentKeys,
     };
   }
 
@@ -183,6 +191,12 @@ export class DemoDataService {
     const deleted = ownershipRows.filter((o) => !o.detach);
     const ownerships = deleted.map((o) => o.id);
     const detachedOwnerships = ownershipRows.filter((o) => o.detach).map((o) => o.id);
+    // Their rows go with the device, by cascade; their files do not.
+    const attachmentRows: { key: string }[] = await m.query(
+      `SELECT "storageKey" AS key FROM device_attachments
+        WHERE "ownershipId" = ANY($1::uuid[])`,
+      [ownerships],
+    );
     const journeyRows: { id: string; userId: string | null; record: string | null }[] =
       await m.query(
         `SELECT id::text AS id, "userId", "repairRecordId"::text AS record
@@ -232,6 +246,7 @@ export class DemoDataService {
       records,
       subscriptions,
       photos,
+      attachmentKeys: attachmentRows.map((a) => a.key),
       report: {
         variants: variants.length,
         models: doomedModels.length,

@@ -58,13 +58,14 @@ describe('DeviceEventsService', () => {
   const events = { createQueryBuilder: jest.fn(), findOne: jest.fn(), delete: jest.fn() };
   const parts = { find: jest.fn(async () => []), createQueryBuilder: jest.fn() };
   const devices = { get: jest.fn(async () => device) };
+  const attachments = { ofEvents: jest.fn(async (): Promise<object> => ({})), keysOfEvent: jest.fn(async () => [] as string[]) };
   let service: DeviceEventsService;
   let controller: DeviceEventsController;
 
   beforeEach(() => {
     jest.clearAllMocks();
     service = new DeviceEventsService(events as never, parts as never, dataSource as never, devices as never);
-    controller = new DeviceEventsController(service);
+    controller = new DeviceEventsController(service, attachments as never);
   });
 
   it('adds an intervention the holder reports, with its parts', async () => {
@@ -98,6 +99,7 @@ describe('DeviceEventsService', () => {
       parts: [{ name: 'Screen', partNumber: null, condition: null }],
       edited: false,
       editable: true,
+      attachments: [],
     });
     expect(manager.update).not.toHaveBeenCalled();
   });
@@ -163,6 +165,7 @@ describe('DeviceEventsService', () => {
     const { qb, calls } = builder({ many: rows });
     events.createQueryBuilder.mockReturnValue(qb);
     parts.find.mockResolvedValueOnce([{ eventId: 'e1', name: 'Battery', partNumber: null, condition: 'new' }] as never);
+    attachments.ofEvents.mockResolvedValueOnce({ e1: [{ id: 'a1' }] });
 
     const page = await controller.timeline({
       code: 'SH-7K3F9Q',
@@ -185,6 +188,8 @@ describe('DeviceEventsService', () => {
       ['e0', false, false, 0],
       ['e1', true, true, 1],
     ]);
+    expect(attachments.ofEvents).toHaveBeenCalledWith(['e0', 'e1'], 42);
+    expect(page.items.map((e) => e.attachments)).toEqual([[], [{ id: 'a1' }]]);
   });
 
   it('has no next page at the end, and reads no parts for an empty one', async () => {
@@ -257,6 +262,15 @@ describe('DeviceEventsService', () => {
     events.findOne.mockResolvedValue({ id: 'e1', type: 'repair', authorUserId: 42 });
     expect(await service.remove('e1', 42)).toEqual({ success: true });
     expect(events.delete).toHaveBeenCalledWith('e1');
+  });
+
+  it('gives back the keys of the files of an entry it deletes', async () => {
+    events.findOne.mockResolvedValue({ id: 'e1', type: 'repair', authorUserId: 42 });
+    attachments.keysOfEvent.mockResolvedValueOnce(['private/tracking/a.pdf']);
+    expect(await controller.remove({ id: 'e1', userId: 42 })).toEqual({
+      success: true,
+      storageKeys: ['private/tracking/a.pdf'],
+    });
   });
 
   it('counts the interventions, and the time and cost the holder entered only', async () => {

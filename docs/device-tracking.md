@@ -326,7 +326,9 @@ ligne, donc les règles suivantes s'ajoutent à la permission :
    - l'identifiant s'affiche en grand, avec un bouton pour le copier ;
    - deux boutons : « Ajouter un premier événement » et « Voir la fiche » ;
    - **la photo d'identification est envoyée à nouveau** depuis le navigateur
-     pour devenir la première pièce jointe (cela dépend du lot 3).
+     pour devenir la première pièce jointe, rattachée à l'appareil et non à
+     un événement. Une photo prise avec le téléphone (code QR) n'est pas dans
+     le navigateur : elle n'est pas jointe.
 
 Le serveur crée l'événement système `registered`.
 
@@ -548,6 +550,14 @@ Une facture ou un n° de série ne doit pas être lisible par une simple URL.
   `/api/uploads` (`nosniff`, CSP `default-src 'none'`).
 - Il faut ajouter `getFile(key)` au `StorageService`, en local et sur S3, et
   une liste de types autorisés pour les PDF dans `common/upload.constraints.ts`.
+- S'y ajoute `Cache-Control: private, no-store` : après un transfert, l'ancien
+  détenteur ne doit pas en garder une copie dans son navigateur. Le
+  navigateur lit donc chaque fichier avec le jeton, en `blob`.
+- Joindre un fichier à un événement est réservé à son auteur, comme le
+  modifier ; retirer une pièce jointe, à qui l'a ajoutée. Supprimer un
+  événement supprime ses pièces jointes, et la passerelle efface leurs
+  fichiers. Si l'enregistrement en base échoue, les fichiers déjà écrits sont
+  effacés aussitôt.
 - Sur S3, qui n'est pas utilisé en production aujourd'hui, la politique du
   bucket ne doit pas rendre `private/` lisible publiquement. C'est de la
   configuration, à vérifier avant tout passage à S3.
@@ -654,7 +664,7 @@ un champ absent du DTO est supprimé sans erreur.
     libellé.
 - **Traductions** : un espace de clés `tracking.*`, environ 150 à 200 clés,
   ajoutées en même temps dans `en`, `fr`, `nl` et `de`. Les quatre fichiers
-  doivent garder le même nombre de clés (1 935 après le lot 2). Les e-mails
+  doivent garder le même nombre de clés (1 966 après le lot 3). Les e-mails
   d'invitation et de transfert sont aussi rédigés dans les quatre langues.
 
 ---

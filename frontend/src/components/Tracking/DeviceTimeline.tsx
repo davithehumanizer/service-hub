@@ -15,6 +15,7 @@ import {
   trackingService,
 } from "../../services/trackingService";
 import EventForm from "./EventForm";
+import { AttachmentGallery, AttachmentStrip } from "./Attachments";
 import {
   EVENT_ICONS,
   STATUS_COLORS,
@@ -200,7 +201,7 @@ const DeviceTimeline = ({ device, refreshKey, preview = false, onShowAll, onChan
                       >
                         {eventTitle(event, t)}
                       </button>
-                      <EntrySummary event={event} />
+                      <EntrySummary event={event} onOpen={() => setSelected(event)} />
                     </>
                   )}
                 </Entry>
@@ -283,6 +284,9 @@ const DeviceTimeline = ({ device, refreshKey, preview = false, onShowAll, onChan
       <Modal opened={deleting != null} onClose={() => setDeleting(null)} title={t("tracking.events.deleteTitle")} centered>
         <Text size="sm" mb="lg">
           {t("tracking.events.deleteConfirm")}
+          {deleting && deleting.attachments.length > 0 && (
+            <> {t("tracking.attachments.goWithEvent", { count: deleting.attachments.length })}</>
+          )}
         </Text>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="default" onClick={() => setDeleting(null)}>
@@ -377,8 +381,8 @@ const SourceMark = ({ source }: { source: DeviceEventSource }) => {
   );
 };
 
-/** What the entry carries under its title: kind, cost, time, source, parts. */
-const EntrySummary = ({ event }: { event: DeviceEvent }) => {
+/** What the entry carries under its title: kind, cost, time, source, parts, files. */
+const EntrySummary = ({ event, onOpen }: { event: DeviceEvent; onOpen: () => void }) => {
   const { t, i18n } = useTranslation();
   const facts: ReactNode[] = [
     <span key="date" className="sm:hidden">
@@ -418,6 +422,7 @@ const EntrySummary = ({ event }: { event: DeviceEvent }) => {
         ))}
       </p>
       {event.parts.length > 0 && <PartChips parts={event.parts} />}
+      <AttachmentStrip attachments={event.attachments} onOpen={onOpen} />
     </div>
   );
 };
@@ -448,7 +453,7 @@ const PartChips = ({ parts }: { parts: DeviceEvent["parts"] }) => {
   );
 };
 
-/** The drawer: every fact of the entry, its notes, and what its author may do. */
+/** The drawer: every fact of the entry, its notes and files, and what its author may do. */
 const EventDetail = ({
   event,
   onEdit,
@@ -492,6 +497,7 @@ const EventDetail = ({
           </p>
         </section>
       )}
+      {event.attachments.length > 0 && <AttachmentGallery attachments={event.attachments} />}
       {event.edited && <p className="text-xs italic text-gray-500 dark:text-gray-400">{t("tracking.events.edited")}</p>}
       {event.editable && (
         <div className="flex flex-wrap gap-2 pt-4 border-t border-gray-200 dark:border-gray-700">

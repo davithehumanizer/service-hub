@@ -1,9 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   S3Client,
   PutObjectCommand,
   DeleteObjectCommand,
+  GetObjectCommand,
+  NoSuchKey,
 } from '@aws-sdk/client-s3';
 import { StorageService } from './storage.service';
 import { UploadOptions, UploadResult } from './storage.types';
@@ -83,6 +85,20 @@ export class S3StorageService extends StorageService {
     );
 
     this.logger.log(`Deleted file from S3: ${key}`);
+  }
+
+  async getFile(key: string): Promise<Buffer> {
+    try {
+      const { Body } = await this.client.send(
+        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
+      return Buffer.from(await Body!.transformToByteArray());
+    } catch (error) {
+      if (error instanceof NoSuchKey) {
+        throw new NotFoundException(`File ${key} not found`);
+      }
+      throw error;
+    }
   }
 
   getPublicUrl(key: string): string {

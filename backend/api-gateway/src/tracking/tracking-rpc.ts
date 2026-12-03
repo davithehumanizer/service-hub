@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
+import { StorageService } from 'src/storage/storage.service';
 
 export type User = { user?: { id?: number; sub?: string } };
 
@@ -42,5 +43,23 @@ export const callService = async <T>(
           ? HttpStatus.NOT_FOUND
           : HttpStatus.INTERNAL_SERVER_ERROR,
     );
+  }
+};
+
+/**
+ * Deletes files whose rows are already gone: one left behind is logged, not
+ * thrown, the row being what the user sees.
+ */
+export const deleteFiles = async (
+  logger: Logger,
+  storage: StorageService,
+  keys: string[],
+): Promise<void> => {
+  for (const key of keys) {
+    try {
+      await storage.deleteFile(key);
+    } catch (error) {
+      logger.error(`File not deleted: ${key}`, error?.stack);
+    }
   }
 };

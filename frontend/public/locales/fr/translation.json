@@ -2119,7 +2119,8 @@
       "codeHint": "Son code, pour toute sa vie : notez-le, ou collez-le sur l'appareil.",
       "codeLabel": "Code de l'appareil",
       "viewDevice": "Voir l'appareil",
-      "another": "En enregistrer un autre"
+      "another": "En enregistrer un autre",
+      "photoFailed": "L'appareil est enregistré, mais sa photo n'a pas pu être jointe."
     },
     "devices": {
       "title": "Mes appareils",
@@ -2151,6 +2152,7 @@
       "loadFailed": "L'appareil n'a pas pu être chargé.",
       "overview": "Vue d'ensemble",
       "details": "Détails",
+      "attachments": "Pièces jointes",
       "registeredOn": "Enregistré le",
       "acquiredUnknown": "Non précisé",
       "journeys_one": "{{count}} parcours de réparation dans Mes réparations",
@@ -2280,6 +2282,39 @@
         "reused": "Réemployée",
         "refurbished": "Reconditionnée"
       }
+    },
+    "attachments": {
+      "title": "Photos et documents",
+      "add": "Ajouter des photos ou des PDF",
+      "hint": "JPEG, PNG, WebP ou PDF · 10 Mo chacun · {{max}} au plus",
+      "errors": {
+        "type": "{{name}} : seuls les JPEG, PNG, WebP et PDF sont acceptés.",
+        "size": "{{name}} dépasse 10 Mo.",
+        "tooMany": "{{max}} fichiers au plus par événement : les suivants n'ont pas été ajoutés."
+      },
+      "failed": "L'événement est enregistré, mais ses fichiers n'ont pas pu être mis à jour.",
+      "open": "Ouvrir {{name}}",
+      "download": "Télécharger {{name}}",
+      "remove": "Retirer {{name}}",
+      "unreadable": "Fichier illisible",
+      "photos": "Photos",
+      "documents": "Documents",
+      "morePhotos_one": "1 photo de plus",
+      "morePhotos_other": "{{count}} photos de plus",
+      "documentCount_one": "1 PDF",
+      "documentCount_other": "{{count}} PDF",
+      "goWithEvent_one": "Son fichier joint sera supprimé aussi.",
+      "goWithEvent_other": "Ses {{count}} fichiers joints seront supprimés aussi.",
+      "deviceItself": "L'appareil lui-même",
+      "all": "Tous les fichiers",
+      "filter": "Filtrer par événement",
+      "empty": "Pas encore de photo ni de document. Ajoutez-en en enregistrant un événement.",
+      "loadFailed": "Les pièces jointes n'ont pas pu être chargées.",
+      "removeTitle": "Retirer ce fichier ?",
+      "removeConfirm": "{{name}} sera supprimé définitivement.",
+      "removeAction": "Retirer",
+      "removed": "Fichier retiré.",
+      "removeFailed": "Le fichier n'a pas pu être retiré."
     }
   }
 }

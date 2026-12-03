@@ -16,6 +16,7 @@ const ROWS: [RegExp, unknown[]][] = [
   [/FROM repair_journeys/, [{ id: 'j1', userId: '9', record: 'r1' }, { id: 'j2', userId: null, record: null }]],
   [/^\s*SELECT id::text AS id, "submittedByUserId"/, [{ id: 'r1', submittedBy: '8' }, { id: 'r2', submittedBy: '9' }]],
   [/^\s*SELECT id::text AS id FROM tutorial_subscriptions/, [{ id: 's1' }]],
+  [/SELECT "storageKey" AS key FROM device_attachments/, [{ key: 'private/tracking/c.pdf' }]],
   [/SELECT id::text AS id, key, false AS model FROM device_photos/, [
     { id: 'p1', key: 'devices/11/a.jpg', model: false },
     { id: 'p2', key: 'device-models/5/b.jpg', model: true },
@@ -49,7 +50,7 @@ describe('DemoDataService', () => {
   });
 
   it('counts what would go without removing anything', async () => {
-    const { report, photoKeys } = await service.purge([9], ['Contrib@Demo.test'], true);
+    const { report, photoKeys, attachmentKeys } = await service.purge([9], ['Contrib@Demo.test'], true);
 
     expect(report).toEqual({
       variants: 2,
@@ -70,6 +71,7 @@ describe('DemoDataService', () => {
       subscriptions: 1,
     });
     expect(photoKeys).toEqual([]);
+    expect(attachmentKeys).toEqual([]);
     expect(writes()).toEqual([]);
     expect(assignment.refreshModels).not.toHaveBeenCalled();
     expect(modelIndex.reindex).not.toHaveBeenCalled();
@@ -80,6 +82,8 @@ describe('DemoDataService', () => {
     const params = (re: RegExp) => query.mock.calls.find(([sql]) => re.test(sql))![1];
 
     expect(params(/FROM ownerships/)).toEqual([[9], [11, 12], [5]]);
+    // The files of the devices that go; a detached one keeps its own.
+    expect(params(/FROM device_attachments/)).toEqual([['o1', 'o2']]);
     // Journeys keep user ids as text, and also go with an ownership that goes.
     expect(params(/FROM repair_journeys/)).toEqual([['9'], [11, 12], [5], ['o1', 'o2']]);
     expect(params(/FROM repair_records/)).toEqual([['9'], ['r1']]);
@@ -92,7 +96,7 @@ describe('DemoDataService', () => {
   });
 
   it('removes, what names a row before the row, in one transaction', async () => {
-    const { photoKeys } = await service.purge([9], ['Contrib@Demo.test'], false);
+    const { photoKeys, attachmentKeys } = await service.purge([9], ['Contrib@Demo.test'], false);
 
     expect(writes()).toEqual([
       'DELETE FROM repair_records',
@@ -123,6 +127,7 @@ describe('DemoDataService', () => {
     // The real models are recomputed within the same transaction.
     expect(assignment.refreshModels).toHaveBeenCalledWith({ resellerBrands: [] }, [7, 6], manager);
     expect(photoKeys).toEqual(['devices/11/a.jpg', 'device-models/5/b.jpg']);
+    expect(attachmentKeys).toEqual(['private/tracking/c.pdf']);
   });
 
   it('brings the indexes along once the rows are gone', async () => {
@@ -179,7 +184,7 @@ describe('DemoDataService', () => {
     });
 
     it('previews unless told plainly not to', async () => {
-      const purge = jest.spyOn(service, 'purge').mockResolvedValue({ report: {} as any, photoKeys: [] });
+      const purge = jest.spyOn(service, 'purge').mockResolvedValue({ report: {} as any, photoKeys: [], attachmentKeys: [] });
       const controller = new DemoDataController(service);
 
       await controller.purgeDemoCatalogue({ contributorIds: [9] } as any);

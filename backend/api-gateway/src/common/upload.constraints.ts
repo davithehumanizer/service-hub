@@ -26,7 +26,17 @@ const EXTENSION_BY_MIME: Record<string, string> = {
   'image/jpeg': '.jpg',
   'image/png': '.png',
   'image/webp': '.webp',
+  'application/pdf': '.pdf',
 };
+
+/** A tracked device's attachments: its photos, and PDFs such as an invoice. */
+export const ALLOWED_ATTACHMENT_MIME_TYPES = new Set([
+  ...ALLOWED_IMAGE_MIME_TYPES,
+  'application/pdf',
+]);
+
+/** Ten per event (docs/device-tracking.md §2). */
+export const MAX_ATTACHMENTS = 10;
 
 export const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 export const MAX_CSV_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
@@ -61,6 +71,26 @@ export const photosUploadOptions: MulterOptions = {
   limits: {
     fileSize: MAX_IMAGE_UPLOAD_BYTES,
     files: 10,
+  },
+};
+
+/** Multer options for a tracked device's attachments, images or PDFs. */
+export const attachmentsUploadOptions: MulterOptions = {
+  limits: {
+    fileSize: MAX_IMAGE_UPLOAD_BYTES,
+    files: MAX_ATTACHMENTS,
+  },
+  fileFilter: (_req, file, callback) => {
+    if (!ALLOWED_ATTACHMENT_MIME_TYPES.has(file.mimetype)) {
+      callback(
+        new BadRequestException(
+          `Unsupported file type "${file.mimetype}". Allowed: ${[...ALLOWED_ATTACHMENT_MIME_TYPES].join(', ')}.`,
+        ),
+        false,
+      );
+      return;
+    }
+    callback(null, true);
   },
 };
 

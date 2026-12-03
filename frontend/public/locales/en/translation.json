@@ -2119,7 +2119,8 @@
       "codeHint": "Its code, for its whole life: note it down, or stick it on the device.",
       "codeLabel": "Device code",
       "viewDevice": "View the device",
-      "another": "Register another one"
+      "another": "Register another one",
+      "photoFailed": "The device is registered, but its photo could not be attached."
     },
     "devices": {
       "title": "My devices",
@@ -2151,6 +2152,7 @@
       "loadFailed": "The device could not be loaded.",
       "overview": "Overview",
       "details": "Details",
+      "attachments": "Attachments",
       "registeredOn": "Registered on",
       "acquiredUnknown": "Not given",
       "journeys_one": "{{count}} repair journey in My repairs",
@@ -2280,6 +2282,39 @@
         "reused": "Reused",
         "refurbished": "Refurbished"
       }
+    },
+    "attachments": {
+      "title": "Photos and documents",
+      "add": "Add photos or PDFs",
+      "hint": "JPEG, PNG, WebP or PDF · 10 MB each · {{max}} at most",
+      "errors": {
+        "type": "{{name}}: only JPEG, PNG, WebP and PDF are accepted.",
+        "size": "{{name}} is larger than 10 MB.",
+        "tooMany": "{{max}} files at most per event: the others were not added."
+      },
+      "failed": "The event is saved, but its files could not be updated.",
+      "open": "Open {{name}}",
+      "download": "Download {{name}}",
+      "remove": "Remove {{name}}",
+      "unreadable": "File unavailable",
+      "photos": "Photos",
+      "documents": "Documents",
+      "morePhotos_one": "1 more photo",
+      "morePhotos_other": "{{count}} more photos",
+      "documentCount_one": "1 PDF",
+      "documentCount_other": "{{count}} PDFs",
+      "goWithEvent_one": "Its attached file will be deleted too.",
+      "goWithEvent_other": "Its {{count}} attached files will be deleted too.",
+      "deviceItself": "The device itself",
+      "all": "All files",
+      "filter": "Filter by event",
+      "empty": "No photos or documents yet. Add some when you log an event.",
+      "loadFailed": "The attachments could not be loaded.",
+      "removeTitle": "Remove this file?",
+      "removeConfirm": "{{name}} will be deleted permanently.",
+      "removeAction": "Remove",
+      "removed": "File removed.",
+      "removeFailed": "The file could not be removed."
     }
   }
 }

@@ -2119,7 +2119,8 @@
       "codeHint": "Zijn code, voor zijn hele leven: noteer ze, of kleef ze op het apparaat.",
       "codeLabel": "Apparaatcode",
       "viewDevice": "Het apparaat bekijken",
-      "another": "Nog een registreren"
+      "another": "Nog een registreren",
+      "photoFailed": "Het apparaat is geregistreerd, maar de foto kon niet worden toegevoegd."
     },
     "devices": {
       "title": "Mijn apparaten",
@@ -2151,6 +2152,7 @@
       "loadFailed": "Het apparaat kon niet worden geladen.",
       "overview": "Overzicht",
       "details": "Details",
+      "attachments": "Bijlagen",
       "registeredOn": "Geregistreerd op",
       "acquiredUnknown": "Niet opgegeven",
       "journeys_one": "{{count}} reparatietraject in Mijn reparaties",
@@ -2280,6 +2282,39 @@
         "reused": "Hergebruikt",
         "refurbished": "Gereviseerd"
       }
+    },
+    "attachments": {
+      "title": "Foto's en documenten",
+      "add": "Foto's of pdf's toevoegen",
+      "hint": "JPEG, PNG, WebP of pdf · elk 10 MB · hoogstens {{max}}",
+      "errors": {
+        "type": "{{name}}: alleen JPEG, PNG, WebP en pdf zijn toegestaan.",
+        "size": "{{name}} is groter dan 10 MB.",
+        "tooMany": "Hoogstens {{max}} bestanden per gebeurtenis: de overige zijn niet toegevoegd."
+      },
+      "failed": "De gebeurtenis is opgeslagen, maar de bestanden konden niet worden bijgewerkt.",
+      "open": "{{name}} openen",
+      "download": "{{name}} downloaden",
+      "remove": "{{name}} verwijderen",
+      "unreadable": "Bestand niet beschikbaar",
+      "photos": "Foto's",
+      "documents": "Documenten",
+      "morePhotos_one": "Nog 1 foto",
+      "morePhotos_other": "Nog {{count}} foto's",
+      "documentCount_one": "1 pdf",
+      "documentCount_other": "{{count}} pdf's",
+      "goWithEvent_one": "Het bijgevoegde bestand wordt ook verwijderd.",
+      "goWithEvent_other": "De {{count}} bijgevoegde bestanden worden ook verwijderd.",
+      "deviceItself": "Het apparaat zelf",
+      "all": "Alle bestanden",
+      "filter": "Filteren op gebeurtenis",
+      "empty": "Nog geen foto's of documenten. Voeg ze toe wanneer u een gebeurtenis registreert.",
+      "loadFailed": "De bijlagen konden niet worden geladen.",
+      "removeTitle": "Dit bestand verwijderen?",
+      "removeConfirm": "{{name}} wordt definitief verwijderd.",
+      "removeAction": "Verwijderen",
+      "removed": "Bestand verwijderd.",
+      "removeFailed": "Het bestand kon niet worden verwijderd."
     }
   }
 }

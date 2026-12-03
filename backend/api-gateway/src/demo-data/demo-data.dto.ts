@@ -69,7 +69,8 @@ export class DemoDataReportDto {
   repairers: number;
 
   @ApiProperty({
-    description: 'After a purge: photo files that could not be deleted.',
+    description:
+      'After a purge: files of photos or attachments that could not be deleted.',
     required: false,
   })
   filesLeft?: number;

@@ -1,9 +1,10 @@
 import { ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionIcon, Badge, Button, Modal, NumberInput, Textarea, TextInput } from "@mantine/core";
+import { ActionIcon, Badge, Button, FileButton, Modal, NumberInput, Textarea, TextInput } from "@mantine/core";
 import { useId, useMediaQuery } from "@mantine/hooks";
 import { useNotification } from "../../context/NotificationContext";
 import {
+  ATTACHMENT_TYPES,
   DEVICE_STATUSES,
   DeviceEvent,
   DeviceEventInput,
@@ -11,10 +12,13 @@ import {
   DeviceStatus,
   INTERVENTION_TYPES,
   InterventionType,
+  MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENTS,
   PART_CONDITIONS,
   trackingService,
 } from "../../services/trackingService";
 import { EVENT_ICONS, STATUS_COLORS, formatDuration, todayLocal } from "./trackingLabels";
+import { DocumentTile, LocalFileTile, PhotoTile, RemoveFileButton } from "./Attachments";
 
 type Props = {
   code: string;
@@ -27,7 +31,7 @@ type Props = {
   onSaved: (event: DeviceEvent, statusChanged: boolean) => void;
 };
 
-type Detail = "parts" | "cost" | "time" | "notes";
+type Detail = "parts" | "cost" | "time" | "notes" | "files";
 type When = "today" | "yesterday" | "other";
 type NextStatus = DeviceStatus | "keep";
 
@@ -56,6 +60,7 @@ const DETAILS: { key: Detail; icon: string; label: string }[] = [
   { key: "cost", icon: "euro", label: "tracking.events.fields.cost" },
   { key: "time", icon: "schedule", label: "tracking.device.timeSpent" },
   { key: "notes", icon: "notes", label: "tracking.events.fields.notes" },
+  { key: "files", icon: "attach_file", label: "tracking.attachments.title" },
 ];
 
 const yesterdayLocal = () => {
@@ -109,6 +114,7 @@ const EventForm = ({ code, status, event, onClose, onSaved }: Props) => {
   const whenId = useId();
   const statusId = useId();
   const partNameRef = useRef<HTMLInputElement>(null);
+  const resetFiles = useRef<() => void>(null);
   // The language's decimal mark: "12,50" typed in French is not 1250. A "." is taken too.
   const decimalSeparator = (1.5).toLocaleString(i18n.language).charAt(1);
   const [type, setType] = useState<InterventionType | null>((event?.type as InterventionType) ?? null);
@@ -125,11 +131,15 @@ const EventForm = ({ code, status, event, onClose, onSaved }: Props) => {
     event?.durationMinutes != null && !DURATIONS.includes(event.durationMinutes),
   );
   const [notes, setNotes] = useState(event?.notes ?? "");
+  // Sent once the event is saved; those removed go then too.
+  const [files, setFiles] = useState<File[]>([]);
+  const [removed, setRemoved] = useState<string[]>([]);
   const [open, setOpen] = useState<Record<Detail, boolean>>({
     parts: Boolean(event?.parts.length),
     cost: event?.cost != null,
     time: event?.durationMinutes != null,
     notes: Boolean(event?.notes),
+    files: Boolean(event?.attachments.length),
   });
   const [nextStatus, setNextStatus] = useState<NextStatus>("keep");
   const [otherStatuses, setOtherStatuses] = useState(false);
@@ -171,6 +181,34 @@ const EventForm = ({ code, status, event, onClose, onSaved }: Props) => {
       setCustomTime(false);
     }
     if (key === "notes") setNotes("");
+    if (key === "files") {
+      setFiles([]);
+      setRemoved((event?.attachments ?? []).filter((a) => a.deletable).map((a) => a.id));
+      clearError("files");
+    }
+  };
+
+  const kept = (event?.attachments ?? []).filter((a) => !removed.includes(a.id));
+
+  /** What the server would refuse is refused here, with its name. */
+  const addFiles = (picked: File[]) => {
+    resetFiles.current?.();
+    const problems: string[] = [];
+    const accepted = picked.filter((file) => {
+      if (!ATTACHMENT_TYPES.includes(file.type)) {
+        problems.push(t("tracking.attachments.errors.type", { name: file.name }));
+        return false;
+      }
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        problems.push(t("tracking.attachments.errors.size", { name: file.name }));
+        return false;
+      }
+      return true;
+    });
+    const room = MAX_ATTACHMENTS - kept.length - files.length;
+    if (accepted.length > room) problems.push(t("tracking.attachments.errors.tooMany", { max: MAX_ATTACHMENTS }));
+    setFiles((all) => [...all, ...accepted.slice(0, Math.max(0, room))]);
+    setErrors((all) => ({ ...all, files: problems.join(" ") || undefined }));
   };
 
   /** The part being typed, if any; `false` when it has a reference and no name. */
@@ -226,22 +264,35 @@ const EventForm = ({ code, status, event, onClose, onSaved }: Props) => {
     };
     // A change sends only what changed: saved untouched, it would show as edited.
     const changes = event ? changed(event, entered) : entered;
-    if (event && Object.keys(changes).length === 0) {
+    const filesChanged = files.length > 0 || removed.length > 0;
+    if (event && Object.keys(changes).length === 0 && !filesChanged) {
       onClose();
       return;
     }
     const newStatus = !event && nextStatus !== "keep" ? nextStatus : null;
     setSaving(true);
     try {
-      const saved = event
-        ? await trackingService.updateEvent(event.id, changes)
-        : await trackingService.addEvent(code, {
+      let saved = !event
+        ? await trackingService.addEvent(code, {
             ...entered,
             type,
             occurredAt,
             ...(newStatus ? { status: newStatus } : {}),
-          });
-      showNotification(t(event ? "tracking.events.updated" : "tracking.events.saved"), "success");
+          })
+        : Object.keys(changes).length
+          ? await trackingService.updateEvent(event.id, changes)
+          : event;
+      // The event is saved: a file that fails does not undo it.
+      let filesSaved = true;
+      try {
+        for (const id of removed) await trackingService.removeAttachment(id);
+        const added = files.length ? await trackingService.attach(code, files, saved.id) : [];
+        saved = { ...saved, attachments: [...saved.attachments.filter((a) => !removed.includes(a.id)), ...added] };
+      } catch {
+        filesSaved = false;
+      }
+      if (filesSaved) showNotification(t(event ? "tracking.events.updated" : "tracking.events.saved"), "success");
+      else showNotification(t("tracking.attachments.failed"), "error");
       onSaved(saved, Boolean(newStatus));
     } catch {
       showNotification(t("tracking.events.saveFailed"), "error");
@@ -288,6 +339,63 @@ const EventForm = ({ code, status, event, onClose, onSaved }: Props) => {
   };
 
   const detailBody = (key: Detail) => {
+    if (key === "files") {
+      const room = MAX_ATTACHMENTS - kept.length - files.length;
+      return (
+        <>
+          {(kept.length > 0 || files.length > 0) && (
+            <ul className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+              {kept.map((a) => (
+                <li key={a.id} className="relative">
+                  {a.kind === "photo" ? (
+                    <PhotoTile attachment={a} className="w-full h-20" />
+                  ) : (
+                    <DocumentTile name={a.originalName} className="w-full h-20" />
+                  )}
+                  {a.deletable && (
+                    <RemoveFileButton name={a.originalName} onClick={() => setRemoved((all) => [...all, a.id])} />
+                  )}
+                </li>
+              ))}
+              {files.map((file, i) => (
+                <li key={`${i}-${file.name}`} className="relative">
+                  <LocalFileTile file={file} className="w-full h-20" />
+                  <RemoveFileButton
+                    name={file.name}
+                    onClick={() => {
+                      setFiles((all) => all.filter((_, j) => j !== i));
+                      clearError("files");
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <FileButton resetRef={resetFiles} multiple accept={ATTACHMENT_TYPES.join(",")} onChange={addFiles}>
+              {(props) => (
+                <Button
+                  {...props}
+                  variant="default"
+                  disabled={room <= 0}
+                  leftSection={
+                    <span className="material-symbols-outlined text-base" aria-hidden="true">
+                      add_photo_alternate
+                    </span>
+                  }
+                >
+                  {t("tracking.attachments.add")}
+                </Button>
+              )}
+            </FileButton>
+            <span className="text-xs text-gray-500 dark:text-gray-400">
+              {t("tracking.attachments.hint", { max: MAX_ATTACHMENTS })}
+            </span>
+          </div>
+          {errors.files && <p className="text-xs text-red-600 dark:text-red-400">{errors.files}</p>}
+        </>
+      );
+    }
     if (key === "parts") {
       return (
         <>

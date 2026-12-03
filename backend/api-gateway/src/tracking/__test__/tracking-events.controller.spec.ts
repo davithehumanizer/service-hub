@@ -8,6 +8,7 @@ import { TrackingDevicesController } from '../tracking-devices.controller';
 import { DeviceModelResolver } from 'src/devices/device-model-resolver.service';
 import { RoleCacheService } from 'src/roles/role-cache.service';
 import { mockAuthService } from 'src/auth/__test__/mocks/auth-service.mock';
+import { StorageService } from 'src/storage/storage.service';
 import {
   ChangeStatusDto,
   CreateDeviceEventDto,
@@ -19,6 +20,7 @@ describe('TrackingEventsController', () => {
   let controller: TrackingEventsController;
   let devices: TrackingDevicesController;
   const ownership = { send: jest.fn() };
+  const storage = { deleteFile: jest.fn() };
   const resolver = { resolve: jest.fn(), models: jest.fn(), variants: jest.fn() };
   const user = { user: { id: 42 } };
 
@@ -31,6 +33,7 @@ describe('TrackingEventsController', () => {
       providers: [
         { provide: 'OWNERSHIP_SERVICE', useValue: ownership },
         { provide: 'DEVICES_SERVICE', useValue: { send: jest.fn() } },
+        { provide: StorageService, useValue: storage },
         { provide: DeviceModelResolver, useValue: resolver },
         mockAuthService(),
         { provide: RoleCacheService, useValue: { getGuestRole: jest.fn() } },
@@ -67,6 +70,14 @@ describe('TrackingEventsController', () => {
       { id: 'c1d2e3f4-0000-4000-8000-000000000001', userId: 42, changes: { notes: null } },
     );
     expect(await controller.remove(user, 'c1d2e3f4-0000-4000-8000-000000000001')).toEqual({ success: true });
+    expect(storage.deleteFile).not.toHaveBeenCalled();
+  });
+
+  it('deletes the files of an event it deletes, a file left behind not failing it', async () => {
+    ownership.send.mockReturnValue(of({ success: true, storageKeys: ['private/tracking/a.pdf', 'private/tracking/b.jpg'] }));
+    storage.deleteFile.mockRejectedValueOnce(new Error('disk'));
+    expect(await controller.remove(user, 'e1')).toEqual({ success: true });
+    expect(storage.deleteFile.mock.calls).toEqual([['private/tracking/a.pdf'], ['private/tracking/b.jpg']]);
   });
 
   it('answers another author’s event as forbidden, and a missing one as not found', async () => {

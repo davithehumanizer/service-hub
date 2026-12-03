@@ -31,7 +31,14 @@ import {
   TimelineQueryDto,
   UpdateDeviceEventDto,
 } from './dto/device-event.dto';
-import { callService, NOT_SIGNED_IN, User, userOf } from './tracking-rpc';
+import { StorageService } from 'src/storage/storage.service';
+import {
+  callService,
+  deleteFiles,
+  NOT_SIGNED_IN,
+  User,
+  userOf,
+} from './tracking-rpc';
 
 const NO_DEVICE = 'No such device of this user.';
 
@@ -47,6 +54,7 @@ export class TrackingEventsController {
 
   constructor(
     @Inject('OWNERSHIP_SERVICE') private readonly ownership: ClientProxy,
+    private readonly storage: StorageService,
   ) {}
 
   @Permissions('tracking.use')
@@ -136,7 +144,8 @@ export class TrackingEventsController {
   @Delete('events/:id')
   @ApiOperation({
     summary: 'Delete an intervention',
-    description: 'Only its author may, and never a system entry.',
+    description:
+      'Only its author may, and never a system entry. Its attachments go with it.',
   })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Deleted.' })
@@ -146,11 +155,16 @@ export class TrackingEventsController {
     description: `${NOT_SIGNED_IN} Or not its author, or a system entry.`,
   })
   @ApiResponse({ status: 404, description: 'No such event of this user.' })
-  remove(
+  async remove(
     @Request() req: User,
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<{ success: true }> {
-    return this.call('tracking_delete_event', { id, userId: userOf(req) });
+    const { storageKeys, ...result } = await this.call<{
+      success: true;
+      storageKeys: string[];
+    }>('tracking_delete_event', { id, userId: userOf(req) });
+    await deleteFiles(this.logger, this.storage, storageKeys ?? []);
+    return result;
   }
 
   private call<T>(cmd: string, payload: object): Promise<T> {

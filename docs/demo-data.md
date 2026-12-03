@@ -173,7 +173,9 @@ refuse de supprimer un modèle encore nommé par un parcours ou un abonnement.
 4. Appareils personnels `ownerships` : ceux des contributeurs, et ceux qui pointent
    vers un modèle fictif. Ceux d'un modèle réel qui pointent vers une variante
    fictive sont **détachés** (`deviceId` à `NULL`) et gardent leur historique ;
-   l'aperçu les compte à part.
+   l'aperçu les compte à part. Les pièces jointes d'un appareil supprimé
+   partent en cascade, mais pas leurs **fichiers** : leurs clés sont lues
+   avant, et la passerelle les efface avec ceux des photos.
 5. Photos fictives, **fichiers compris** : la cascade de la base ne touche pas au
    stockage.
 6. Variantes fictives. Leurs photos et propriétés informatives suivent en
@@ -498,9 +500,10 @@ Aucune au 26/10. Tranchées par Corentin ce jour-là :
      parcours, relevés, abonnements et possessions sont à d'autres services,
      dans la même base : la transaction les vide toutes, ou aucune. Index des
      modèles et des appareils mis à jour ensuite ;
-  3. la passerelle supprime aussitôt les fichiers des photos : les lignes sont
-     parties, une seconde purge ne les nommerait plus. Un fichier qui résiste
-     est compté, pas bloquant ;
+  3. la passerelle supprime aussitôt les fichiers des photos et des pièces
+     jointes des appareils supprimés : les lignes sont parties, une seconde
+     purge ne les nommerait plus. Un fichier qui résiste est compté, pas
+     bloquant ;
   4. repairers-service : réparateurs de démo (révisions, types et
      signalements suivent en cascade) et leurs documents Elasticsearch ;
   5. user-management : les comptes trouvés au début, pas un de plus, avec leurs

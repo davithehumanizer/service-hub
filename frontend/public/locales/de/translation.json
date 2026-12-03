@@ -2119,7 +2119,8 @@
       "codeHint": "Sein Code, für sein ganzes Leben: Notieren Sie ihn oder kleben Sie ihn auf das Gerät.",
       "codeLabel": "Gerätecode",
       "viewDevice": "Das Gerät ansehen",
-      "another": "Ein weiteres registrieren"
+      "another": "Ein weiteres registrieren",
+      "photoFailed": "Das Gerät ist registriert, aber sein Foto konnte nicht angehängt werden."
     },
     "devices": {
       "title": "Meine Geräte",
@@ -2151,6 +2152,7 @@
       "loadFailed": "Das Gerät konnte nicht geladen werden.",
       "overview": "Übersicht",
       "details": "Details",
+      "attachments": "Anhänge",
       "registeredOn": "Registriert am",
       "acquiredUnknown": "Nicht angegeben",
       "journeys_one": "{{count}} Reparaturvorgang in Meine Reparaturen",
@@ -2280,6 +2282,39 @@
         "reused": "Wiederverwendet",
         "refurbished": "Generalüberholt"
       }
+    },
+    "attachments": {
+      "title": "Fotos und Dokumente",
+      "add": "Fotos oder PDFs hinzufügen",
+      "hint": "JPEG, PNG, WebP oder PDF · je 10 MB · höchstens {{max}}",
+      "errors": {
+        "type": "{{name}}: Nur JPEG, PNG, WebP und PDF sind erlaubt.",
+        "size": "{{name}} ist größer als 10 MB.",
+        "tooMany": "Höchstens {{max}} Dateien pro Ereignis: Die übrigen wurden nicht hinzugefügt."
+      },
+      "failed": "Das Ereignis ist gespeichert, aber seine Dateien konnten nicht aktualisiert werden.",
+      "open": "{{name}} öffnen",
+      "download": "{{name}} herunterladen",
+      "remove": "{{name}} entfernen",
+      "unreadable": "Datei nicht verfügbar",
+      "photos": "Fotos",
+      "documents": "Dokumente",
+      "morePhotos_one": "1 weiteres Foto",
+      "morePhotos_other": "{{count}} weitere Fotos",
+      "documentCount_one": "1 PDF",
+      "documentCount_other": "{{count}} PDFs",
+      "goWithEvent_one": "Die angehängte Datei wird ebenfalls gelöscht.",
+      "goWithEvent_other": "Die {{count}} angehängten Dateien werden ebenfalls gelöscht.",
+      "deviceItself": "Das Gerät selbst",
+      "all": "Alle Dateien",
+      "filter": "Nach Ereignis filtern",
+      "empty": "Noch keine Fotos oder Dokumente. Fügen Sie welche hinzu, wenn Sie ein Ereignis erfassen.",
+      "loadFailed": "Die Anhänge konnten nicht geladen werden.",
+      "removeTitle": "Diese Datei entfernen?",
+      "removeConfirm": "{{name}} wird endgültig gelöscht.",
+      "removeAction": "Entfernen",
+      "removed": "Datei entfernt.",
+      "removeFailed": "Die Datei konnte nicht entfernt werden."
     }
   }
 }

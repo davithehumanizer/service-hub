@@ -19,6 +19,7 @@ import DevicePicture from "../components/Tracking/DevicePicture";
 import TrackedDeviceFields, { TrackedDeviceValues } from "../components/Tracking/TrackedDeviceFields";
 import DeviceTimeline from "../components/Tracking/DeviceTimeline";
 import EventForm from "../components/Tracking/EventForm";
+import DeviceAttachments from "../components/Tracking/DeviceAttachments";
 import {
   CARD,
   STATUS_COLORS,
@@ -34,7 +35,7 @@ import { variantName } from "../components/Devices/VariantPicker";
 
 /**
  * A device's report (docs/device-tracking.md §6.3): its overview, its
- * history and its details. The attachments come with lot 3.
+ * history, its details and its attachments.
  */
 const TrackingDevice = () => {
   const { t, i18n } = useTranslation();
@@ -288,12 +289,20 @@ const TrackingDevice = () => {
       </section>
 
       <section className={`${CARD} p-4 sm:p-6`}>
-        {/* One line on a phone too: the longest labels fit with tighter tabs. */}
-        <Tabs value={tab} onChange={setTab} styles={{ list: { flexWrap: "nowrap" }, tab: { paddingInline: 12 } }}>
+        {/* One line on a phone too: tighter tabs, and the line scrolls when they still do not fit. */}
+        <Tabs
+          value={tab}
+          onChange={setTab}
+          styles={{
+            list: { flexWrap: "nowrap", overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none" },
+            tab: { paddingInline: 12, flexShrink: 0 },
+          }}
+        >
           <Tabs.List>
             <Tabs.Tab value="overview">{t("tracking.device.overview")}</Tabs.Tab>
             <Tabs.Tab value="timeline">{t("tracking.device.timeline")}</Tabs.Tab>
             <Tabs.Tab value="details">{t("tracking.device.details")}</Tabs.Tab>
+            <Tabs.Tab value="attachments">{t("tracking.device.attachments")}</Tabs.Tab>
           </Tabs.List>
 
           <Tabs.Panel value="overview" pt="lg">
@@ -384,6 +393,13 @@ const TrackingDevice = () => {
                   arrow_forward
                 </span>
               </Link>
+            )}
+          </Tabs.Panel>
+
+          <Tabs.Panel value="attachments" pt="lg">
+            {/* Its files load when it is opened, not with the page. */}
+            {tab === "attachments" && (
+              <DeviceAttachments device={device} refreshKey={refreshKey} onChanged={historyChanged} />
             )}
           </Tabs.Panel>
         </Tabs>

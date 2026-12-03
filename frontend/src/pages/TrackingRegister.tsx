@@ -5,9 +5,10 @@ import { useTranslation } from "react-i18next";
 import { Alert, Button, CopyButton } from "@mantine/core";
 import { RootState } from "../stores/globalStore";
 import { selectUserType } from "../stores/authSlice";
+import { useNotification } from "../context/NotificationContext";
 import { Device } from "../models/device";
 import { DeviceModel } from "../models/deviceModel";
-import { trackingService, NewTrackedDevice, TrackedDevice } from "../services/trackingService";
+import { ATTACHMENT_TYPES, trackingService, NewTrackedDevice, TrackedDevice } from "../services/trackingService";
 import PhotoIdentification from "../components/Wizard/Steps/DeviceSearch/PhotoIdentification";
 import ManualDeviceEntry from "../components/Wizard/Steps/DeviceSearch/ManualDeviceEntry";
 import CatalogueSearch from "../components/Tracking/CatalogueSearch";
@@ -51,6 +52,7 @@ const TILE =
  */
 const TrackingRegister = () => {
   const { t } = useTranslation();
+  const { showNotification } = useNotification();
   const user = useSelector((state: RootState) => state.auth.user);
   const userType = useSelector(selectUserType);
   const [method, setMethod] = useState<Method | null>(null);
@@ -61,6 +63,8 @@ const TrackingRegister = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<TrackedDevice | null>(null);
+  // The photo it was recognised by: its first attachment (§6.1).
+  const [photo, setPhoto] = useState<File | null>(null);
 
   if (!user) return <Redirect to="/login" />;
   if (userType === "contributor") return <Redirect to="/app/home" />;
@@ -94,7 +98,14 @@ const TrackingRegister = () => {
     setSaving(true);
     setError(null);
     try {
-      setCreated(await trackingService.register(body));
+      const device = await trackingService.register(body);
+      setCreated(device);
+      if (photo && ATTACHMENT_TYPES.includes(photo.type)) {
+        // The device is registered either way.
+        trackingService
+          .attach(device.code, [photo])
+          .catch(() => showNotification(t("tracking.register.photoFailed"), "error"));
+      }
     } catch (message: any) {
       setError(String(message));
     } finally {
@@ -102,8 +113,14 @@ const TrackingRegister = () => {
     }
   };
 
-  const restart = () => {
+  // Another way, maybe another device: the photo goes.
+  const chooseAgain = () => {
     setMethod(null);
+    setPhoto(null);
+  };
+
+  const restart = () => {
+    chooseAgain();
     setQuery("");
     setIdentified(null);
     setValues(EMPTY);
@@ -362,7 +379,8 @@ const TrackingRegister = () => {
                 setMethod("catalogue");
               }}
               guest={false}
-              onBack={() => setMethod(null)}
+              onBack={chooseAgain}
+              onPhotoChange={setPhoto}
               showDetailsButton={false}
             />
           </>
@@ -375,7 +393,7 @@ const TrackingRegister = () => {
             <div className="flex flex-wrap justify-between gap-2 pt-4 border-t border-gray-200 dark:border-gray-700">
               <Button
                 variant="default"
-                onClick={() => setMethod(null)}
+                onClick={chooseAgain}
                 leftSection={
                   <span className="material-symbols-outlined text-base" aria-hidden="true">
                     arrow_back

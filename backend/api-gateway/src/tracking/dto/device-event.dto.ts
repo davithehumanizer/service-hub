@@ -10,6 +10,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   Max,
   MaxLength,
@@ -200,6 +201,73 @@ export class TimelineQueryDto {
   offset?: number;
 }
 
+/** The event an attachment belongs to, in a device's list. */
+export class AttachmentEventDto {
+  static name = 'DeviceAttachment.Event';
+
+  @ApiProperty({ enum: EVENT_TYPES })
+  type: string;
+
+  @ApiProperty({ example: '2026-12-03' })
+  occurredAt: string;
+
+  @ApiProperty({ nullable: true, type: String })
+  description: string | null;
+}
+
+/** A photo or a PDF. Its file is read at `GET tracking/attachments/:id`. */
+export class DeviceAttachmentDto {
+  static name = 'DeviceAttachment.Attachment';
+
+  @ApiProperty({ example: 'a1b2c3d4-0000-4000-8000-000000000001' })
+  id: string;
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'Its event, or null for the device itself',
+  })
+  eventId: string | null;
+
+  @ApiProperty({ enum: ['photo', 'document'] })
+  kind: string;
+
+  @ApiProperty({ example: 'application/pdf' })
+  mimeType: string;
+
+  @ApiProperty({ example: 'invoice.pdf' })
+  originalName: string;
+
+  @ApiProperty({ example: 182044 })
+  sizeBytes: number;
+
+  @ApiProperty({ example: '2026-12-03T10:00:00.000Z' })
+  createdAt: string;
+
+  @ApiProperty({ description: 'Whether the signed-in user may remove it' })
+  deletable: boolean;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    type: AttachmentEventDto,
+    description: 'In a device’s list only',
+  })
+  event?: AttachmentEventDto | null;
+}
+
+/** The multipart fields that come with the files. */
+export class AddAttachmentsDto {
+  static name = 'DeviceAttachment.Add';
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'The event they belong to; the device itself without it',
+  })
+  @IsOptional()
+  @IsUUID()
+  eventId?: string;
+}
+
 export class DeviceEventDto {
   static name = 'DeviceEvent.Event';
 
@@ -252,6 +320,9 @@ export class DeviceEventDto {
     description: 'Whether the signed-in user may change or delete it',
   })
   editable: boolean;
+
+  @ApiProperty({ type: [DeviceAttachmentDto] })
+  attachments: DeviceAttachmentDto[];
 }
 
 export class TimelinePageDto {

@@ -12,16 +12,25 @@ import { DeviceEventPart } from './device-event-part.entity';
 import { DeviceEventsService } from './device-events.service';
 import { DeviceEventsController } from './device-events.controller';
 import { OwnershipSubscriber } from './ownership.subscriber';
+import { DeviceAttachment } from './device-attachment.entity';
+import { DeviceAttachmentsService } from './device-attachments.service';
+import { DeviceAttachmentsController } from './device-attachments.controller';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Ownership, DeviceEvent, DeviceEventPart]),
+    TypeOrmModule.forFeature([
+      Ownership,
+      DeviceEvent,
+      DeviceEventPart,
+      DeviceAttachment,
+    ]),
   ],
   providers: [
     OwnershipService,
     PersonalDevicesService,
     TrackingDevicesService,
     DeviceEventsService,
+    DeviceAttachmentsService,
     OwnershipSubscriber,
   ],
   controllers: [
@@ -29,6 +38,7 @@ import { OwnershipSubscriber } from './ownership.subscriber';
     PersonalDevicesController,
     TrackingDevicesController,
     DeviceEventsController,
+    DeviceAttachmentsController,
   ],
   exports: [OwnershipService, TypeOrmModule],
 })
