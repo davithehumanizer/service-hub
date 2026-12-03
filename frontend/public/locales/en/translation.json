@@ -27,7 +27,10 @@
     "myContributions": "My contributions",
     "find": "Find",
     "contribute": "Contribute",
-    "impact": "Impact"
+    "impact": "Impact",
+    "myDevicesGroup": "My devices",
+    "trackingDevices": "My devices",
+    "trackingRegister": "Register a device"
   },
   "header": {
     "menu": "Menu",
@@ -2010,7 +2013,8 @@
       "ownerships": "Personal devices",
       "journeys": "Repair journeys",
       "records": "Repair records",
-      "subscriptions": "Tutorial subscriptions"
+      "subscriptions": "Tutorial subscriptions",
+      "detachedOwnerships": "Personal devices that lose a demo variant and keep their history"
     },
     "ofRealUsers": "of which {{n}} real users’",
     "irreversible": "This cannot be undone.",
@@ -2056,6 +2060,98 @@
       "repairers": "A repairer appears on the map once an administrator approves it; you get an email at each decision.",
       "emails": "Tutorial subscriptions send real emails: use an address you read.",
       "purge": "Everything you enter carries the “Demo” badge and will be removed at the end of the campaign."
+    }
+  },
+  "tracking": {
+    "registerDevice": "Register a device",
+    "copyCode": "Copy the code",
+    "copied": "Copied",
+    "back": "Back",
+    "forDays_one": "for {{count}} day",
+    "forDays_other": "for {{count}} days",
+    "status": {
+      "received": "Received",
+      "in_use": "In use",
+      "broken": "Broken",
+      "in_repair": "In repair",
+      "ready_for_sale": "Ready for sale",
+      "left": "Left",
+      "recycled": "Recycled"
+    },
+    "fields": {
+      "serialNumber": "Serial number",
+      "acquiredAt": "Bought in",
+      "brand": "Brand",
+      "model": "Model",
+      "variant": "Variant",
+      "category": "Category",
+      "code": "Code"
+    },
+    "register": {
+      "title": "Register a device",
+      "subtitle": "It gets a code of its own, for its whole life.",
+      "identify": "What device is it?",
+      "methods": {
+        "photo": "Take a photo",
+        "photoHint": "The device is recognised from a picture.",
+        "catalogue": "Search the catalogue",
+        "catalogueHint": "By brand and model name.",
+        "manual": "Type it in",
+        "manualHint": "When the catalogue does not have it."
+      },
+      "searchLabel": "Brand and model",
+      "searchPlaceholder": "e.g. iPhone 14",
+      "noModel": "No model found under this name.",
+      "notFound": "I can't find it: type it in",
+      "manualHint": "Describe it: it is added to the catalogue, or found there if it already is.",
+      "typedNote": "added to the catalogue when registered",
+      "change": "Change",
+      "completeHint": "Everything below is optional, and can be changed later.",
+      "submit": "Register",
+      "done": "The device is registered.",
+      "codeHint": "Its code, for its whole life: note it down, or stick it on the device.",
+      "viewDevice": "View the device",
+      "another": "Register another one"
+    },
+    "devices": {
+      "title": "My devices",
+      "subtitle": "Your devices, their state and their history.",
+      "search": "Code, brand, model, name or serial number",
+      "activity": {
+        "active": "Active",
+        "inactive": "Inactive",
+        "all": "All"
+      },
+      "status": "Status",
+      "anyStatus": "Any status",
+      "brand": "Brand",
+      "anyBrand": "Any brand",
+      "count_one": "{{count}} device",
+      "count_other": "{{count}} devices",
+      "perPage": "Devices per page",
+      "perPageValue": "{{n}} per page",
+      "empty": "You have not registered any device yet.",
+      "noMatch": "No device matches.",
+      "loadFailed": "Your devices could not be loaded."
+    },
+    "device": {
+      "backToList": "My devices",
+      "notFound": "No device {{code}} among yours.",
+      "loadFailed": "The device could not be loaded.",
+      "overview": "Overview",
+      "details": "Details",
+      "registeredOn": "Registered on",
+      "acquiredUnknown": "Not given",
+      "journeys_one": "{{count}} repair journey in My repairs",
+      "journeys_other": "{{count}} repair journeys in My repairs",
+      "modelSheet": "View the model in the catalogue",
+      "edit": "Edit",
+      "editTitle": "Edit the device",
+      "archive": "Archive",
+      "archiveTitle": "Archive this device?",
+      "archiveConfirm": "{{name}} will leave your devices. Its history is kept, and so are its repairs in My repairs.",
+      "archived": "{{code}} has been archived.",
+      "archiveFailed": "The device could not be archived."
     }
   }
 }

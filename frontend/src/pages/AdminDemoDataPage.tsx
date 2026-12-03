@@ -17,7 +17,7 @@ const GROUPS: { title: string; lines: (keyof DemoDataReport)[] }[] = [
   { title: "accountsGroup", lines: ["accounts"] },
   { title: "catalogueGroup", lines: ["models", "variants", "photos", "adoptedModels", "touchedModels"] },
   { title: "repairersGroup", lines: ["repairers"] },
-  { title: "contagionGroup", lines: ["ownerships", "journeys", "records", "subscriptions"] },
+  { title: "contagionGroup", lines: ["ownerships", "detachedOwnerships", "journeys", "records", "subscriptions"] },
 ];
 
 const total = (r: DemoDataReport) =>

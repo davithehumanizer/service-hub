@@ -66,6 +66,7 @@ const AdminContributorDetailsPage: React.FC = () => {
         title: t("adminDemoData.contagionGroup"),
         lines: [
           line("ownerships", t("adminDemoData.lines.ownerships"), c.ownerships, c.realOwnerships),
+          line("detachedOwnerships", t("adminDemoData.lines.detachedOwnerships"), c.detachedOwnerships),
           line("journeys", t("adminDemoData.lines.journeys"), c.journeys, c.realJourneys),
           line("records", t("adminDemoData.lines.records"), c.records, c.realRecords),
           line("subscriptions", t("adminDemoData.lines.subscriptions"), c.subscriptions),

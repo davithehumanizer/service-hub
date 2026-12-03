@@ -9,6 +9,7 @@ import { UsersModule } from './users/users.module';
 import { RepairersModule } from './repairers/repairers.module';
 import { DevicesModule } from './devices/devices.module';
 import { OwnershipModule } from './ownership/ownership.module';
+import { TrackingModule } from './tracking/tracking.module';
 import { RolesModule } from './roles/roles.module';
 import { AppClsModule } from './common/cls.module';
 import { FluentLoggerService } from './common/fluent-logger.service';
@@ -49,6 +50,7 @@ import { ContributionsModule } from './contributions/contributions.module';
     RepairersModule,
     DevicesModule,
     OwnershipModule,
+    TrackingModule,
     ExternalAdaptersModule,
     FastPlanEcoModule,
     SearchModule,

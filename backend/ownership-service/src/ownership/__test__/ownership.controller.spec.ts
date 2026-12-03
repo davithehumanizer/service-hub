@@ -61,6 +61,12 @@ describe('OwnershipController', () => {
     expect(result).toEqual(ownership);
   });
 
+  it('assigns a device whose purchase date is unknown', async () => {
+    service.assignDeviceToUser.mockResolvedValue({ id: 1 });
+    await controller.assignDeviceToUser({ deviceId: 1, userId: 1, requesterId: 1, isAdmin: false });
+    expect(service.assignDeviceToUser).toHaveBeenCalledWith(1, 1, null, 1, false, undefined);
+  });
+
   it('sends a refusal with its status, not as an internal error', async () => {
     service.getUserDevices.mockRejectedValue(
       new ForbiddenException('Access denied'),

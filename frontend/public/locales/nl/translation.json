@@ -27,7 +27,10 @@
     "myContributions": "Mijn bijdragen",
     "find": "Vinden",
     "contribute": "Bijdragen",
-    "impact": "Impact"
+    "impact": "Impact",
+    "myDevicesGroup": "Mijn apparaten",
+    "trackingDevices": "Mijn apparaten",
+    "trackingRegister": "Een apparaat registreren"
   },
   "header": {
     "menu": "Menu",
@@ -2010,7 +2013,8 @@
       "ownerships": "Persoonlijke apparaten",
       "journeys": "Reparatietrajecten",
       "records": "Reparatiegegevens",
-      "subscriptions": "Abonnementen op tutorials"
+      "subscriptions": "Abonnementen op tutorials",
+      "detachedOwnerships": "Persoonlijke apparaten die een demovariant verliezen en hun geschiedenis behouden"
     },
     "ofRealUsers": "waarvan {{n}} van echte gebruikers",
     "irreversible": "Dit kan niet ongedaan worden gemaakt.",
@@ -2056,6 +2060,98 @@
       "repairers": "Een reparateur verschijnt op de kaart zodra een beheerder hem goedkeurt; bij elke beslissing krijgt u een e-mail.",
       "emails": "Abonnementen op tutorials versturen echte e-mails: gebruik een adres dat u leest.",
       "purge": "Alles wat u invoert, draagt het label “Demo” en wordt aan het einde van de campagne verwijderd."
+    }
+  },
+  "tracking": {
+    "registerDevice": "Een apparaat registreren",
+    "copyCode": "Code kopiëren",
+    "copied": "Gekopieerd",
+    "back": "Terug",
+    "forDays_one": "sinds {{count}} dag",
+    "forDays_other": "sinds {{count}} dagen",
+    "status": {
+      "received": "Ontvangen",
+      "in_use": "In gebruik",
+      "broken": "Defect",
+      "in_repair": "In reparatie",
+      "ready_for_sale": "Klaar voor verkoop",
+      "left": "Vertrokken",
+      "recycled": "Gerecycleerd"
+    },
+    "fields": {
+      "serialNumber": "Serienummer",
+      "acquiredAt": "Gekocht in",
+      "brand": "Merk",
+      "model": "Model",
+      "variant": "Variant",
+      "category": "Categorie",
+      "code": "Code"
+    },
+    "register": {
+      "title": "Een apparaat registreren",
+      "subtitle": "Het krijgt een eigen code, voor zijn hele leven.",
+      "identify": "Om welk apparaat gaat het?",
+      "methods": {
+        "photo": "Een foto nemen",
+        "photoHint": "Het apparaat wordt op een foto herkend.",
+        "catalogue": "Zoeken in de catalogus",
+        "catalogueHint": "Op merk en modelnaam.",
+        "manual": "Zelf invullen",
+        "manualHint": "Als de catalogus het niet heeft."
+      },
+      "searchLabel": "Merk en model",
+      "searchPlaceholder": "Bijvoorbeeld iPhone 14",
+      "noModel": "Geen model gevonden onder deze naam.",
+      "notFound": "Ik vind het niet: zelf invullen",
+      "manualHint": "Beschrijf het: het wordt aan de catalogus toegevoegd, of daar teruggevonden als het er al in staat.",
+      "typedNote": "bij de registratie aan de catalogus toegevoegd",
+      "change": "Wijzigen",
+      "completeHint": "Alles hieronder is optioneel en kan later worden gewijzigd.",
+      "submit": "Registreren",
+      "done": "Het apparaat is geregistreerd.",
+      "codeHint": "Zijn code, voor zijn hele leven: noteer ze, of kleef ze op het apparaat.",
+      "viewDevice": "Het apparaat bekijken",
+      "another": "Nog een registreren"
+    },
+    "devices": {
+      "title": "Mijn apparaten",
+      "subtitle": "Uw apparaten, hun staat en hun geschiedenis.",
+      "search": "Code, merk, model, naam of serienummer",
+      "activity": {
+        "active": "Actief",
+        "inactive": "Inactief",
+        "all": "Alle"
+      },
+      "status": "Status",
+      "anyStatus": "Alle statussen",
+      "brand": "Merk",
+      "anyBrand": "Alle merken",
+      "count_one": "{{count}} apparaat",
+      "count_other": "{{count}} apparaten",
+      "perPage": "Apparaten per pagina",
+      "perPageValue": "{{n}} per pagina",
+      "empty": "U hebt nog geen apparaat geregistreerd.",
+      "noMatch": "Geen apparaat komt overeen.",
+      "loadFailed": "Uw apparaten konden niet worden geladen."
+    },
+    "device": {
+      "backToList": "Mijn apparaten",
+      "notFound": "Geen apparaat {{code}} bij de uwe.",
+      "loadFailed": "Het apparaat kon niet worden geladen.",
+      "overview": "Overzicht",
+      "details": "Details",
+      "registeredOn": "Geregistreerd op",
+      "acquiredUnknown": "Niet opgegeven",
+      "journeys_one": "{{count}} reparatietraject in Mijn reparaties",
+      "journeys_other": "{{count}} reparatietrajecten in Mijn reparaties",
+      "modelSheet": "Het model in de catalogus bekijken",
+      "edit": "Wijzigen",
+      "editTitle": "Het apparaat wijzigen",
+      "archive": "Archiveren",
+      "archiveTitle": "Dit apparaat archiveren?",
+      "archiveConfirm": "{{name}} verdwijnt uit uw apparaten. Zijn geschiedenis blijft bewaard, net als zijn reparaties in Mijn reparaties.",
+      "archived": "{{code}} is gearchiveerd.",
+      "archiveFailed": "Het apparaat kon niet worden gearchiveerd."
     }
   }
 }

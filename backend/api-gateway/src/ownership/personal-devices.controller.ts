@@ -217,7 +217,7 @@ export class PersonalDevicesController {
   @ApiOperation({
     summary: 'Remove one of the signed-in user’s devices',
     description:
-      'Its repair journeys are kept: they stay among the user’s repairs.',
+      'It is archived: it leaves the list, its history and its repair journeys are kept.',
   })
   @ApiParam({ name: 'id', type: 'string', description: 'Personal device ID' })
   @ApiResponse({ status: 200, description: 'Removed.' })
@@ -232,7 +232,7 @@ export class PersonalDevicesController {
     @Request() req: { user?: { id?: number; sub?: string } },
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<{ success: true }> {
-    return this.call('delete_personal_device', {
+    return this.call('archive_personal_device', {
       id,
       userId: this.userOf(req),
     });

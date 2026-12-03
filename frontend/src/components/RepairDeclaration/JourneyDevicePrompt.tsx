@@ -122,7 +122,7 @@ const JourneyDevicePrompt: React.FC = () => {
             : t('journeyDevicePrompt.linkedUnnamed')}
         </p>
         <Link
-          to="/app/devices?tab=mine"
+          to="/app/tracking/devices"
           className="text-sm font-semibold text-customgreen-700 dark:text-customgreen-300 hover:underline"
         >
           {t('journeyDevicePrompt.seeMyDevices')}

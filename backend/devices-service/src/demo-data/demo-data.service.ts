@@ -19,6 +19,11 @@ export interface DemoCatalogueReport {
   ownerships: number;
   /** Of those, a real user's: strict contagion. */
   realOwnerships: number;
+  /**
+   * Devices of a real model on a demo variant: they lose the variant and
+   * keep their history (docs/device-tracking.md §6.12).
+   */
+  detachedOwnerships: number;
   journeys: number;
   /** Of those, a real user's or a guest's. */
   realJourneys: number;
@@ -34,6 +39,7 @@ interface Targets {
   adoptedModels: number[];
   touchedModels: number[];
   ownerships: string[];
+  detachedOwnerships: string[];
   journeys: string[];
   records: string[];
   subscriptions: string[];
@@ -162,13 +168,21 @@ export class DemoDataService {
       ),
     ) as number[];
 
-    const ownershipRows: { id: string; userId: number }[] = await m.query(
-      `SELECT id::text AS id, "userId" FROM ownerships
-        WHERE "userId" = ANY($1::int[]) OR "deviceId" = ANY($2::int[])
-           OR "modelId" = ANY($3::int[])`,
-      [users, variants, doomedModels],
-    );
-    const ownerships = ownershipRows.map((o) => o.id);
+    // A device is a passport with a history: on a demo variant of a real
+    // model, it only loses the variant. A contributor's goes with the account.
+    const ownershipRows: { id: string; userId: number | null; detach: boolean }[] =
+      await m.query(
+        `SELECT id::text AS id, "userId",
+                ("modelId" IS NOT NULL AND "modelId" <> ALL($3::int[])
+                 AND ("userId" IS NULL OR "userId" <> ALL($1::int[]))) AS detach
+           FROM ownerships
+          WHERE "userId" = ANY($1::int[]) OR "deviceId" = ANY($2::int[])
+             OR "modelId" = ANY($3::int[])`,
+        [users, variants, doomedModels],
+      );
+    const deleted = ownershipRows.filter((o) => !o.detach);
+    const ownerships = deleted.map((o) => o.id);
+    const detachedOwnerships = ownershipRows.filter((o) => o.detach).map((o) => o.id);
     const journeyRows: { id: string; userId: string | null; record: string | null }[] =
       await m.query(
         `SELECT id::text AS id, "userId", "repairRecordId"::text AS record
@@ -213,6 +227,7 @@ export class DemoDataService {
       adoptedModels,
       touchedModels,
       ownerships,
+      detachedOwnerships,
       journeys: journeyRows.map((j) => j.id),
       records,
       subscriptions,
@@ -224,7 +239,8 @@ export class DemoDataService {
         photos: photos.length,
         touchedModels: touchedModels.length,
         ownerships: ownerships.length,
-        realOwnerships: ownershipRows.filter((o) => !contributor.has(String(o.userId))).length,
+        realOwnerships: deleted.filter((o) => !contributor.has(String(o.userId))).length,
+        detachedOwnerships: detachedOwnerships.length,
         journeys: journeyRows.length,
         realJourneys: journeyRows.filter((j) => !j.userId || !contributor.has(j.userId)).length,
         records: records.length,
@@ -246,6 +262,9 @@ export class DemoDataService {
       t.subscriptions,
     ]);
     await m.query(`DELETE FROM ownerships WHERE id = ANY($1::uuid[])`, [t.ownerships]);
+    await m.query(`UPDATE ownerships SET "deviceId" = NULL WHERE id = ANY($1::uuid[])`, [
+      t.detachedOwnerships,
+    ]);
     // A model created by hand keeps its categories through refreshModels,
     // and rightly: a variant added to it takes the model's, never brings one.
     // The photos whose keys were read: one added since would lose its row

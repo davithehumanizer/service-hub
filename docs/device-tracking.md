@@ -7,8 +7,8 @@ livrable et une relecture du code : menu, rôle `contributor`, purge des donnée
 de démonstration, e-mails.
 
 Toutes les décisions sont au §2. Le développement se fait sur la branche
-`feat/device-tracking`, partie de `dev` le 03/12. Au 03/12, aucune ligne
-de code ni aucune migration n'est écrite.
+`feat/device-tracking`, partie de `dev` le 03/12. Le lot 1 y est écrit le
+03/12 (§9).
 
 Lire d'abord `CLAUDE.md` (conventions, pièges qui échouent en silence),
 `docs/OPERATIONS.md` (permissions, déploiement) et `docs/migrations.md`.
@@ -103,7 +103,7 @@ La spec précise que ce système n'est pas le passeport produit européen (DPP).
 | Types d'événements | Liste fixe : Inspection / diagnostic, Réparation, Remplacement de pièce, Entretien / nettoyage, Mise à jour logicielle, Mise à niveau, Problème constaté, Contrôle qualité, Préparation à la revente, Autre. S'ajoutent des types système automatiques : enregistrement, changement de statut, transfert. |
 | Un ou plusieurs types par événement | **Un seul.** La maquette « Actions Performed » propose une sélection multiple. Un type unique donne une icône par entrée et simplifie les filtres ; plusieurs actions se saisissent en plusieurs événements. |
 | Statuts | Reçu, En service, En panne, En réparation, Prêt à la vente, Sorti (vendu ou donné hors Service Hub), Recyclé (§6.5) |
-| Date d'achat | Elle reste dans `acquiredAt`, au mois près, comme aujourd'hui. Il n'y a pas d'événement « Acquisition ». |
+| Date d'achat | Elle reste dans `acquiredAt`, au mois près, et devient facultative (§4.1). Il n'y a pas d'événement « Acquisition ». |
 | Notes | Les « notes » et les « remarques d'entretien » de la spec sont réunies dans un seul champ. |
 | Modifier un événement | Son auteur, et le responsable de l'organisation pour les événements de l'organisation, peuvent le modifier ou le supprimer. La mention « modifié » reste visible. Les événements d'un ancien détenteur sont en lecture seule. |
 | Après un transfert | **Le nouveau détenteur voit** le type, la date, la description, les pièces et les photos de tous les événements. **Les coûts, les notes, les durées et les PDF** restent visibles seulement par l'espace qui les a saisis. **L'ancien détenteur perd tout accès.** |
@@ -165,13 +165,19 @@ l'autre.
 | `status` | enum, not null | **Nouvelle.** `in_use` par défaut pour un particulier, `received` pour une organisation |
 | `statusChangedAt` | timestamptz, not null | **Nouvelle.** Sert à afficher « depuis X jours » sans relire l'historique |
 | `registeredByUserId` | int, nullable | **Nouvelle.** Le membre qui l'a enregistré |
-| `createdAt` | timestamptz, default `now()` | **Nouvelle.** Vaut la date de migration pour l'existant |
+| `createdAt` | timestamptz, default `now()` | **Nouvelle.** Pour l'existant, la date d'ajout quand `acquiredAt` la contenait (voir ci-dessous), sinon la date de migration |
 | `archivedAt` | timestamptz, nullable | **Nouvelle** |
-| `modelId`, `deviceId`, `nickname`, `visualCondition`, `usageIntensity`, `acquiredAt` | — | Inchangées |
+| `acquiredAt` | timestamp, **désormais nullable** | Null quand la date d'achat n'est pas donnée |
+| `modelId`, `deviceId`, `nickname`, `visualCondition`, `usageIntensity` | — | Inchangées |
 
-**Limite connue :** `acquiredAt` prend la date d'ajout quand l'utilisateur
-n'a rien saisi. Pour les appareils existants, on ne peut donc pas distinguer
-« acheté ce mois-là » de « date inconnue ».
+**Date d'achat inconnue (décidé le 03/12).** Jusqu'ici, `acquiredAt` prenait
+la date d'ajout quand l'utilisateur n'avait rien saisi, et la fiche affichait
+« Acheté en décembre 2026 » pour un appareil acheté il y a des années. Une
+date saisie (le 1er du mois) ou estimée par le parcours tombe toujours à
+minuit pile ; une date mise par défaut porte l'heure de l'ajout. La migration
+s'en sert : une date qui n'est pas à minuit devient `createdAt` et
+`statusChangedAt`, et `acquiredAt` passe à null. Avant le déploiement,
+compter en lecture seule les lignes de production concernées.
 
 ### 4.2 Nouvelles tables de `ownership-service`
 
@@ -325,11 +331,13 @@ Le serveur crée l'événement système `registered`.
 
 ### 6.2 Retrouver un appareil — `/app/tracking/devices`
 
-- **Recherche libre** : `ILIKE` sur le code, la marque, le modèle, le nom et le
-  n° de série, toujours limitée à l'espace courant. Un code exact ouvre
-  directement la fiche. Elasticsearch n'est pas nécessaire : la maquette
-  montre 6 057 appareils pour une organisation, et une requête Postgres avec
-  index suffit à ce volume.
+- **Recherche libre** : `ILIKE` sur le code, le nom et le n° de série,
+  toujours limitée à l'espace courant. La marque et le modèle sont dans le
+  catalogue (`devices-service`) : la gateway les compare sur les seuls modèles
+  des appareils de l'espace, et passe les modèles trouvés à la requête. Un
+  code exact, saisi n'importe comment, ouvre directement la fiche.
+  Elasticsearch n'est pas nécessaire : la maquette montre 6 057 appareils pour
+  une organisation, et une requête Postgres avec index suffit à ce volume.
 - **Filtres** : statut, actifs ou inactifs, marque.
 - **Colonnes** : Code, Appareil, Statut, Depuis, Dernière intervention, Nombre
   d'interventions.
@@ -418,7 +426,7 @@ apparaît au jour précédent.
 | Changement de statut | Automatique |
 | Transfert (« Transféré de VITES à Marie D. ») | Automatique |
 | Enregistrement dans le Service Hub | Automatique, à la création |
-| Achat (`acquiredAt`) | Calculé, toujours en dernier ; ce n'est pas une ligne en base |
+| Achat (`acquiredAt`) | Calculé, toujours en dernier, absent si la date est inconnue ; ce n'est pas une ligne en base |
 
 **Une entrée affiche**, comme le panneau « Timeline » du prototype :
 - la date, avec une icône et une couleur par type ;
@@ -532,7 +540,7 @@ La visibilité après transfert suit le §5.
 | Élément | Devenir |
 |---|---|
 | Routes `/v2/personal-devices` et commandes TCP `*_personal_device` | Conservées : le parcours de réparation s'en sert. Elles ne listent que les appareils où `userId` est rempli et qui ne sont pas archivés. `create_personal_device` génère désormais le code. |
-| Suppression d'un appareil par l'utilisateur | Nouvelle commande `archive_personal_device`. `delete_personal_device` reste réservé à l'annulation dans le parcours de réparation. |
+| Suppression d'un appareil par l'utilisateur | Nouvelle commande `archive_personal_device`, appelée par `DELETE /v2/personal-devices/:id`. La route v1 `remove_device_from_user` archive aussi. `delete_personal_device` reste réservé à l'annulation dans le parcours de réparation. |
 | Onglet « Mes appareils » de la Device Library | Renvoie vers `/app/tracking/devices` |
 | `UserDevices.tsx` | Retiré quand la nouvelle liste sait faire tout ce qu'il fait (nom, état, usage, date, variante, archivage) |
 | « Ajouter à mes appareils » (fiche modèle), `JourneyDevicePrompt`, « Mes réparations » | Continuent de créer des appareils, qui reçoivent maintenant un code. Les liens « Voir mes appareils » pointent vers le nouveau module. |
@@ -647,6 +655,21 @@ un champ absent du DTO est supprimé sans erreur.
 Les lots 1 à 3 donnent un module utilisable par les particuliers. Le lot 4
 l'ouvre aux organisations, et le lot 5 relie les deux.
 
+**Lot 1, choix faits en codant (03/12)** :
+- la migration pose tout le §4.1 d'un coup, `organizationId` et la contrainte
+  `CHECK` compris, pour ne toucher `ownerships` qu'une fois en production ;
+- un appareil saisi à la main est envoyé dans un champ `typed` de
+  `POST tracking/devices` : la gateway l'ajoute au catalogue, ou l'y retrouve,
+  comme le parcours de réparation ;
+- l'événement `registered` attend la table `device_events` (lot 2), qui devra
+  le créer aussi pour les appareils déjà enregistrés ;
+- le menu n'a que « Mes appareils » et « Enregistrer un appareil » ;
+  `/app/tracking` (tableau de bord) vient avec le lot 6 ;
+- les colonnes « Dernière intervention » et « Nombre d'interventions » de la
+  liste viennent avec le lot 2 ;
+- la date d'achat devient facultative, et la migration vide celles qui
+  n'étaient que la date d'ajout (§4.1).
+
 Chaque lot fait l'objet de ses propres commits (conventional commits, corps qui
 explique pourquoi) et n'est commité qu'après relecture.
 
@@ -699,7 +722,9 @@ explique pourquoi) et n'est commité qu'après relecture.
 - **La migration de `ownerships` touche des données de production**, en
   particulier le remplissage des codes. À répéter sur une copie de la
   production avant le déploiement.
-- **`acquiredAt` n'est pas fiable pour l'existant** (§4.1).
+- **`acquiredAt` de l'existant** : la migration vide les dates mises par
+  défaut, reconnues à leur heure (§4.1). Le comptage en production le
+  confirme avant le déploiement.
 - **Le fuseau horaire** : « aujourd'hui » en UTC côté serveur, d'où la
   tolérance d'un jour sur les dates, et l'affichage des dates en UTC côté
   navigateur.

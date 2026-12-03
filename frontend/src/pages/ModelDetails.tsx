@@ -328,7 +328,7 @@ const ModelDetails = () => {
                   <div className="flex flex-wrap items-center gap-1 sm:ml-auto">
                     <Button
                       component={Link}
-                      to="/app/devices?tab=mine"
+                      to="/app/tracking/devices"
                       variant="default"
                       leftSection={<span className="material-symbols-outlined text-sm">check</span>}
                     >

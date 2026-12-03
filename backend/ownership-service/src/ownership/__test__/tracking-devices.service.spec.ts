@@ -1,0 +1,209 @@
+import { Test } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { RpcException } from '@nestjs/microservices';
+import { IsNull } from 'typeorm';
+import { Ownership } from '../ownership.entity';
+import { TrackingDevicesService } from '../tracking-devices.service';
+import { TrackingDevicesController } from '../tracking-devices.controller';
+
+/** A query builder that records what it is asked, Brackets included. */
+const builder = (result: { items?: unknown[]; total?: number; raw?: unknown[] }) => {
+  const calls: { method: string; args: unknown[] }[] = [];
+  const qb: Record<string, jest.Mock> = {};
+  const chain = (method: string) =>
+    jest.fn((...args: unknown[]) => {
+      calls.push({ method, args });
+      // A Brackets runs its own callback against the builder.
+      const brackets = args[0] as { whereFactory?: (q: unknown) => void };
+      brackets?.whereFactory?.(qb);
+      return qb;
+    });
+  for (const m of [
+    'where',
+    'andWhere',
+    'orWhere',
+    'select',
+    'orderBy',
+    'addOrderBy',
+    'skip',
+    'take',
+  ]) {
+    qb[m] = chain(m);
+  }
+  qb.getManyAndCount = jest.fn(async () => [result.items ?? [], result.total ?? 0]);
+  qb.getRawMany = jest.fn(async () => result.raw ?? []);
+  return { qb, calls };
+};
+
+describe('TrackingDevicesService', () => {
+  const repo = {
+    findOne: jest.fn(),
+    create: jest.fn((d) => d),
+    save: jest.fn(async (d) => d),
+    createQueryBuilder: jest.fn(),
+  };
+  let service: TrackingDevicesService;
+  let controller: TrackingDevicesController;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    const module = await Test.createTestingModule({
+      controllers: [TrackingDevicesController],
+      providers: [
+        TrackingDevicesService,
+        { provide: getRepositoryToken(Ownership), useValue: repo },
+      ],
+    }).compile();
+    service = module.get(TrackingDevicesService);
+    controller = module.get(TrackingDevicesController);
+  });
+
+  it('registers a device of its own, with a code and in use', async () => {
+    const device = await controller.register({
+      userId: 42,
+      device: { modelId: 7, serialNumber: 'F17', acquiredAt: '2023-06-01' as never },
+    });
+    expect(device).toMatchObject({
+      userId: 42,
+      registeredByUserId: 42,
+      modelId: 7,
+      deviceId: null,
+      serialNumber: 'F17',
+      status: 'in_use',
+      acquiredAt: new Date('2023-06-01'),
+    });
+    expect(device.code).toMatch(/^SH-/);
+    expect(device.statusChangedAt).toBeInstanceOf(Date);
+  });
+
+  it('leaves a purchase date not given unknown', async () => {
+    const device = await service.register(42, { modelId: 7 });
+    expect(device.acquiredAt).toBeNull();
+  });
+
+  it('lists the holder’s devices only, archived ones aside, a page at a time', async () => {
+    const { qb, calls } = builder({ items: [{ id: 'a' }], total: 31 });
+    repo.createQueryBuilder.mockReturnValue(qb);
+
+    const page = await controller.list({ userId: 42, page: 2, limit: 10 });
+
+    expect(page).toEqual({ items: [{ id: 'a' }], total: 31, exactCode: null });
+    expect(calls).toContainEqual({ method: 'where', args: ['o.userId = :userId', { userId: 42 }] });
+    expect(calls).toContainEqual({ method: 'andWhere', args: ['o.archivedAt IS NULL'] });
+    expect(calls).toContainEqual({ method: 'skip', args: [10] });
+    expect(calls).toContainEqual({ method: 'take', args: [10] });
+  });
+
+  it('searches the code, the name, the serial number and the models matched', async () => {
+    const { qb, calls } = builder({});
+    repo.createQueryBuilder.mockReturnValue(qb);
+    repo.findOne.mockResolvedValue(null);
+
+    await service.list({ userId: 42, q: '50%_off', qModelIds: [3, 4], status: 'broken', active: true });
+
+    const where = calls.map((c) => c.args[0]);
+    expect(where).toEqual(
+      expect.arrayContaining([
+        'o.status = :status',
+        'o.status NOT IN (:...inactive)',
+        'o.code ILIKE :like',
+        'o.nickname ILIKE :like',
+        'o.serialNumber ILIKE :like',
+        'o.modelId IN (:...qModelIds)',
+      ]),
+    );
+    // LIKE's wildcards are searched for as typed.
+    const like = calls.find((c) => (c.args[1] as { like?: string })?.like);
+    expect((like!.args[1] as { like: string }).like).toBe('%50\\%\\_off%');
+  });
+
+  it('gives the device a whole code names, typed any way', async () => {
+    const { qb } = builder({});
+    repo.createQueryBuilder.mockReturnValue(qb);
+    repo.findOne.mockResolvedValue({ code: 'SH-7K3F9Q' });
+
+    const page = await service.list({ userId: 42, q: 'sh7k3f9q' });
+
+    expect(repo.findOne).toHaveBeenCalledWith({
+      where: { code: 'SH-7K3F9Q', userId: 42, archivedAt: IsNull() },
+    });
+    expect(page.exactCode).toBe('SH-7K3F9Q');
+  });
+
+  it('lists nothing for a brand the holder has no device of', async () => {
+    const page = await service.list({ userId: 42, modelIds: [], active: false });
+    expect(page).toEqual({ items: [], total: 0, exactCode: null });
+    expect(repo.createQueryBuilder).not.toHaveBeenCalled();
+  });
+
+  it('filters the inactive ones and a brand', async () => {
+    const { qb, calls } = builder({});
+    repo.createQueryBuilder.mockReturnValue(qb);
+    await service.list({ userId: 42, modelIds: [5], active: false });
+    expect(calls).toContainEqual({
+      method: 'andWhere',
+      args: ['o.status IN (:...inactive)', { inactive: ['left', 'recycled'] }],
+    });
+    expect(calls).toContainEqual({
+      method: 'andWhere',
+      args: ['o.modelId IN (:...modelIds)', { modelIds: [5] }],
+    });
+  });
+
+  it('gives the models of the holder’s devices', async () => {
+    const { qb } = builder({ raw: [{ modelId: '7' }, { modelId: 9 }] });
+    repo.createQueryBuilder.mockReturnValue(qb);
+    expect(await controller.modelIds({ userId: 42 })).toEqual([7, 9]);
+  });
+
+  it('reads nothing without a holder, which TypeORM would leave out', async () => {
+    await expect(controller.list({ userId: null as never })).rejects.toBeInstanceOf(RpcException);
+    await expect(service.modelIds(Number('abc'))).rejects.toThrow('belongs to a user');
+    expect(repo.createQueryBuilder).not.toHaveBeenCalled();
+  });
+
+  it("does not find another holder's device, nor an archived one, nor a non-code", async () => {
+    repo.findOne.mockResolvedValue(null);
+    await expect(controller.get({ code: 'sh-7k3f9q', userId: 7 })).rejects.toEqual(
+      new RpcException({ message: 'Device sh-7k3f9q not found', status: 404 }),
+    );
+    expect(repo.findOne).toHaveBeenCalledWith({
+      where: { code: 'SH-7K3F9Q', userId: 7, archivedAt: IsNull() },
+    });
+
+    repo.findOne.mockClear();
+    await expect(service.get('../etc', 7)).rejects.toThrow('not found');
+    expect(repo.findOne).not.toHaveBeenCalled();
+  });
+
+  it('changes only what is given, never the code', async () => {
+    repo.findOne.mockResolvedValue({ code: 'SH-7K3F9Q', nickname: 'Old', serialNumber: 'A' });
+    const updated = await controller.update({
+      code: 'SH-7K3F9Q',
+      userId: 42,
+      changes: { serialNumber: null, nickname: undefined, acquiredAt: '2024-01-01' as never },
+    });
+    expect(updated).toMatchObject({
+      code: 'SH-7K3F9Q',
+      nickname: 'Old',
+      serialNumber: null,
+      acquiredAt: new Date('2024-01-01'),
+    });
+  });
+
+  it('clears a purchase date', async () => {
+    repo.findOne.mockResolvedValue({ code: 'SH-7K3F9Q', acquiredAt: new Date('2024-01-01') });
+    const updated = await controller.update({
+      code: 'SH-7K3F9Q',
+      userId: 42,
+      changes: { acquiredAt: null },
+    });
+    expect(updated.acquiredAt).toBeNull();
+  });
+
+  it('archives rather than deletes', async () => {
+    repo.findOne.mockResolvedValue({ code: 'SH-7K3F9Q', archivedAt: null });
+    expect(await controller.archive({ code: 'SH-7K3F9Q', userId: 42 })).toEqual({ success: true });
+    expect(repo.save.mock.calls[0][0].archivedAt).toBeInstanceOf(Date);
+  });
+});

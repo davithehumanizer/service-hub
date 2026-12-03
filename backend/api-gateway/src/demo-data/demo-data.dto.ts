@@ -44,6 +44,12 @@ export class DemoDataReportDto {
   @ApiProperty({ description: 'Of the ownerships, real users’ ones.' })
   realOwnerships: number;
 
+  @ApiProperty({
+    description:
+      'Devices of a real model on a demo variant: they lose the variant, keep their history.',
+  })
+  detachedOwnerships: number;
+
   @ApiProperty()
   journeys: number;
 

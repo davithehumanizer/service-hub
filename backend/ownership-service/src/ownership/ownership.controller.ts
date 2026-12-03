@@ -54,12 +54,11 @@ export class OwnershipController {
     const { deviceId, modelId, userId, acquiredAt, requesterId, isAdmin } =
       data;
     console.log('assignDeviceToUser', data);
-    const acquiredAtDate = acquiredAt ?? new Date();
     return rpc(() =>
       this.ownershipService.assignDeviceToUser(
         deviceId,
         userId,
-        acquiredAtDate,
+        acquiredAt ?? null,
         requesterId,
         isAdmin,
         modelId,

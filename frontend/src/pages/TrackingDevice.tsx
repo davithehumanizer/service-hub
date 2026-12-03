@@ -1,0 +1,330 @@
+import { ReactNode, useEffect, useState } from "react";
+import { useSelector } from "react-redux";
+import { Link, Redirect, useHistory, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { Badge, Button, CopyButton, Loader, Modal, Tabs, Text } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
+import { RootState } from "../stores/globalStore";
+import { selectUserType } from "../stores/authSlice";
+import { useNotification } from "../context/NotificationContext";
+import { TrackedDevice, TrackedDeviceChanges, trackingService } from "../services/trackingService";
+import { repairJourneyService } from "../services/repairJourneyService";
+import DevicePicture from "../components/Tracking/DevicePicture";
+import TrackedDeviceFields, { TrackedDeviceValues } from "../components/Tracking/TrackedDeviceFields";
+import { STATUS_COLORS, USAGE_KEYS, VISUAL_KEYS, daysSince, modelName } from "../components/Tracking/trackingLabels";
+import { variantName } from "../components/Devices/VariantPicker";
+
+/**
+ * A device's report (docs/device-tracking.md §6.3): its overview and its
+ * details. The timeline and the attachments come with their lots.
+ */
+const TrackingDevice = () => {
+  const { t, i18n } = useTranslation();
+  const { code } = useParams<{ code: string }>();
+  const history = useHistory();
+  const { showNotification } = useNotification();
+  const user = useSelector((state: RootState) => state.auth.user);
+  const userType = useSelector(selectUserType);
+  const [device, setDevice] = useState<TrackedDevice | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [journeys, setJourneys] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const allowed = Boolean(user) && userType !== "contributor";
+
+  useEffect(() => {
+    if (!allowed) return;
+    let current = true;
+    setDevice(null);
+    setMissing(false);
+    setFailed(false);
+    trackingService
+      .get(code)
+      .then((found) => {
+        if (!current) return;
+        // Typed any way, the code is shown as stored.
+        if (found.code !== code) history.replace(`/app/tracking/devices/${found.code}`);
+        setDevice(found);
+      })
+      .catch((status) => current && (status === 404 ? setMissing(true) : setFailed(true)));
+    return () => {
+      current = false;
+    };
+  }, [allowed, code, history]);
+
+  // The repair journeys tied to it: a bonus, the device shows without them.
+  useEffect(() => {
+    if (!device) return;
+    let current = true;
+    repairJourneyService
+      .list([])
+      .then((all) => current && setJourneys(all.filter((j) => j.ownershipId === device.id).length))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [device]);
+
+  if (!user) return <Redirect to="/login" />;
+  if (!allowed) return <Redirect to="/app/home" />;
+
+  const formatDate = (date: string, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(i18n.language, options).format(new Date(date));
+  // The first of a month at midnight UTC, as entered: read locally, west of
+  // Greenwich, the month before.
+  const month = (date: string | null) =>
+    date ? formatDate(date, { month: "long", year: "numeric", timeZone: "UTC" }) : t("tracking.device.acquiredUnknown");
+  const day = (date: string) => formatDate(date, { day: "numeric", month: "long", year: "numeric" });
+
+  const archive = async () => {
+    if (!device || busy) return;
+    setBusy(true);
+    try {
+      await trackingService.archive(device.code);
+      showNotification(t("tracking.device.archived", { code: device.code }), "success");
+      history.push("/app/tracking/devices");
+    } catch {
+      showNotification(t("tracking.device.archiveFailed"), "error");
+      setBusy(false);
+    }
+  };
+
+  if (missing || failed) {
+    return (
+      <div className="w-full py-10">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg text-center space-y-4">
+          <p className="text-gray-700 dark:text-gray-300">
+            {missing ? t("tracking.device.notFound", { code }) : t("tracking.device.loadFailed")}
+          </p>
+          <Button component={Link} to="/app/tracking/devices" variant="light">
+            {t("tracking.device.backToList")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!device) {
+    return (
+      <div className="flex justify-center py-10">
+        <Loader size="sm" />
+      </div>
+    );
+  }
+
+  const name = device.nickname || modelName(device) || t("personalDevices.modelGone");
+  const category = device.model?.categories[0];
+
+  return (
+    <div className="w-full py-10 space-y-6">
+      <Link to="/app/tracking/devices" className="text-sm text-blue-600 dark:text-blue-400 hover:underline">
+        ← {t("tracking.device.backToList")}
+      </Link>
+
+      <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg space-y-4">
+        <div className="flex gap-4">
+          <DevicePicture model={device.model} className="w-20 h-20 sm:w-28 sm:h-28" />
+          <div className="min-w-0 flex-1 space-y-1">
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white break-words">{name}</h1>
+            {device.nickname && (
+              <p className="text-sm text-gray-600 dark:text-gray-300 break-words">{modelName(device)}</p>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-sm font-semibold text-gray-800 dark:text-gray-200">{device.code}</span>
+              <CopyButton value={device.code}>
+                {({ copied, copy }) => (
+                  <Button size="compact-xs" variant="subtle" color={copied ? "green" : "blue"} onClick={copy}>
+                    {copied ? t("tracking.copied") : t("tracking.copyCode")}
+                  </Button>
+                )}
+              </CopyButton>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge color={STATUS_COLORS[device.status]} variant="light" style={{ textTransform: "none" }}>
+                {t(`tracking.status.${device.status}`)}
+              </Badge>
+              <span className="text-xs text-gray-500 dark:text-gray-400">
+                {t("tracking.forDays", { count: daysSince(device.statusChangedAt) })}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="xs" variant="light" color="blue" onClick={() => setEditing(true)}>
+            {t("tracking.device.edit")}
+          </Button>
+          <Button size="xs" variant="subtle" color="red" onClick={() => setArchiving(true)}>
+            {t("tracking.device.archive")}
+          </Button>
+        </div>
+      </div>
+
+      <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg">
+        <Tabs defaultValue="overview" color="blue">
+          <Tabs.List>
+            <Tabs.Tab value="overview">{t("tracking.device.overview")}</Tabs.Tab>
+            <Tabs.Tab value="details">{t("tracking.device.details")}</Tabs.Tab>
+          </Tabs.List>
+
+          <Tabs.Panel value="overview" pt="md">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Figure label={t("tracking.device.registeredOn")} value={day(device.createdAt)} />
+              <Figure label={t("tracking.fields.acquiredAt")} value={month(device.acquiredAt)} />
+            </div>
+            {journeys > 0 && (
+              <Link
+                to="/app/my-repairs"
+                className="inline-block mt-4 text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                {t("tracking.device.journeys", { count: journeys })} →
+              </Link>
+            )}
+          </Tabs.Panel>
+
+          <Tabs.Panel value="details" pt="md">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
+              <Detail label={t("tracking.fields.brand")} value={device.model?.brand} />
+              <Detail label={t("tracking.fields.model")} value={device.model?.name} />
+              <Detail
+                label={t("tracking.fields.variant")}
+                value={device.variant ? variantName(device.variant) : t("personalDevices.variantUnknown")}
+              />
+              <Detail label={t("tracking.fields.category")} value={category?.name} />
+              <Detail label={t("tracking.fields.serialNumber")} value={device.serialNumber} />
+              <Detail label={t("tracking.fields.acquiredAt")} value={month(device.acquiredAt)} />
+              <Detail label={t("personalDevices.visualCondition")} value={t(VISUAL_KEYS[device.visualCondition])} />
+              <Detail label={t("personalDevices.usageIntensity")} value={t(USAGE_KEYS[device.usageIntensity])} />
+              <Detail label={t("tracking.fields.code")} value={device.code} />
+              <Detail label={t("tracking.device.registeredOn")} value={day(device.createdAt)} />
+            </dl>
+            {device.modelId != null && device.model && (
+              <Link
+                to={`/app/model/${device.modelId}${device.deviceId ? `?variant=${device.deviceId}` : ""}`}
+                className="inline-block mt-4 text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                {t("tracking.device.modelSheet")} →
+              </Link>
+            )}
+          </Tabs.Panel>
+        </Tabs>
+      </div>
+
+      {editing && (
+        <EditTrackedDevice
+          device={device}
+          onClose={() => setEditing(false)}
+          onSaved={(saved) => {
+            setDevice(saved);
+            setEditing(false);
+          }}
+        />
+      )}
+
+      <Modal opened={archiving} onClose={() => setArchiving(false)} title={t("tracking.device.archiveTitle")} centered>
+        <Text size="sm" mb="md">
+          {t("tracking.device.archiveConfirm", { name })}
+        </Text>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="default" onClick={() => setArchiving(false)}>
+            {t("personalDevices.cancel")}
+          </Button>
+          <Button color="red" loading={busy} onClick={archive}>
+            {t("tracking.device.archive")}
+          </Button>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+const Figure = ({ label, value }: { label: string; value: ReactNode }) => (
+  <div className="rounded-xl bg-gray-50 dark:bg-gray-900 p-3">
+    <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
+    <p className="font-semibold text-gray-900 dark:text-white">{value}</p>
+  </div>
+);
+
+const Detail = ({ label, value }: { label: string; value?: string | null }) => (
+  <div>
+    <dt className="text-xs text-gray-500 dark:text-gray-400">{label}</dt>
+    <dd className="text-gray-900 dark:text-white break-words">{value || "—"}</dd>
+  </div>
+);
+
+/** Everything one may change of a device, together; never its code. */
+const EditTrackedDevice = ({
+  device,
+  onClose,
+  onSaved,
+}: {
+  device: TrackedDevice;
+  onClose: () => void;
+  onSaved: (device: TrackedDevice) => void;
+}) => {
+  const { t } = useTranslation();
+  const { showNotification } = useNotification();
+  const phone = useMediaQuery("(max-width: 640px)");
+  const [values, setValues] = useState<TrackedDeviceValues>({
+    nickname: device.nickname ?? "",
+    serialNumber: device.serialNumber ?? "",
+    acquired: device.acquiredAt?.slice(0, 7) ?? null,
+    visualCondition: device.visualCondition,
+    usageIntensity: device.usageIntensity,
+    variantId: device.deviceId,
+    variant: device.variant,
+  });
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    if (saving) return;
+    // Only what changed: the variant is checked against the model when sent.
+    const changes: TrackedDeviceChanges = {};
+    const nickname = values.nickname.trim();
+    if (nickname !== (device.nickname ?? "")) changes.nickname = nickname || null;
+    const serialNumber = values.serialNumber.trim();
+    if (serialNumber !== (device.serialNumber ?? "")) changes.serialNumber = serialNumber || null;
+    if (values.visualCondition !== device.visualCondition) changes.visualCondition = values.visualCondition;
+    if (values.usageIntensity !== device.usageIntensity) changes.usageIntensity = values.usageIntensity;
+    if (values.acquired !== (device.acquiredAt?.slice(0, 7) ?? null)) {
+      changes.acquiredAt = values.acquired ? `${values.acquired}-01` : null;
+    }
+    if (values.variantId !== device.deviceId) changes.deviceId = values.variantId;
+    if (Object.keys(changes).length === 0) {
+      onClose();
+      return;
+    }
+    setSaving(true);
+    try {
+      onSaved(await trackingService.update(device.code, changes));
+      showNotification(t("personalDevices.saved"), "success");
+    } catch {
+      showNotification(t("personalDevices.saveFailed"), "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal opened onClose={onClose} title={t("tracking.device.editTitle")} size="lg" fullScreen={phone}>
+      <div className="space-y-4">
+        <TrackedDeviceFields
+          model={device.model}
+          values={values}
+          onChange={(changes) => setValues((v) => ({ ...v, ...changes }))}
+        />
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <Button variant="default" onClick={onClose}>
+            {t("personalDevices.cancel")}
+          </Button>
+          <Button color="blue" loading={saving} onClick={save}>
+            {t("personalDevices.save")}
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+};
+
+export default TrackingDevice;

@@ -27,7 +27,10 @@
     "myContributions": "Meine Beiträge",
     "find": "Finden",
     "contribute": "Beitragen",
-    "impact": "Wirkung"
+    "impact": "Wirkung",
+    "myDevicesGroup": "Meine Geräte",
+    "trackingDevices": "Meine Geräte",
+    "trackingRegister": "Ein Gerät registrieren"
   },
   "header": {
     "menu": "Menü",
@@ -2010,7 +2013,8 @@
       "ownerships": "Persönliche Geräte",
       "journeys": "Reparaturverläufe",
       "records": "Reparaturdatensätze",
-      "subscriptions": "Tutorial-Abonnements"
+      "subscriptions": "Tutorial-Abonnements",
+      "detachedOwnerships": "Persönliche Geräte, die eine Demo-Variante verlieren und ihren Verlauf behalten"
     },
     "ofRealUsers": "davon {{n}} echter Nutzer",
     "irreversible": "Dies kann nicht rückgängig gemacht werden.",
@@ -2056,6 +2060,98 @@
       "repairers": "Ein Betrieb erscheint auf der Karte, sobald ein Administrator ihn freigibt; bei jeder Entscheidung erhalten Sie eine E-Mail.",
       "emails": "Tutorial-Abonnements versenden echte E-Mails: Verwenden Sie eine Adresse, die Sie lesen.",
       "purge": "Alles, was Sie eingeben, trägt das Abzeichen „Demo“ und wird am Ende der Kampagne gelöscht."
+    }
+  },
+  "tracking": {
+    "registerDevice": "Ein Gerät registrieren",
+    "copyCode": "Code kopieren",
+    "copied": "Kopiert",
+    "back": "Zurück",
+    "forDays_one": "seit {{count}} Tag",
+    "forDays_other": "seit {{count}} Tagen",
+    "status": {
+      "received": "Eingegangen",
+      "in_use": "In Gebrauch",
+      "broken": "Defekt",
+      "in_repair": "In Reparatur",
+      "ready_for_sale": "Verkaufsbereit",
+      "left": "Abgegeben",
+      "recycled": "Recycelt"
+    },
+    "fields": {
+      "serialNumber": "Seriennummer",
+      "acquiredAt": "Gekauft im",
+      "brand": "Marke",
+      "model": "Modell",
+      "variant": "Variante",
+      "category": "Kategorie",
+      "code": "Code"
+    },
+    "register": {
+      "title": "Ein Gerät registrieren",
+      "subtitle": "Es erhält einen eigenen Code, für sein ganzes Leben.",
+      "identify": "Um welches Gerät handelt es sich?",
+      "methods": {
+        "photo": "Ein Foto machen",
+        "photoHint": "Das Gerät wird auf einem Foto erkannt.",
+        "catalogue": "Im Katalog suchen",
+        "catalogueHint": "Nach Marke und Modellname.",
+        "manual": "Selbst eingeben",
+        "manualHint": "Wenn der Katalog es nicht hat."
+      },
+      "searchLabel": "Marke und Modell",
+      "searchPlaceholder": "Zum Beispiel iPhone 14",
+      "noModel": "Kein Modell unter diesem Namen gefunden.",
+      "notFound": "Ich finde es nicht: selbst eingeben",
+      "manualHint": "Beschreiben Sie es: Es wird dem Katalog hinzugefügt oder dort gefunden, wenn es schon darin ist.",
+      "typedNote": "bei der Registrierung dem Katalog hinzugefügt",
+      "change": "Ändern",
+      "completeHint": "Alles Folgende ist freiwillig und kann später geändert werden.",
+      "submit": "Registrieren",
+      "done": "Das Gerät ist registriert.",
+      "codeHint": "Sein Code, für sein ganzes Leben: Notieren Sie ihn oder kleben Sie ihn auf das Gerät.",
+      "viewDevice": "Das Gerät ansehen",
+      "another": "Ein weiteres registrieren"
+    },
+    "devices": {
+      "title": "Meine Geräte",
+      "subtitle": "Ihre Geräte, ihr Zustand und ihr Verlauf.",
+      "search": "Code, Marke, Modell, Name oder Seriennummer",
+      "activity": {
+        "active": "Aktiv",
+        "inactive": "Inaktiv",
+        "all": "Alle"
+      },
+      "status": "Status",
+      "anyStatus": "Alle Status",
+      "brand": "Marke",
+      "anyBrand": "Alle Marken",
+      "count_one": "{{count}} Gerät",
+      "count_other": "{{count}} Geräte",
+      "perPage": "Geräte pro Seite",
+      "perPageValue": "{{n}} pro Seite",
+      "empty": "Sie haben noch kein Gerät registriert.",
+      "noMatch": "Kein Gerät entspricht der Suche.",
+      "loadFailed": "Ihre Geräte konnten nicht geladen werden."
+    },
+    "device": {
+      "backToList": "Meine Geräte",
+      "notFound": "Kein Gerät {{code}} unter Ihren.",
+      "loadFailed": "Das Gerät konnte nicht geladen werden.",
+      "overview": "Übersicht",
+      "details": "Details",
+      "registeredOn": "Registriert am",
+      "acquiredUnknown": "Nicht angegeben",
+      "journeys_one": "{{count}} Reparaturvorgang in Meine Reparaturen",
+      "journeys_other": "{{count}} Reparaturvorgänge in Meine Reparaturen",
+      "modelSheet": "Das Modell im Katalog ansehen",
+      "edit": "Bearbeiten",
+      "editTitle": "Das Gerät bearbeiten",
+      "archive": "Archivieren",
+      "archiveTitle": "Dieses Gerät archivieren?",
+      "archiveConfirm": "{{name}} verschwindet aus Ihren Geräten. Sein Verlauf bleibt erhalten, ebenso seine Reparaturen in Meine Reparaturen.",
+      "archived": "{{code}} wurde archiviert.",
+      "archiveFailed": "Das Gerät konnte nicht archiviert werden."
     }
   }
 }

@@ -1,0 +1,229 @@
+import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
+import { Link, Redirect, useHistory } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { Badge, Button, Loader, Pagination, SegmentedControl, Select, Text, TextInput } from "@mantine/core";
+import { RootState } from "../stores/globalStore";
+import { selectUserType } from "../stores/authSlice";
+import {
+  DEVICE_STATUSES,
+  DeviceStatus,
+  TrackedDevicePage,
+  trackingService,
+} from "../services/trackingService";
+import DevicePicture from "../components/Tracking/DevicePicture";
+import { STATUS_COLORS, daysSince, modelName } from "../components/Tracking/trackingLabels";
+
+const DEBOUNCE_MS = 400;
+const PAGE_SIZES = ["10", "25", "50"];
+type Activity = "active" | "inactive" | "all";
+
+/**
+ * One's devices (docs/device-tracking.md §6.2): searched by code, brand,
+ * model, name or serial number, filtered, a page at a time. A whole code
+ * opens its device.
+ */
+const TrackingDevices = () => {
+  const { t } = useTranslation();
+  const history = useHistory();
+  const user = useSelector((state: RootState) => state.auth.user);
+  const userType = useSelector(selectUserType);
+  const [typed, setTyped] = useState("");
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState<DeviceStatus | null>(null);
+  const [activity, setActivity] = useState<Activity>("active");
+  const [brand, setBrand] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState("25");
+  const [found, setFound] = useState<TrackedDevicePage | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const allowed = Boolean(user) && userType !== "contributor";
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setQ(typed.trim());
+      setPage(1);
+    }, DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [typed]);
+
+  useEffect(() => {
+    if (!allowed) return;
+    let current = true;
+    setLoading(true);
+    setFailed(false);
+    trackingService
+      .list({
+        q: q || undefined,
+        brand: brand ?? undefined,
+        status: status ?? undefined,
+        active: activity === "all" ? undefined : activity === "active",
+        page,
+        limit: Number(limit),
+      })
+      .then((result) => {
+        if (!current) return;
+        if (result.exactCode) {
+          history.push(`/app/tracking/devices/${result.exactCode}`);
+          return;
+        }
+        setFound(result);
+      })
+      .catch(() => current && setFailed(true))
+      .finally(() => current && setLoading(false));
+    return () => {
+      current = false;
+    };
+  }, [allowed, q, brand, status, activity, page, limit, history]);
+
+  if (!user) return <Redirect to="/login" />;
+  if (!allowed) return <Redirect to="/app/home" />;
+
+  const filtered = Boolean(q || brand || status) || activity !== "active";
+  const pages = found ? Math.max(1, Math.ceil(found.total / found.limit)) : 1;
+
+  return (
+    <div className="w-full py-10 space-y-6">
+      <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center">
+          <span className="material-symbols-outlined text-3xl text-blue-600 dark:text-blue-400 mr-3">devices</span>
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t("tracking.devices.title")}</h1>
+            <p className="text-sm text-gray-600 dark:text-gray-400">{t("tracking.devices.subtitle")}</p>
+          </div>
+        </div>
+        <div>
+          <Button component={Link} to="/app/tracking/new" color="blue">
+            {t("tracking.registerDevice")}
+          </Button>
+        </div>
+      </div>
+
+      <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg space-y-4">
+        <TextInput
+          aria-label={t("tracking.devices.search")}
+          placeholder={t("tracking.devices.search")}
+          value={typed}
+          onChange={(e) => setTyped(e.currentTarget.value)}
+          leftSection={<span className="material-symbols-outlined text-base">search</span>}
+          rightSection={loading ? <Loader size="xs" /> : null}
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <SegmentedControl
+            value={activity}
+            onChange={(value) => {
+              setActivity(value as Activity);
+              setPage(1);
+            }}
+            data={(["active", "inactive", "all"] as Activity[]).map((value) => ({
+              value,
+              label: t(`tracking.devices.activity.${value}`),
+            }))}
+          />
+          <Select
+            aria-label={t("tracking.devices.status")}
+            placeholder={t("tracking.devices.anyStatus")}
+            data={DEVICE_STATUSES.map((value) => ({ value, label: t(`tracking.status.${value}`) }))}
+            value={status}
+            onChange={(value) => {
+              setStatus(value as DeviceStatus | null);
+              setPage(1);
+            }}
+            clearable
+          />
+          <Select
+            aria-label={t("tracking.devices.brand")}
+            placeholder={t("tracking.devices.anyBrand")}
+            data={found?.brands ?? []}
+            value={brand}
+            onChange={(value) => {
+              setBrand(value);
+              setPage(1);
+            }}
+            searchable
+            clearable
+          />
+        </div>
+
+        {failed && (
+          <Text c="red" ta="center" py="md">
+            {t("tracking.devices.loadFailed")}
+          </Text>
+        )}
+
+        {!failed && found === null && (
+          <div className="flex justify-center py-6">
+            <Loader size="sm" />
+          </div>
+        )}
+
+        {!failed && found && found.items.length === 0 && (
+          <div className="text-center py-8 space-y-4">
+            <p className="text-gray-700 dark:text-gray-300">
+              {filtered ? t("tracking.devices.noMatch") : t("tracking.devices.empty")}
+            </p>
+            {!filtered && (
+              <Button component={Link} to="/app/tracking/new" color="blue">
+                {t("tracking.registerDevice")}
+              </Button>
+            )}
+          </div>
+        )}
+
+        {!failed && found && found.items.length > 0 && (
+          <>
+            <Text size="sm" c="dimmed">
+              {t("tracking.devices.count", { count: found.total })}
+            </Text>
+            <div className="space-y-2">
+              {found.items.map((device) => (
+                <Link
+                  key={device.id}
+                  to={`/app/tracking/devices/${device.code}`}
+                  className="flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 p-3 hover:bg-gray-50 dark:hover:bg-gray-700"
+                >
+                  <DevicePicture model={device.model} className="w-14 h-14" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-gray-900 dark:text-white break-words">
+                      {device.nickname || modelName(device) || t("personalDevices.modelGone")}
+                    </p>
+                    {device.nickname && (
+                      <p className="text-sm text-gray-600 dark:text-gray-300 break-words">{modelName(device)}</p>
+                    )}
+                    <p className="font-mono text-xs text-gray-500 dark:text-gray-400">{device.code}</p>
+                  </div>
+                  <div className="text-right space-y-1">
+                    <Badge color={STATUS_COLORS[device.status]} variant="light" style={{ textTransform: "none" }}>
+                      {t(`tracking.status.${device.status}`)}
+                    </Badge>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      {t("tracking.forDays", { count: daysSince(device.statusChangedAt) })}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <Pagination total={pages} value={page} onChange={setPage} size="sm" />
+              <Select
+                aria-label={t("tracking.devices.perPage")}
+                data={PAGE_SIZES.map((value) => ({ value, label: t("tracking.devices.perPageValue", { n: Number(value) }) }))}
+                value={limit}
+                onChange={(value) => {
+                  if (!value) return;
+                  setLimit(value);
+                  setPage(1);
+                }}
+                allowDeselect={false}
+                className="w-40"
+              />
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default TrackingDevices;

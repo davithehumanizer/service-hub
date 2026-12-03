@@ -81,7 +81,7 @@ export class CreatePersonalDeviceDto {
   usageIntensity?: string;
 
   @ApiPropertyOptional({
-    description: 'When it was acquired, roughly: today when omitted',
+    description: 'When it was acquired, roughly: unknown when omitted',
     example: '2023-06-01',
   })
   @Optional()
@@ -152,6 +152,12 @@ export class PersonalDeviceDto {
   @ApiProperty({ example: 'b7f1c0de-1f2a-4c3b-9d4e-5f6a7b8c9d0e' })
   id: string;
 
+  @ApiProperty({
+    description: 'Its device tracking code, fixed for life',
+    example: 'SH-7K3F9Q',
+  })
+  code: string;
+
   @ApiProperty({ example: 42 })
   userId: number;
 
@@ -170,8 +176,8 @@ export class PersonalDeviceDto {
   @ApiProperty({ enum: USAGE_INTENSITIES })
   usageIntensity: string;
 
-  @ApiProperty({ example: '2023-06-01T00:00:00.000Z' })
-  acquiredAt: string;
+  @ApiProperty({ example: '2023-06-01T00:00:00.000Z', nullable: true, type: String })
+  acquiredAt: string | null;
 
   @ApiProperty({
     type: DeviceModelDto,

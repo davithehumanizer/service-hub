@@ -88,6 +88,19 @@ const routes: ISidebarEntry[] = [
       { path: '/app/api-catalog', icon: 'hub', name: 'Community Catalog', translationKey: 'nav.apiCatalog', roles: ['all'], color: 'purple' },
     ],
   },
+  // One's own devices and their history (docs/device-tracking.md). Not for a
+  // contributor, whose role has no tracking.use.
+  {
+    type: 'group',
+    name: 'My devices',
+    translationKey: 'nav.myDevicesGroup',
+    icon: 'inventory_2',
+    color: 'blue',
+    routes: [
+      { path: '/app/tracking/devices', icon: 'devices', name: 'My devices', translationKey: 'nav.trackingDevices', roles: ['customer', 'repairer', 'admin'], color: 'blue' },
+      { path: '/app/tracking/new', icon: 'add_circle', name: 'Register a device', translationKey: 'nav.trackingRegister', roles: ['customer', 'repairer', 'admin'], color: 'blue' },
+    ],
+  },
   {
     type: 'group',
     name: 'Contribute',

@@ -126,6 +126,15 @@ describe('PersonalDevicesController', () => {
     ).rejects.toMatchObject({ status: HttpStatus.CONFLICT });
   });
 
+  it('archives a device its owner removes, history kept', async () => {
+    ownership.send.mockReturnValue(of({ success: true }));
+    await controller.remove(user, 'a');
+    expect(ownership.send).toHaveBeenCalledWith(
+      { cmd: 'archive_personal_device' },
+      { id: 'a', userId: 42 },
+    );
+  });
+
   it("answers another user's device as not found", async () => {
     ownership.send.mockReturnValue(
       throwError(() => ({ message: 'Personal device a not found' })),

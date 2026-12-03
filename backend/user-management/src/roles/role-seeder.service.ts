@@ -36,6 +36,8 @@ const permissionsUser = [
   'repair.submit',
   // propose a repairer, shown once an administrator publishes it
   'repairer.propose',
+  // device tracking: one's own devices, their history (docs/device-tracking.md)
+  'tracking.use',
 ];
 
 const permissionsRepairer = [...permissionsUser, 'repairer.profile.manage'];

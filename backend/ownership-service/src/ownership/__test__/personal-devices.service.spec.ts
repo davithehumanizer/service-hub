@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { IsNull } from 'typeorm';
 import { ConflictException } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { Ownership } from '../ownership.entity';
@@ -32,11 +33,11 @@ describe('PersonalDevicesService', () => {
     controller = module.get(PersonalDevicesController);
   });
 
-  it("lists a user's devices, the latest acquired first", async () => {
+  it("lists a user's devices, the latest acquired first, archived ones aside", async () => {
     await service.list(42);
     expect(repo.find).toHaveBeenCalledWith({
-      where: { userId: 42 },
-      order: { acquiredAt: 'DESC', id: 'ASC' },
+      where: { userId: 42, archivedAt: IsNull() },
+      order: { createdAt: 'DESC', id: 'ASC' },
     });
   });
 
@@ -49,16 +50,21 @@ describe('PersonalDevicesService', () => {
   it('adds a device of a model the user does not have', async () => {
     const added = await service.create(42, { modelId: 877165 });
 
+    // An archived one is no reason to refuse.
     expect(repo.count).toHaveBeenCalledWith({
-      where: { userId: 42, modelId: 877165 },
+      where: { userId: 42, modelId: 877165, archivedAt: IsNull() },
     });
     expect(added).toMatchObject({
       userId: 42,
+      registeredByUserId: 42,
       modelId: 877165,
       deviceId: null,
       nickname: null,
     });
-    expect(added.acquiredAt).toBeInstanceOf(Date);
+    // Every way in gives a device its code.
+    expect(added.code).toMatch(/^SH-[0-9A-HJKMNP-TV-Z]{6}$/);
+    // A purchase date not given stays unknown.
+    expect(added.acquiredAt).toBeNull();
   });
 
   it('adds a second one of a model only when asked for', async () => {
@@ -113,6 +119,20 @@ describe('PersonalDevicesService', () => {
     repo.findOne.mockResolvedValue({ id: 'd', userId: 42 });
     expect(await service.remove('d', 42)).toEqual({ success: true });
     expect(repo.remove).toHaveBeenCalled();
+  });
+
+  it('archives a device rather than deleting it, once', async () => {
+    repo.findOne.mockResolvedValue({ id: 'd', userId: 42, archivedAt: null });
+    expect(await controller.archive({ id: 'd', userId: 42 })).toEqual({
+      success: true,
+    });
+    expect(repo.remove).not.toHaveBeenCalled();
+    expect(repo.save.mock.calls[0][0].archivedAt).toBeInstanceOf(Date);
+
+    const archivedAt = new Date('2026-01-01');
+    repo.findOne.mockResolvedValue({ id: 'd', userId: 42, archivedAt });
+    await service.archive('d', 42);
+    expect(repo.save).toHaveBeenCalledTimes(1);
   });
 
   it('passes a refusal on as an RPC error, and a date as a date', async () => {

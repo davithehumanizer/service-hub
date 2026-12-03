@@ -136,7 +136,7 @@ const MyRepairs: React.FC = () => {
     if (journey.ownershipId) {
       return (
         <Link
-          to="/app/devices?tab=mine"
+          to="/app/tracking/devices"
           className="inline-flex items-center gap-1 text-xs font-medium text-customgreen-700 dark:text-customgreen-300 hover:underline"
         >
           <span className="material-symbols-outlined text-sm" aria-hidden="true">devices</span>
@@ -444,7 +444,7 @@ const MyRepairs: React.FC = () => {
 
       {user && (
         <Link
-          to="/app/devices?tab=mine"
+          to="/app/tracking/devices"
           className="inline-flex items-center gap-2 text-sm font-medium text-customgreen-700 dark:text-customgreen-300 hover:underline"
         >
           <span className="material-symbols-outlined text-base">devices</span>

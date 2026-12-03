@@ -27,7 +27,10 @@
     "myContributions": "Mes contributions",
     "find": "Trouver",
     "contribute": "Contribuer",
-    "impact": "Impact"
+    "impact": "Impact",
+    "myDevicesGroup": "Mes appareils",
+    "trackingDevices": "Mes appareils",
+    "trackingRegister": "Enregistrer un appareil"
   },
   "header": {
     "menu": "Menu",
@@ -2010,7 +2013,8 @@
       "ownerships": "Appareils personnels",
       "journeys": "Parcours de réparation",
       "records": "Relevés de réparation",
-      "subscriptions": "Abonnements aux tutoriels"
+      "subscriptions": "Abonnements aux tutoriels",
+      "detachedOwnerships": "Appareils personnels détachés d'une variante de démonstration, historique conservé"
     },
     "ofRealUsers": "dont {{n}} de vrais utilisateurs",
     "irreversible": "Cette opération est irréversible.",
@@ -2056,6 +2060,98 @@
       "repairers": "Un réparateur apparaît sur la carte une fois validé par un administrateur ; vous recevez un e-mail à chaque décision.",
       "emails": "Les abonnements aux tutoriels envoient de vrais e-mails : utilisez une adresse que vous lisez.",
       "purge": "Tout ce que vous saisissez porte le badge « Démo » et sera supprimé à la fin de la campagne."
+    }
+  },
+  "tracking": {
+    "registerDevice": "Enregistrer un appareil",
+    "copyCode": "Copier le code",
+    "copied": "Copié",
+    "back": "Retour",
+    "forDays_one": "depuis {{count}} jour",
+    "forDays_other": "depuis {{count}} jours",
+    "status": {
+      "received": "Reçu",
+      "in_use": "En service",
+      "broken": "En panne",
+      "in_repair": "En réparation",
+      "ready_for_sale": "Prêt à la vente",
+      "left": "Sorti",
+      "recycled": "Recyclé"
+    },
+    "fields": {
+      "serialNumber": "Numéro de série",
+      "acquiredAt": "Acheté en",
+      "brand": "Marque",
+      "model": "Modèle",
+      "variant": "Variante",
+      "category": "Catégorie",
+      "code": "Code"
+    },
+    "register": {
+      "title": "Enregistrer un appareil",
+      "subtitle": "Il reçoit un code à lui, pour toute sa vie.",
+      "identify": "De quel appareil s'agit-il ?",
+      "methods": {
+        "photo": "Prendre une photo",
+        "photoHint": "L'appareil est reconnu sur une photo.",
+        "catalogue": "Chercher dans le catalogue",
+        "catalogueHint": "Par marque et nom de modèle.",
+        "manual": "Le saisir",
+        "manualHint": "Quand le catalogue ne l'a pas."
+      },
+      "searchLabel": "Marque et modèle",
+      "searchPlaceholder": "Par exemple iPhone 14",
+      "noModel": "Aucun modèle trouvé sous ce nom.",
+      "notFound": "Je ne le trouve pas : le saisir",
+      "manualHint": "Décrivez-le : il est ajouté au catalogue, ou retrouvé s'il y est déjà.",
+      "typedNote": "ajouté au catalogue à l'enregistrement",
+      "change": "Changer",
+      "completeHint": "Tout ce qui suit est facultatif et pourra être modifié.",
+      "submit": "Enregistrer",
+      "done": "L'appareil est enregistré.",
+      "codeHint": "Son code, pour toute sa vie : notez-le, ou collez-le sur l'appareil.",
+      "viewDevice": "Voir l'appareil",
+      "another": "En enregistrer un autre"
+    },
+    "devices": {
+      "title": "Mes appareils",
+      "subtitle": "Vos appareils, leur état et leur historique.",
+      "search": "Code, marque, modèle, nom ou numéro de série",
+      "activity": {
+        "active": "Actifs",
+        "inactive": "Inactifs",
+        "all": "Tous"
+      },
+      "status": "Statut",
+      "anyStatus": "Tous les statuts",
+      "brand": "Marque",
+      "anyBrand": "Toutes les marques",
+      "count_one": "{{count}} appareil",
+      "count_other": "{{count}} appareils",
+      "perPage": "Appareils par page",
+      "perPageValue": "{{n}} par page",
+      "empty": "Vous n'avez encore enregistré aucun appareil.",
+      "noMatch": "Aucun appareil ne correspond.",
+      "loadFailed": "Vos appareils n'ont pas pu être chargés."
+    },
+    "device": {
+      "backToList": "Mes appareils",
+      "notFound": "Aucun appareil {{code}} parmi les vôtres.",
+      "loadFailed": "L'appareil n'a pas pu être chargé.",
+      "overview": "Vue d'ensemble",
+      "details": "Détails",
+      "registeredOn": "Enregistré le",
+      "acquiredUnknown": "Non précisé",
+      "journeys_one": "{{count}} parcours de réparation dans Mes réparations",
+      "journeys_other": "{{count}} parcours de réparation dans Mes réparations",
+      "modelSheet": "Voir le modèle dans le catalogue",
+      "edit": "Modifier",
+      "editTitle": "Modifier l'appareil",
+      "archive": "Archiver",
+      "archiveTitle": "Archiver cet appareil ?",
+      "archiveConfirm": "{{name}} quittera vos appareils. Son historique est conservé, ainsi que ses réparations dans Mes réparations.",
+      "archived": "{{code}} a été archivé.",
+      "archiveFailed": "L'appareil n'a pas pu être archivé."
     }
   }
 }
