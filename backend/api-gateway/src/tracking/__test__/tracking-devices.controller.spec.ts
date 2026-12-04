@@ -239,5 +239,12 @@ describe('TrackingDevicesController', () => {
       expect(await errors(UpdateTrackedDeviceDto, { serialNumber: null, acquiredAt: null })).toEqual([]);
       expect(await errors(UpdateTrackedDeviceDto, { visualCondition: null })).toEqual(['visualCondition']);
     });
+
+    it('turns a passport public or private, never to null', async () => {
+      expect(await errors(UpdateTrackedDeviceDto, { passportPublic: true })).toEqual([]);
+      expect(await errors(UpdateTrackedDeviceDto, { passportPublic: false })).toEqual([]);
+      expect(await errors(UpdateTrackedDeviceDto, { passportPublic: null })).toEqual(['passportPublic']);
+      expect(await errors(UpdateTrackedDeviceDto, { passportPublic: 'yes' })).toEqual(['passportPublic']);
+    });
   });
 });

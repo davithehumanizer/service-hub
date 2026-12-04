@@ -16,6 +16,7 @@ import DevicePicture from "../components/Tracking/DevicePicture";
 import TrackedDeviceFields, { TrackedDeviceValues } from "../components/Tracking/TrackedDeviceFields";
 import { CARD, modelName } from "../components/Tracking/trackingLabels";
 import SpaceSelector from "../components/Tracking/SpaceSelector";
+import DeviceLabel from "../components/Tracking/DeviceLabel";
 import { selectSpace } from "../stores/trackingSlice";
 
 type Method = "photo" | "catalogue";
@@ -66,6 +67,7 @@ const TrackingRegister = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<TrackedDevice | null>(null);
+  const [labelling, setLabelling] = useState(false);
   // The photo it was recognised by: its first attachment (§6.1).
   const [photo, setPhoto] = useState<File | null>(null);
 
@@ -252,6 +254,17 @@ const TrackingRegister = () => {
             {t("tracking.register.another")}
           </Button>
           <Button
+            variant="default"
+            onClick={() => setLabelling(true)}
+            leftSection={
+              <span className="material-symbols-outlined text-base" aria-hidden="true">
+                print
+              </span>
+            }
+          >
+            {t("tracking.register.printLabel")}
+          </Button>
+          <Button
             component={Link}
             to={`/app/tracking/devices/${created.code}`}
             rightSection={
@@ -263,6 +276,15 @@ const TrackingRegister = () => {
             {t("tracking.register.viewDevice")}
           </Button>
         </div>
+        {labelling && (
+          <DeviceLabel
+            code={created.code}
+            brand={created.model?.brand ?? null}
+            model={created.model?.name ?? null}
+            passportPublic={created.passportPublic}
+            onClose={() => setLabelling(false)}
+          />
+        )}
       </section>,
     );
   }

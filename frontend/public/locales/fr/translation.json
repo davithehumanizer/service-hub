@@ -2124,7 +2124,8 @@
       "codeLabel": "Code de l'appareil",
       "viewDevice": "Voir l'appareil",
       "another": "En enregistrer un autre",
-      "photoFailed": "L'appareil est enregistré, mais sa photo n'a pas pu être jointe."
+      "photoFailed": "L'appareil est enregistré, mais sa photo n'a pas pu être jointe.",
+      "printLabel": "Imprimer l'étiquette"
     },
     "devices": {
       "title": "Mes appareils",
@@ -2443,6 +2444,50 @@
       "inviteTitle": "Inviter un responsable dans {{name}}",
       "codeStays": "Son sigle, {{code}}, ne change pas.",
       "save": "Enregistrer"
+    },
+    "label": {
+      "title": "Étiquette de l'appareil",
+      "preview": "Étiquette de l'appareil {{code}}",
+      "print": "Imprimer",
+      "open": "Étiquette",
+      "opensPublic": "Son QR code ouvre son passeport public, et sa fiche complète pour qui le détient.",
+      "opensPrivate": "Son QR code ouvre sa fiche pour qui le détient. Un acheteur n'y verra rien tant que son passeport n'est pas public.",
+      "download": "Télécharger",
+      "png": "Image PNG",
+      "pngHint": "300 dpi, pour un logiciel d'étiquettes",
+      "svg": "Image SVG",
+      "svgHint": "Vectorielle, nette à toute taille"
+    },
+    "passport": {
+      "switch": "Passeport public",
+      "isPublic": "Toute personne qui a le QR code ou le lien peut lire son historique, sans coûts, notes, documents ni noms.",
+      "isPrivate": "Son historique reste réservé à qui le détient. Rendez-le public pour le montrer à un acheteur.",
+      "copyLink": "Copier le lien",
+      "preview": "Voir comme le public",
+      "madePublic": "Le passeport est public",
+      "madePrivate": "Le passeport est privé",
+      "toggleFailed": "Le passeport n'a pas pu être modifié",
+      "offer": {
+        "label": "Rendre son passeport public",
+        "text": "Un acheteur qui scanne son étiquette lira son historique et ses réparations, sans coûts, notes, documents ni noms. Vous pourrez le rendre privé à tout moment.",
+        "confirm": "Passer en prêt à la vente"
+      },
+      "notFound": {
+        "title": "Aucun passeport public ici",
+        "text": "Ce code n'existe pas ou son passeport n'est pas public."
+      },
+      "failed": "Le passeport n'a pas pu être chargé. Réessayez dans un instant.",
+      "holder": "Cet appareil est à vous ? Connectez-vous pour le suivre.",
+      "signIn": "Se connecter",
+      "unknownModel": "Modèle inconnu",
+      "kicker": "Passeport de l'appareil",
+      "acquired": "Acheté en",
+      "unknown": "Inconnu",
+      "history": "Historique",
+      "disclaimer": "Les entrées vérifiées ont été enregistrées par l'organisation nommée. Les autres ont été déclarées par le propriétaire, sans vérification.",
+      "verifiedBy": "Vérifié par {{organization}}",
+      "declared": "Déclaré par le propriétaire",
+      "photo": "Photo {{n}}"
     }
   }
 }

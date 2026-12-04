@@ -189,6 +189,16 @@ describe('OrganizationsService', () => {
     await expect(service.list()).resolves.toEqual([]);
   });
 
+  it('names organizations by id', async () => {
+    organizations.find.mockResolvedValue([organization]);
+    await expect(service.names(['org-1', 'gone'])).resolves.toEqual({
+      'org-1': 'Atelier <Nord>',
+    });
+    organizations.find.mockClear();
+    await expect(service.names([])).resolves.toEqual({});
+    expect(organizations.find).not.toHaveBeenCalled();
+  });
+
   it('lets the administrator invite a manager into an organization', async () => {
     organizations.findOne.mockResolvedValue(organization);
     const sent = await service.adminInvite('org-1', 'boss@example.org', 1);

@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link, Redirect, useHistory, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, CopyButton, Loader, Menu, Modal, Tabs, Text } from "@mantine/core";
+import { Badge, Button, Checkbox, CopyButton, Loader, Menu, Modal, Switch, Tabs, Text } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { RootState } from "../stores/globalStore";
 import { selectUserType } from "../stores/authSlice";
@@ -20,6 +20,8 @@ import TrackedDeviceFields, { TrackedDeviceValues } from "../components/Tracking
 import DeviceTimeline from "../components/Tracking/DeviceTimeline";
 import EventForm from "../components/Tracking/EventForm";
 import DeviceAttachments from "../components/Tracking/DeviceAttachments";
+import DeviceLabel from "../components/Tracking/DeviceLabel";
+import { passportAddress } from "../services/passportService";
 import {
   CARD,
   STATUS_COLORS,
@@ -53,6 +55,11 @@ const TrackingDevice = () => {
   const [archiving, setArchiving] = useState(false);
   const [adding, setAdding] = useState(false);
   const [changingStatus, setChangingStatus] = useState(false);
+  const [labelling, setLabelling] = useState(false);
+  // "Ready for sale" offers to make the passport public (§2.5).
+  const [offering, setOffering] = useState(false);
+  const [publishOnSale, setPublishOnSale] = useState(false);
+  const [savingPassport, setSavingPassport] = useState(false);
   const [tab, setTab] = useState<string | null>("overview");
   // Bumped when the history changed, for the timelines to read it again.
   const [refreshKey, setRefreshKey] = useState(0);
@@ -113,19 +120,51 @@ const TrackingDevice = () => {
       .catch(() => undefined);
   };
 
-  const changeStatus = async (status: DeviceStatus) => {
+  const changeStatus = async (status: DeviceStatus, publish = false) => {
     if (!device || changingStatus || status === device.status) return;
     setChangingStatus(true);
     try {
-      const saved = await trackingService.changeStatus(device.code, status);
-      // The figures come with the device's own page only.
-      setDevice((was) => ({ ...saved, indicators: was?.indicators }));
+      let saved = await trackingService.changeStatus(device.code, status);
       setRefreshKey((n) => n + 1);
       showNotification(t("tracking.device.statusSaved"), "success");
+      if (publish) {
+        const changed = saved;
+        saved = await trackingService.update(device.code, { passportPublic: true }).catch(() => {
+          showNotification(t("tracking.passport.toggleFailed"), "error");
+          return changed;
+        });
+      }
+      // The figures come with the device's own page only.
+      setDevice((was) => ({ ...saved, indicators: was?.indicators }));
     } catch {
       showNotification(t("tracking.device.statusFailed"), "error");
     } finally {
       setChangingStatus(false);
+    }
+  };
+
+  const pickStatus = (status: DeviceStatus) => {
+    if (!device) return;
+    if (status === "ready_for_sale" && !device.passportPublic) {
+      // Ticked for an organization, which sells; a person decides.
+      setPublishOnSale(device.space === "organization");
+      setOffering(true);
+    } else {
+      changeStatus(status);
+    }
+  };
+
+  const setPassportPublic = async (on: boolean) => {
+    if (!device || savingPassport) return;
+    setSavingPassport(true);
+    try {
+      const saved = await trackingService.update(device.code, { passportPublic: on });
+      setDevice((was) => ({ ...saved, indicators: was?.indicators }));
+      showNotification(t(on ? "tracking.passport.madePublic" : "tracking.passport.madePrivate"), "success");
+    } catch {
+      showNotification(t("tracking.passport.toggleFailed"), "error");
+    } finally {
+      setSavingPassport(false);
     }
   };
 
@@ -277,7 +316,7 @@ const TrackingDevice = () => {
                       </span>
                     ) : null
                   }
-                  onClick={() => changeStatus(value)}
+                  onClick={() => pickStatus(value)}
                 >
                   {t(`tracking.status.${value}`)}
                 </Menu.Item>
@@ -293,14 +332,68 @@ const TrackingDevice = () => {
             {t("tracking.device.edit")}
           </Button>
           <Button
+            variant="default"
+            className="w-full sm:w-auto"
+            leftSection={<span className="material-symbols-outlined text-base">qr_code_2</span>}
+            onClick={() => setLabelling(true)}
+          >
+            {t("tracking.label.open")}
+          </Button>
+          <Button
             variant="subtle"
             color="gray"
-            className="w-full sm:w-auto sm:ml-auto"
+            className="col-span-2 w-full sm:w-auto sm:ml-auto"
             leftSection={<span className="material-symbols-outlined text-base">inventory_2</span>}
             onClick={() => setArchiving(true)}
           >
             {t("tracking.device.archive")}
           </Button>
+        </div>
+
+        <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center gap-3">
+          <Switch
+            className="flex-1"
+            checked={device.passportPublic}
+            disabled={savingPassport}
+            onChange={(e) => setPassportPublic(e.currentTarget.checked)}
+            label={t("tracking.passport.switch")}
+            description={t(device.passportPublic ? "tracking.passport.isPublic" : "tracking.passport.isPrivate")}
+          />
+          {device.passportPublic && (
+            <div className="flex flex-wrap gap-2">
+              <CopyButton value={passportAddress(device.code)}>
+                {({ copied, copy }) => (
+                  <Button
+                    size="xs"
+                    variant="default"
+                    leftSection={
+                      <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                        {copied ? "check" : "link"}
+                      </span>
+                    }
+                    onClick={copy}
+                  >
+                    {copied ? t("tracking.copied") : t("tracking.passport.copyLink")}
+                  </Button>
+                )}
+              </CopyButton>
+              <Button
+                size="xs"
+                variant="subtle"
+                component="a"
+                href={`/p/${device.code}?public`}
+                target="_blank"
+                rel="noopener noreferrer"
+                rightSection={
+                  <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                    open_in_new
+                  </span>
+                }
+              >
+                {t("tracking.passport.preview")}
+              </Button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -437,6 +530,7 @@ const TrackingDevice = () => {
         <EventForm
           code={device.code}
           status={device.status}
+          passport={{ public: device.passportPublic, organization: device.space === "organization" }}
           onClose={() => setAdding(false)}
           onSaved={() => {
             setAdding(false);
@@ -444,6 +538,40 @@ const TrackingDevice = () => {
           }}
         />
       )}
+
+      {labelling && (
+        <DeviceLabel
+          code={device.code}
+          brand={device.model?.brand ?? null}
+          model={device.model?.name ?? null}
+          passportPublic={device.passportPublic}
+          onClose={() => setLabelling(false)}
+        />
+      )}
+
+      <Modal opened={offering} onClose={() => setOffering(false)} title={t("tracking.status.ready_for_sale")} centered>
+        <div className="space-y-4">
+          <Checkbox
+            checked={publishOnSale}
+            onChange={(e) => setPublishOnSale(e.currentTarget.checked)}
+            label={t("tracking.passport.offer.label")}
+            description={t("tracking.passport.offer.text")}
+          />
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="default" onClick={() => setOffering(false)}>
+              {t("personalDevices.cancel")}
+            </Button>
+            <Button
+              onClick={() => {
+                setOffering(false);
+                changeStatus("ready_for_sale", publishOnSale);
+              }}
+            >
+              {t("tracking.passport.offer.confirm")}
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal opened={archiving} onClose={() => setArchiving(false)} title={t("tracking.device.archiveTitle")} centered>
         <Text size="sm" mb="md">

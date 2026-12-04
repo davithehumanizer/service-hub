@@ -2124,7 +2124,8 @@
       "codeLabel": "Device code",
       "viewDevice": "View the device",
       "another": "Register another one",
-      "photoFailed": "The device is registered, but its photo could not be attached."
+      "photoFailed": "The device is registered, but its photo could not be attached.",
+      "printLabel": "Print the label"
     },
     "devices": {
       "title": "My devices",
@@ -2443,6 +2444,50 @@
       "inviteTitle": "Invite a manager to {{name}}",
       "codeStays": "Its code, {{code}}, stays.",
       "save": "Save"
+    },
+    "label": {
+      "title": "Device label",
+      "preview": "Label of the device {{code}}",
+      "print": "Print",
+      "open": "Label",
+      "opensPublic": "Its QR code opens its public passport, and its full page for whoever holds it.",
+      "opensPrivate": "Its QR code opens its page for whoever holds it. A buyer sees nothing until its passport is public.",
+      "download": "Download",
+      "png": "PNG image",
+      "pngHint": "300 dpi, for label software",
+      "svg": "SVG image",
+      "svgHint": "Vector, sharp at any size"
+    },
+    "passport": {
+      "switch": "Public passport",
+      "isPublic": "Anyone with the QR code or the link can read its history, without costs, notes, documents or names.",
+      "isPrivate": "Its history stays with whoever holds it. Make it public to show it to a buyer.",
+      "copyLink": "Copy the link",
+      "preview": "See it as the public does",
+      "madePublic": "The passport is public",
+      "madePrivate": "The passport is private",
+      "toggleFailed": "The passport could not be changed",
+      "offer": {
+        "label": "Make its passport public",
+        "text": "A buyer who scans its label will read its history and repairs, without costs, notes, documents or names. You can make it private again at any time.",
+        "confirm": "Set as ready for sale"
+      },
+      "notFound": {
+        "title": "No public passport here",
+        "text": "This code does not exist or its passport is not public."
+      },
+      "failed": "The passport could not be loaded. Try again in a moment.",
+      "holder": "Is this device yours? Sign in to follow it.",
+      "signIn": "Sign in",
+      "unknownModel": "Unknown model",
+      "kicker": "Device passport",
+      "acquired": "Bought in",
+      "unknown": "Unknown",
+      "history": "History",
+      "disclaimer": "Entries marked as verified were recorded by the organization named. The others were declared by the owner, without being checked.",
+      "verifiedBy": "Verified by {{organization}}",
+      "declared": "Declared by the owner",
+      "photo": "Photo {{n}}"
     }
   }
 }

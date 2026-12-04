@@ -2124,7 +2124,8 @@
       "codeLabel": "Apparaatcode",
       "viewDevice": "Het apparaat bekijken",
       "another": "Nog een registreren",
-      "photoFailed": "Het apparaat is geregistreerd, maar de foto kon niet worden toegevoegd."
+      "photoFailed": "Het apparaat is geregistreerd, maar de foto kon niet worden toegevoegd.",
+      "printLabel": "Etiket afdrukken"
     },
     "devices": {
       "title": "Mijn apparaten",
@@ -2443,6 +2444,50 @@
       "inviteTitle": "Een beheerder uitnodigen bij {{name}}",
       "codeStays": "Haar code, {{code}}, blijft.",
       "save": "Opslaan"
+    },
+    "label": {
+      "title": "Etiket van het apparaat",
+      "preview": "Etiket van het apparaat {{code}}",
+      "print": "Afdrukken",
+      "open": "Etiket",
+      "opensPublic": "De QR-code opent het openbare paspoort, en de volledige fiche voor wie het bezit.",
+      "opensPrivate": "De QR-code opent de fiche voor wie het bezit. Een koper ziet niets zolang het paspoort niet openbaar is.",
+      "download": "Downloaden",
+      "png": "PNG-afbeelding",
+      "pngHint": "300 dpi, voor etiketsoftware",
+      "svg": "SVG-afbeelding",
+      "svgHint": "Vector, scherp op elk formaat"
+    },
+    "passport": {
+      "switch": "Openbaar paspoort",
+      "isPublic": "Iedereen met de QR-code of de link kan de geschiedenis lezen, zonder kosten, notities, documenten of namen.",
+      "isPrivate": "De geschiedenis blijft bij wie het bezit. Maak het openbaar om het aan een koper te tonen.",
+      "copyLink": "Link kopiëren",
+      "preview": "Bekijken zoals het publiek",
+      "madePublic": "Het paspoort is openbaar",
+      "madePrivate": "Het paspoort is privé",
+      "toggleFailed": "Het paspoort kon niet worden gewijzigd",
+      "offer": {
+        "label": "Het paspoort openbaar maken",
+        "text": "Een koper die het etiket scant, leest de geschiedenis en de reparaties, zonder kosten, notities, documenten of namen. U kunt het op elk moment weer privé maken.",
+        "confirm": "Klaar voor verkoop zetten"
+      },
+      "notFound": {
+        "title": "Geen openbaar paspoort hier",
+        "text": "Deze code bestaat niet of het paspoort is niet openbaar."
+      },
+      "failed": "Het paspoort kon niet worden geladen. Probeer het zo meteen opnieuw.",
+      "holder": "Is dit apparaat van u? Meld u aan om het te volgen.",
+      "signIn": "Aanmelden",
+      "unknownModel": "Onbekend model",
+      "kicker": "Paspoort van het apparaat",
+      "acquired": "Gekocht in",
+      "unknown": "Onbekend",
+      "history": "Geschiedenis",
+      "disclaimer": "Geverifieerde items zijn geregistreerd door de genoemde organisatie. De andere zijn door de eigenaar opgegeven, zonder controle.",
+      "verifiedBy": "Geverifieerd door {{organization}}",
+      "declared": "Opgegeven door de eigenaar",
+      "photo": "Foto {{n}}"
     }
   }
 }

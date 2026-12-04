@@ -77,6 +77,14 @@ export const dispositionOf = (name: string): string => {
   return `inline; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 };
 
+/** A stored file is never sniffed, run nor framed, and no copy is kept. */
+export const FILE_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy': "default-src 'none'",
+  'X-Frame-Options': 'DENY',
+  'Cache-Control': 'private, no-store',
+};
+
 /**
  * A tracked device's photos and PDFs (docs/device-tracking.md §6.10). The
  * files are private: stored under a folder `/api/uploads` refuses, and read
@@ -222,12 +230,7 @@ export class TrackingAttachmentsController {
     }>('tracking_attachment_file', { id, actor: await this.actors.of(req) });
     const bytes = await this.storage.getFile(ref.storageKey);
     // The headers /api/uploads sets, and no copy kept after a transfer.
-    res.set({
-      'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': "default-src 'none'",
-      'X-Frame-Options': 'DENY',
-      'Cache-Control': 'private, no-store',
-    });
+    res.set(FILE_HEADERS);
     return new StreamableFile(bytes, {
       type: ref.mimeType,
       length: bytes.length,

@@ -194,7 +194,7 @@ export class TrackingDevicesController {
   @ApiOperation({
     summary: 'Change a device the signed-in user reaches',
     description:
-      'Only the fields sent change; `null` clears the name, the serial number or the variant. A new model drops the variant of the former one. The code never changes.',
+      'Only the fields sent change; `null` clears the name, the serial number or the variant. A new model drops the variant of the former one. `passportPublic` opens or closes its passport to anyone, at once. The code never changes.',
   })
   @ApiParam({ name: 'code', type: 'string', example: 'SH-7K3F9Q' })
   @ApiBody({ type: UpdateTrackedDeviceDto })
@@ -339,6 +339,7 @@ export class TrackingDevicesController {
       usageIntensity: d.usageIntensity,
       acquiredAt: d.acquiredAt,
       createdAt: d.createdAt,
+      passportPublic: d.passportPublic,
       indicators: d.indicators,
       interventions: d.interventions,
       lastInterventionAt: d.lastInterventionAt,

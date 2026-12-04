@@ -90,6 +90,16 @@ export class OrganizationsService {
     return member ? this.membershipOf(member) : null;
   }
 
+  /** Their names, by id: who verified what a public passport shows. */
+  async names(ids: string[]): Promise<Record<string, string>> {
+    if (!ids.length) return {};
+    const found = await this.organizations.find({
+      where: { id: In(ids) },
+      select: { id: true, name: true },
+    });
+    return Object.fromEntries(found.map((o) => [o.id, o.name]));
+  }
+
   /** Every organization, for the administrator. */
   async list() {
     const organizations = await this.organizations.find({

@@ -28,6 +28,11 @@ export class OrganizationsController {
     return rpc(() => this.organizations.membership(userId));
   }
 
+  @MessagePattern({ cmd: 'organization_names' })
+  names(@Payload() { ids }: { ids: string[] }) {
+    return rpc(() => this.organizations.names(ids));
+  }
+
   @MessagePattern({ cmd: 'organizations_list' })
   list() {
     return rpc(() => this.organizations.list());

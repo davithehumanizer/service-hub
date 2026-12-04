@@ -1,6 +1,6 @@
 import { ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionIcon, Badge, Button, FileButton, Modal, NumberInput, Textarea, TextInput } from "@mantine/core";
+import { ActionIcon, Badge, Button, Checkbox, FileButton, Modal, NumberInput, Textarea, TextInput } from "@mantine/core";
 import { useId, useMediaQuery } from "@mantine/hooks";
 import { useNotification } from "../../context/NotificationContext";
 import {
@@ -29,6 +29,8 @@ type Props = {
   onClose: () => void;
   /** `statusChanged`: the device changed status with it. */
   onSaved: (event: DeviceEvent, statusChanged: boolean) => void;
+  /** Its passport now, offered to go public with "Ready for sale". */
+  passport?: { public: boolean; organization: boolean };
 };
 
 type Detail = "parts" | "cost" | "time" | "notes" | "files";
@@ -107,7 +109,7 @@ const LINK = "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm fo
 const HEADING = "text-sm font-semibold text-gray-900 dark:text-white";
 
 /** Adds an intervention to a device, or changes one (docs/device-tracking.md §6.4). */
-const EventForm = ({ code, status, event, onClose, onSaved }: Props) => {
+const EventForm = ({ code, status, event, onClose, onSaved, passport }: Props) => {
   const { t, i18n } = useTranslation();
   const { showNotification } = useNotification();
   const phone = useMediaQuery("(max-width: 640px)");
@@ -143,6 +145,9 @@ const EventForm = ({ code, status, event, onClose, onSaved }: Props) => {
   });
   const [nextStatus, setNextStatus] = useState<NextStatus>("keep");
   const [otherStatuses, setOtherStatuses] = useState(false);
+  // Ticked for an organization, which sells; a person decides (§2.5).
+  const [publish, setPublish] = useState(passport?.organization ?? false);
+  const offerPassport = !event && nextStatus === "ready_for_sale" && passport != null && !passport.public;
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [saving, setSaving] = useState(false);
 
@@ -270,6 +275,7 @@ const EventForm = ({ code, status, event, onClose, onSaved }: Props) => {
       return;
     }
     const newStatus = !event && nextStatus !== "keep" ? nextStatus : null;
+    const goPublic = offerPassport && publish;
     setSaving(true);
     try {
       let saved = !event
@@ -293,6 +299,11 @@ const EventForm = ({ code, status, event, onClose, onSaved }: Props) => {
       }
       if (filesSaved) showNotification(t(event ? "tracking.events.updated" : "tracking.events.saved"), "success");
       else showNotification(t("tracking.attachments.failed"), "error");
+      if (goPublic) {
+        await trackingService
+          .update(code, { passportPublic: true })
+          .catch(() => showNotification(t("tracking.passport.toggleFailed"), "error"));
+      }
       onSaved(saved, Boolean(newStatus));
     } catch {
       showNotification(t("tracking.events.saveFailed"), "error");
@@ -725,6 +736,14 @@ const EventForm = ({ code, status, event, onClose, onSaved }: Props) => {
                 </button>
               )}
             </div>
+            {offerPassport && (
+              <Checkbox
+                checked={publish}
+                onChange={(e) => setPublish(e.currentTarget.checked)}
+                label={t("tracking.passport.offer.label")}
+                description={t("tracking.passport.offer.text")}
+              />
+            )}
           </section>
         )}
 

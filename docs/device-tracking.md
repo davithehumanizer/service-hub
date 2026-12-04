@@ -654,8 +654,10 @@ l'historique d'un appareil bien réel. Décision du 03/12 (§2.2) :
 - **Où** : le bouton « Étiquette » de la fiche, et « Imprimer l'étiquette » à
   la fin de l'enregistrement.
 - **Contenu** : l'identifiant en grand, en chasse fixe, la marque et le modèle,
-  et un QR. Le QR contient l'adresse courte `/p/<code>` du site : un chemin
-  court donne un QR moins dense, lisible en petit.
+  un QR et, en petit, le nom du site. Le QR contient l'adresse courte
+  `/p/<code>` du site : un chemin court donne un QR moins dense, lisible en
+  petit. Le nom du site dit où mène l'étiquette, et trahit une étiquette de
+  test.
 - **Imprimer** : seule l'étiquette part à l'impression. Le format par défaut
   est 62 × 29 mm, celui des rouleaux d'étiquettes les plus courants.
 - **Télécharger** en PNG (300 dpi) et en SVG, pour n'importe quel logiciel
@@ -848,6 +850,27 @@ et 7.
   dès que l'invitation est acceptée, refusée ou inutilisable ;
 - « Mon organisation » n'apparaît dans le menu qu'aux membres.
   L'organisation de l'utilisateur est relue à chaque visite.
+
+**Lot 8, choix faits en codant (04/12)** :
+- le passeport montre les 100 entrées les plus récentes ; les compteurs
+  d'interventions et de pièces portent sur tout l'historique ;
+- ses photos sont celles des entrées. La photo d'identification, jointe à
+  l'appareil et non à une entrée, n'y figure pas ;
+- une pièce y figure par son nom et son état, sans sa référence ; la date
+  d'achat, par son année seule ;
+- le nom de l'organisation qui a vérifié une entrée vient de
+  `user-management` (`organization_names`) : aucun identifiant ne sort ;
+- les photos publiques partent avec `Cross-Origin-Resource-Policy:
+  cross-origin`, comme `/api/uploads`, pour que le site les affiche, et sans
+  cache, pour qu'éteindre l'interrupteur les coupe aussitôt ;
+- « Voir comme le public » ouvre `/p/<code>?public`, qui ne redirige pas le
+  détenteur connecté vers sa fiche ;
+- la proposition de rendre le passeport public vient du menu de statut comme
+  du formulaire d'événement. Ce sont deux appels, le statut puis
+  l'interrupteur : si le second échoue, le statut reste changé et un message
+  le dit ;
+- le PNG fait 732 × 343 px, soit 300 dpi à 62 × 29 mm. Le fichier ne déclare
+  pas sa résolution : on choisit le format 62 × 29 mm à l'impression.
 
 Chaque lot fait l'objet de ses propres commits (conventional commits, corps qui
 explique pourquoi) et n'est commité qu'après relecture.

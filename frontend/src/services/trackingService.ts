@@ -128,6 +128,8 @@ export type TrackedDevice = {
   /** Null when not given. */
   acquiredAt: string | null;
   createdAt: string;
+  /** Anyone can read its passport, without an account, at /p/<code>. */
+  passportPublic: boolean;
   /** Null if the model no longer exists. */
   model: DeviceModel | null;
   variant: DeviceModelVariant | null;
@@ -147,6 +149,7 @@ export type TrackedDeviceChanges = {
   usageIntensity?: UsageIntensity;
   /** A date, "2023-06-01"; null clears it. */
   acquiredAt?: string | null;
+  passportPublic?: boolean;
 };
 
 export type NewTrackedDevice = {

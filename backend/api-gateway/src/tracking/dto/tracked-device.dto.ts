@@ -198,6 +198,14 @@ export class UpdateTrackedDeviceDto {
   @ValidateIf((_, value) => value !== null)
   @IsDateString()
   acquiredAt?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Whether anyone can read its passport, without an account, at /p/<code>',
+  })
+  @Optional()
+  @IsBoolean()
+  passportPublic?: boolean;
 }
 
 export class TrackedDevicesQueryDto {
@@ -353,6 +361,13 @@ export class TrackedDeviceDto {
     example: '2026-12-03T10:00:00.000Z',
   })
   createdAt: string;
+
+  @ApiProperty({
+    description:
+      'Whether anyone can read its passport, without an account, at /p/<code>',
+    example: false,
+  })
+  passportPublic: boolean;
 
   @ApiProperty({
     type: DeviceModelDto,

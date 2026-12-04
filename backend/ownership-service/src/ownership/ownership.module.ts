@@ -15,6 +15,8 @@ import { OwnershipSubscriber } from './ownership.subscriber';
 import { DeviceAttachment } from './device-attachment.entity';
 import { DeviceAttachmentsService } from './device-attachments.service';
 import { DeviceAttachmentsController } from './device-attachments.controller';
+import { PassportsService } from './passports.service';
+import { PassportsController } from './passports.controller';
 
 @Module({
   imports: [
@@ -31,6 +33,7 @@ import { DeviceAttachmentsController } from './device-attachments.controller';
     TrackingDevicesService,
     DeviceEventsService,
     DeviceAttachmentsService,
+    PassportsService,
     OwnershipSubscriber,
   ],
   controllers: [
@@ -39,6 +42,7 @@ import { DeviceAttachmentsController } from './device-attachments.controller';
     TrackingDevicesController,
     DeviceEventsController,
     DeviceAttachmentsController,
+    PassportsController,
   ],
   exports: [OwnershipService, TypeOrmModule],
 })

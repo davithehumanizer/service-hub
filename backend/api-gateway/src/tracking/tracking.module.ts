@@ -7,6 +7,7 @@ import { OrganizationsModule } from 'src/organizations/organizations.module';
 import { TrackingDevicesController } from './tracking-devices.controller';
 import { TrackingEventsController } from './tracking-events.controller';
 import { TrackingAttachmentsController } from './tracking-attachments.controller';
+import { PassportsController } from './passports.controller';
 
 /** Device tracking: the devices live in ownership-service. */
 @Module({
@@ -21,6 +22,7 @@ import { TrackingAttachmentsController } from './tracking-attachments.controller
     TrackingDevicesController,
     TrackingEventsController,
     TrackingAttachmentsController,
+    PassportsController,
   ],
 })
 export class TrackingModule {}

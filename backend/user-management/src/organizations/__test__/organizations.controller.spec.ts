@@ -5,6 +5,7 @@ import { OrganizationsController } from '../organizations.controller';
 describe('OrganizationsController', () => {
   const service = {
     membership: jest.fn(async () => null),
+    names: jest.fn(async () => ({})),
     list: jest.fn(async () => []),
     create: jest.fn(async () => ({})),
     rename: jest.fn(async () => ({})),
@@ -25,6 +26,7 @@ describe('OrganizationsController', () => {
 
   it('passes each command to the service', async () => {
     await controller.membership({ userId: 7 });
+    await controller.names({ ids: ['org-1'] });
     await controller.list();
     await controller.create({ name: 'A', code: 'AB', managerEmail: 'a@b.c', userId: 1, locale: 'fr' });
     await controller.rename({ organizationId: 'org-1', name: 'B' });
@@ -46,6 +48,7 @@ describe('OrganizationsController', () => {
       1,
       'fr',
     );
+    expect(service.names).toHaveBeenCalledWith(['org-1']);
     expect(service.changeRole).toHaveBeenCalledWith('org-1', 7, 8, 'member');
     expect(service.resend).toHaveBeenNthCalledWith(1, 'org-1', 7, 'i', undefined, true);
     expect(service.resend).toHaveBeenNthCalledWith(2, 'org-1', 7, 'i', undefined, false);

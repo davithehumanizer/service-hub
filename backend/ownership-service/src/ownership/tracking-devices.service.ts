@@ -15,6 +15,7 @@ export interface TrackedDeviceChanges {
   visualCondition?: string;
   usageIntensity?: string;
   acquiredAt?: Date | null;
+  passportPublic?: boolean;
 }
 
 export interface TrackedDeviceQuery {

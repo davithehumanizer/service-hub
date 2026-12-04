@@ -72,6 +72,10 @@ export class Ownership {
   @Column({ type: 'int', nullable: true })
   registeredByUserId: number | null;
 
+  /** Its passport can be read without an account, at /p/<code>. */
+  @Column({ type: 'boolean', default: false })
+  passportPublic: boolean;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 

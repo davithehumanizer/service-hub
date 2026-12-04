@@ -2124,7 +2124,8 @@
       "codeLabel": "Gerätecode",
       "viewDevice": "Das Gerät ansehen",
       "another": "Ein weiteres registrieren",
-      "photoFailed": "Das Gerät ist registriert, aber sein Foto konnte nicht angehängt werden."
+      "photoFailed": "Das Gerät ist registriert, aber sein Foto konnte nicht angehängt werden.",
+      "printLabel": "Etikett drucken"
     },
     "devices": {
       "title": "Meine Geräte",
@@ -2443,6 +2444,50 @@
       "inviteTitle": "Verantwortliche Person für {{name}} einladen",
       "codeStays": "Ihr Kürzel, {{code}}, bleibt.",
       "save": "Speichern"
+    },
+    "label": {
+      "title": "Etikett des Geräts",
+      "preview": "Etikett des Geräts {{code}}",
+      "print": "Drucken",
+      "open": "Etikett",
+      "opensPublic": "Der QR-Code öffnet seinen öffentlichen Pass und für den Besitzer seine vollständige Seite.",
+      "opensPrivate": "Der QR-Code öffnet seine Seite für den Besitzer. Ein Käufer sieht nichts, solange sein Pass nicht öffentlich ist.",
+      "download": "Herunterladen",
+      "png": "PNG-Bild",
+      "pngHint": "300 dpi, für Etikettensoftware",
+      "svg": "SVG-Grafik",
+      "svgHint": "Vektor, scharf in jeder Größe"
+    },
+    "passport": {
+      "switch": "Öffentlicher Pass",
+      "isPublic": "Wer den QR-Code oder den Link hat, kann seine Geschichte lesen, ohne Kosten, Notizen, Dokumente oder Namen.",
+      "isPrivate": "Seine Geschichte bleibt beim Besitzer. Machen Sie ihn öffentlich, um ihn einem Käufer zu zeigen.",
+      "copyLink": "Link kopieren",
+      "preview": "Wie die Öffentlichkeit ansehen",
+      "madePublic": "Der Pass ist öffentlich",
+      "madePrivate": "Der Pass ist privat",
+      "toggleFailed": "Der Pass konnte nicht geändert werden",
+      "offer": {
+        "label": "Seinen Pass öffentlich machen",
+        "text": "Ein Käufer, der sein Etikett scannt, liest seine Geschichte und Reparaturen, ohne Kosten, Notizen, Dokumente oder Namen. Sie können ihn jederzeit wieder privat machen.",
+        "confirm": "Auf verkaufsbereit setzen"
+      },
+      "notFound": {
+        "title": "Kein öffentlicher Pass hier",
+        "text": "Dieser Code existiert nicht oder sein Pass ist nicht öffentlich."
+      },
+      "failed": "Der Pass konnte nicht geladen werden. Versuchen Sie es gleich noch einmal.",
+      "holder": "Gehört dieses Gerät Ihnen? Melden Sie sich an, um es zu verfolgen.",
+      "signIn": "Anmelden",
+      "unknownModel": "Unbekanntes Modell",
+      "kicker": "Gerätepass",
+      "acquired": "Kaufjahr",
+      "unknown": "Unbekannt",
+      "history": "Geschichte",
+      "disclaimer": "Als verifiziert markierte Einträge wurden von der genannten Organisation erfasst. Die anderen wurden vom Eigentümer angegeben, ohne Prüfung.",
+      "verifiedBy": "Verifiziert von {{organization}}",
+      "declared": "Vom Eigentümer angegeben",
+      "photo": "Foto {{n}}"
     }
   }
 }
