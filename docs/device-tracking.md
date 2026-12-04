@@ -4,11 +4,12 @@ Rédigé le 16/10/2026 à partir du livrable **D1.5.6 Integration device
 tracking** (Thomas More Mechelen-Antwerpen, période 5) et d'une lecture du
 code. Mis à jour le 03/12/2026, après la réunion du 24/11 avec l'auteur du
 livrable et une relecture du code : menu, rôle `contributor`, purge des données
-de démonstration, e-mails.
+de démonstration, e-mails. Complété le 04/12/2026 : étiquette QR, passeport
+public, impact et mode affichage du tableau de bord (§2.4).
 
 Toutes les décisions sont au §2. Le développement se fait sur la branche
-`feat/device-tracking`, partie de `dev` le 03/12. Le lot 1 y est écrit le
-03/12 (§9).
+`feat/device-tracking`, partie de `dev` le 03/12. Les lots 1 à 3 y sont écrits
+le 03/12 (§9).
 
 Lire d'abord `CLAUDE.md` (conventions, pièges qui échouent en silence),
 `docs/OPERATIONS.md` (permissions, déploiement) et `docs/migrations.md`.
@@ -56,22 +57,25 @@ La spec précise que ce système n'est pas le passeport produit européen (DPP).
 | Spec | Ce plan |
 |---|---|
 | Organisations seulement | **Particuliers et organisations** : chacun a son espace |
-| Étiquette imprimée à l'enregistrement | **Pas d'impression.** L'identifiant unique est figé, pour pouvoir coller une étiquette plus tard |
-| Scan de l'étiquette | Reporté avec les étiquettes |
+| Étiquette imprimée sur une imprimante Wi-Fi | **Étiquette QR à imprimer ou à télécharger**, depuis la fiche ou à la fin de l'enregistrement, sans imprimante imposée (§6.13) |
+| Scan de l'étiquette | **Par l'appareil photo du téléphone**, qui ouvre l'adresse du QR : pas de lecteur dans l'application (§6.13) |
+| Plus tard : le propriétaire final consulte le passeport | **Passeport public**, lisible par QR sans compte, quand le détenteur l'a rendu public (§6.14) |
 | — | **Séparé du parcours de réparation** et des statistiques du Repair Monitor (CO₂ compris) |
+| — | **Impact et mode affichage** au tableau de bord de l'organisation (§6.7) |
 
 ### 1.3 v1 et plus tard
 
 | v1 | Plus tard |
 |---|---|
-| Espace personnel et espace organisation | Étiquettes : QR, impression, scan de l'identifiant |
-| Enregistrement : photo IA, catalogue ou saisie manuelle, puis identifiant | Rapport partagé en lecture seule, export PDF |
-| Liste et recherche libre | Statistiques et reporting (pièces les plus remplacées, types fréquents, période au choix) |
-| Fiche appareil : vue d'ensemble, timeline, détails, pièces jointes | Lien vers le catalogue de pièces détachées |
-| Événements : type, date, pièces, coût, durée, notes, photos et PDF | Plusieurs organisations par utilisateur |
-| Suivi du statut, timeline, tableau de bord | Seuils « à traiter » réglables |
-| Organisations, invitations par e-mail, gestion des membres | |
+| Espace personnel et espace organisation | Export PDF du rapport |
+| Enregistrement : photo IA, catalogue ou saisie manuelle, puis identifiant | Statistiques et reporting (pièces les plus remplacées, types fréquents, période au choix) |
+| Liste et recherche libre | Lien vers le catalogue de pièces détachées |
+| Fiche appareil : vue d'ensemble, timeline, détails, pièces jointes | Plusieurs organisations par utilisateur |
+| Événements : type, date, pièces, coût, durée, notes, photos et PDF | Seuils « à traiter » réglables |
+| Suivi du statut, timeline, tableau de bord | Argent économisé (aucun outil ne l'estime) |
+| Organisations, invitations par e-mail, gestion des membres | Lecteur de QR dans l'application |
 | Transfert d'un appareil entre espaces | |
+| Étiquette QR, passeport public, impact et mode affichage | |
 
 ---
 
@@ -92,7 +96,7 @@ La spec précise que ce système n'est pas le passeport produit européen (DPP).
 | Sujet | Décision |
 |---|---|
 | Choix du §2.3 | **Confirmés.** La réunion du 24/11 avec l'auteur du D1.5.6 n'en a changé aucun. |
-| Branche | `feat/device-tracking`, partie de `dev`. Elle est fusionnée dans `dev` à chaque mise en production (lots 1-3, puis 4-7), pour qu'une PR `dev` → `main` n'embarque jamais un module à moitié fait. |
+| Branche | `feat/device-tracking`, partie de `dev`. Elle est fusionnée dans `dev` pour la mise en production (une seule pour tout le module depuis le 04/12, §2.5), pour qu'une PR `dev` → `main` n'embarque jamais un module à moitié fait. |
 | Purge des données de démonstration | Un passeport qui pointe vers une **variante fictive d'un modèle réel** est **détaché** de cette variante et garde son historique. Il n'est supprimé que si son **modèle** est fictif (§6.12). C'est un assouplissement de la « contagion stricte » de `docs/demo-data.md`, pour les seuls appareils personnels. |
 | Comptes `contributor` | **Pas d'accès** au module : ce rôle n'a pas `tracking.use`. |
 
@@ -116,6 +120,31 @@ La spec précise que ce système n'est pas le passeport produit européen (DPP).
 | Suppression d'un appareil | C'est un **archivage** : l'historique est conservé. |
 | Repair Monitor | Rien de ce module n'entre dans ses statistiques ni dans le CO₂. |
 
+### 2.4 Prises le 04/12/2026
+
+Un atelier doit pouvoir suivre un appareil de sa réception à sa revente :
+étiquette à la réception, scan pour le retrouver, et un acheteur qui lit son
+historique en scannant le même QR. Il doit aussi pouvoir montrer son impact.
+
+| Sujet | Décision |
+|---|---|
+| Étiquette | **Dans la v1.** Un QR qu'on peut imprimer ou exporter, sans imprimante imposée. |
+| Passeport public | **Dans la v1.** |
+| Impact et mode affichage du tableau de bord | **Dans la v1.** |
+| Argent économisé | **Pas pour l'instant** : aucun outil disponible ne l'estime. |
+
+### 2.5 Choix confirmés le 04/12/2026
+
+| Sujet | Choix |
+|---|---|
+| Qui rend un passeport public | **Un interrupteur par appareil**, éteint par défaut, que le détenteur actionne (le particulier, ou tout membre de l'organisation). Le passage à « Prêt à la vente » propose de l'allumer, case pré-cochée pour une organisation. Un appareil de particulier ne devient jamais public de lui-même. |
+| Ce que montre le passeport public | Marque, modèle, catégorie, image du catalogue, état visuel, année d'achat, statut, et pour chaque entrée : type, date, description, pièces avec leur état (neuve, réemployée, reconditionnée), source (« Vérifié par » l'organisation, ou « Déclaré par le propriétaire »), photos. **Jamais** : coûts, notes, durées, PDF, n° de série, nom donné à l'appareil, nom d'une personne. |
+| Atelier qui revend lui-même | Mettre en vente, c'est passer à « Prêt à la vente » et rendre le passeport public, sans transfert. Quand la boutique est une autre organisation, c'est un transfert (lot 5). |
+| Mode affichage | Réservé aux **membres connectés** de l'organisation : l'écran qui l'affiche est connecté avec un compte de l'organisation. Rien ne devient public pour lui. |
+| CO₂ au tableau de bord | Estimé avec les facteurs par catégorie déjà servis par l'adaptateur Fixometer. Les appareils sans facteur ne sont pas comptés, et le tableau de bord le dit. Rien n'entre pour autant dans les statistiques du Repair Monitor. |
+| Lecteur de QR dans l'application | **Abandonné** : l'appareil photo du téléphone ouvre l'adresse du QR. Le QR, lui, est généré sur l'étiquette (§6.13). |
+| Ordre de livraison | Lots 1-3, puis 4, 8 et 6, puis 5 et 7. **Une seule mise en production**, de tout le module à la fois. |
+
 ---
 
 ## 3. Ce qui existe et ce qu'on réutilise
@@ -135,7 +164,7 @@ La spec précise que ce système n'est pas le passeport produit européen (DPP).
 | Graphiques | chart.js et react-chartjs-2 (`components/RepairMonitor/OutcomeDonutChart.tsx`…) | Tableau de bord |
 | Timeline | `Timeline` de `@mantine/core` 7.17, déjà installé | Onglet Timeline |
 | Sélecteurs mois et année | `EditPersonalDevice` dans `UserDevices.tsx` | À extraire en `MonthYearSelect` pour la date d'achat |
-| Plus tard | `qrcode.react`, `BarcodeScanner.tsx` | Étiquettes. Le scanner ne lit que les codes 1D : il faudra ajouter `QRCode` à ses formats. |
+| QR | `qrcode.react` | Étiquette (lot 8). `BarcodeScanner.tsx` ne sert pas : l'appareil photo du téléphone lit le QR (§2.5). |
 
 Ce qui **n'existe pas** : les organisations et leurs membres, les événements
 d'un appareil, l'identifiant unique, les pièces jointes privées.
@@ -167,6 +196,7 @@ l'autre.
 | `registeredByUserId` | int, nullable | **Nouvelle.** Le membre qui l'a enregistré |
 | `createdAt` | timestamptz, default `now()` | **Nouvelle.** Pour l'existant, la date d'ajout quand `acquiredAt` la contenait (voir ci-dessous), sinon la date de migration |
 | `archivedAt` | timestamptz, nullable | **Nouvelle** |
+| `passportPublic` | boolean, not null, default `false` | **Nouvelle (lot 8).** Le passeport est lisible sans compte (§6.14) |
 | `acquiredAt` | timestamp, **désormais nullable** | Null quand la date d'achat n'est pas donnée |
 | `modelId`, `deviceId`, `nickname`, `visualCondition`, `usageIntensity` | — | Inchangées |
 
@@ -298,6 +328,7 @@ ligne, donc les règles suivantes s'ajoutent à la permission :
 | Membre d'une organisation | Tout faire sur les appareils de l'organisation, sauf modifier ou supprimer les événements des autres |
 | Responsable | Comme un membre, plus modifier ou supprimer tout événement de l'organisation, et gérer les membres et les invitations |
 | Admin Service Hub | Créer des organisations et inviter leur premier responsable. **Aucun accès aux appareils** au titre de ce rôle |
+| N'importe qui, même sans compte | Lire le passeport public d'un appareil dont le détenteur l'a rendu public (§6.14). Un passeport privé et un code inconnu renvoient la même 404 |
 | Nouveau détenteur après un transfert | Voir tout l'historique, sauf les coûts, notes, durées et PDF des autres espaces. Il ne peut pas modifier les événements d'avant le transfert |
 | Ancien détenteur | Plus rien |
 
@@ -324,7 +355,8 @@ ligne, donc les règles suivantes s'ajoutent à la permission :
    - état visuel et intensité d'usage.
 4. **Confirmation**, comme l'étape « Device Record Created » du prototype :
    - l'identifiant s'affiche en grand, avec un bouton pour le copier ;
-   - deux boutons : « Ajouter un premier événement » et « Voir la fiche » ;
+   - deux boutons : « Ajouter un premier événement » et « Voir la fiche »,
+     plus « Imprimer l'étiquette » (§6.13) ;
    - **la photo d'identification est envoyée à nouveau** depuis le navigateur
      pour devenir la première pièce jointe, rattachée à l'appareil et non à
      un événement. Une photo prise avec le téléphone (code QR) n'est pas dans
@@ -346,7 +378,8 @@ Le serveur crée l'événement système `registered`.
   d'interventions.
 - **Pagination** côté serveur, 10, 25 ou 50 par page, comme la liste « My
   Devices » de la maquette.
-- Le **scan** de l'identifiant viendra avec les étiquettes.
+- Le **scan** passe par l'appareil photo du téléphone, qui ouvre la fiche
+  (§6.13).
 
 ### 6.3 Fiche appareil — `/app/tracking/devices/:code`
 
@@ -362,7 +395,9 @@ Quatre onglets, comme le « Device Report » du prototype.
 - Lien « N parcours de réparation → Mes réparations », si le parcours de
   réparation en a rattaché.
 - Actions : Ajouter un événement, Changer le statut, Transférer, Modifier,
-  Archiver.
+  Archiver, Étiquette (§6.13).
+- Interrupteur « Passeport public », avec le lien du passeport quand il est
+  allumé (§6.14).
 
 **Timeline** : décrite au §6.6.
 
@@ -418,6 +453,8 @@ apparaît au jour précédent.
   réception et la mise en vente.
 - Après un transfert, l'appareil repart du statut par défaut de l'espace qui
   le reçoit.
+- Le passage à « Prêt à la vente » propose de rendre le passeport public
+  (§2.5, §6.14).
 
 ### 6.6 La timeline
 
@@ -474,9 +511,21 @@ Il suit l'espace choisi dans le sélecteur.
 | À traiter | Appareils en Reçu, En panne, En réparation ou Prêt à la vente depuis plus de 14 jours, du plus ancien au plus récent |
 | Activité récente | Les 10 derniers événements : appareil, type, auteur, date |
 | En attente | Transferts envoyés et invitations non acceptées |
+| Impact, sur la période choisie | **Appareils réparés** (appareils distincts ayant au moins une Réparation ou un Remplacement de pièce) · **CO₂ évité**, estimé (§2.5) · **pièces réemployées** (état réemployée ou reconditionnée). Quand une catégorie n'a pas de facteur CO₂, « estimé sur N appareils sur M » plutôt qu'un zéro. |
+
+La période de l'impact se choisit : aujourd'hui, 7 jours, 30 jours (par
+défaut) ou depuis une date.
+
+**Mode affichage** — `/app/tracking/display`, pour un écran dans l'atelier ou
+la boutique :
+- plein écran, gros caractères, sans menu, mis à jour toutes les 15 secondes
+  (pas besoin de WebSocket) ;
+- l'impact et l'activité récente seulement. Ni coût, ni note, ni durée, ni nom
+  de personne, ni photo : n'importe qui peut voir l'écran ;
+- réservé aux membres de l'organisation (§2.5).
 
 Tout est calculé en une seule route, par des agrégats SQL dans
-`ownership-service`.
+`ownership-service`. La gateway y ajoute le CO₂.
 
 ### 6.8 Organisations et invitations
 
@@ -600,12 +649,55 @@ l'historique d'un appareil bien réel. Décision du 03/12 (§2.2) :
   supprimés.
 - `docs/demo-data.md` est mis à jour en même temps que le code (lot 1).
 
+### 6.13 Étiquette et QR
+
+- **Où** : le bouton « Étiquette » de la fiche, et « Imprimer l'étiquette » à
+  la fin de l'enregistrement.
+- **Contenu** : l'identifiant en grand, en chasse fixe, la marque et le modèle,
+  et un QR. Le QR contient l'adresse courte `/p/<code>` du site : un chemin
+  court donne un QR moins dense, lisible en petit.
+- **Imprimer** : seule l'étiquette part à l'impression. Le format par défaut
+  est 62 × 29 mm, celui des rouleaux d'étiquettes les plus courants.
+- **Télécharger** en PNG (300 dpi) et en SVG, pour n'importe quel logiciel
+  d'étiquettes ou un document.
+- `qrcode.react` est déjà installé : pas de nouvelle dépendance.
+- **Le scan** : l'appareil photo du téléphone ouvre `/p/<code>`.
+  - Connecté, avec accès à l'appareil : redirection vers la fiche complète.
+  - Sinon, le passeport public s'il l'est, avec « Se connecter », qui ramène à
+    la fiche après la connexion.
+  - Sinon : « Ce passeport n'existe pas ou n'est pas public ».
+- Le QR porte l'adresse du site qui l'affiche. **Une étiquette imprimée depuis
+  la stack locale ou un environnement de test ne mène pas à la production.**
+
+### 6.14 Passeport public — `/p/:code`
+
+- Une page hors de `/app`, sans menu, pensée pour le téléphone, avec le
+  sélecteur de langue.
+- **Contenu** (§2.5) : l'appareil et son statut, le nombre d'interventions et
+  de pièces remplacées, puis la timeline, du plus récent au plus ancien, avec
+  les photos.
+- **L'interrupteur** est `passportPublic` (§4.1), modifié par
+  `PATCH tracking/devices/:code`. Il s'éteint à chaque transfert : le nouveau
+  détenteur décide à son tour.
+- **Côté serveur**, deux routes sans `@Permissions` :
+  `GET passports/:code` et `GET passports/:code/photos/:id`.
+  - La réponse est construite **champ par champ**, dans `ownership-service`,
+    jamais à partir de l'entité ni de la vue du détenteur : un champ ajouté
+    plus tard à la fiche ne sort pas tant qu'on ne l'ajoute pas ici.
+  - Une photo n'est servie que si elle appartient à un appareil public. Un PDF
+    ne l'est jamais. Mêmes en-têtes qu'au §6.10.
+  - Un code inconnu, un passeport privé et un appareil archivé renvoient la
+    même 404.
+  - Le throttler de la gateway s'applique déjà à toutes les routes.
+- Éteindre l'interrupteur ou archiver l'appareil coupe l'accès aussitôt.
+
 ---
 
 ## 7. API (gateway, `/api/v1/…`)
 
 Toutes les routes ont `@Permissions`, `@ApiTags`, `@ApiOperation` et
-`@ApiResponse`. Tous les corps de requête sont des DTO : avec `whitelist: true`,
+`@ApiResponse`, sauf les deux routes du passeport public, qui n'ont pas
+`@Permissions` (§6.14). Tous les corps de requête sont des DTO : avec `whitelist: true`,
 un champ absent du DTO est supprimé sans erreur.
 
 | Méthode | Route | Permission | Rôle |
@@ -621,7 +713,8 @@ un champ absent du DTO est supprimé sans erreur.
 | PATCH, DELETE | `tracking/events/:id` | `tracking.use` | Modifier, supprimer |
 | POST | `tracking/devices/:code/attachments` (multipart, `eventId` facultatif) | `tracking.use` | Joindre |
 | GET, DELETE | `tracking/attachments/:id` | `tracking.use` | Lire, retirer |
-| GET | `tracking/dashboard?space=` | `tracking.use` | Tableau de bord |
+| GET | `tracking/dashboard?space=&since=` | `tracking.use` | Tableau de bord, impact depuis `since`, mode affichage |
+| GET | `passports/:code`, `passports/:code/photos/:id` | aucune | Passeport public |
 | POST | `tracking/devices/:code/transfers` | `tracking.use` | Lancer un transfert |
 | DELETE | `tracking/transfers/:id` | `tracking.use` | Annuler |
 | GET | `tracking/transfers?direction=incoming\|outgoing` | `tracking.use` | Transferts en attente |
@@ -643,7 +736,8 @@ un champ absent du DTO est supprimé sans erreur.
 - **Routes** : `/app/tracking`, `/app/tracking/new`, `/app/tracking/devices`,
   `/app/tracking/devices/:code`, `/app/tracking/organization`,
   `/app/tracking/invitation`, `/app/tracking/transfer`,
-  `/app/admin/organizations`. Il n'y a pas de garde au niveau des routes : chaque
+  `/app/tracking/display`, `/app/admin/organizations`, et `/p/:code` hors de
+  `/app`, sans connexion. Il n'y a pas de garde au niveau des routes : chaque
   page redirige elle-même quand l'utilisateur n'est pas connecté, comme
   `CreateDevice.tsx`.
 - **Appels HTTP** : un `services/trackingService.ts` qui passe par l'instance
@@ -678,11 +772,15 @@ un champ absent du DTO est supprimé sans erreur.
 | 3 | **Pièces jointes privées** : préfixe `private/` refusé par `/api/uploads`, `getFile`, PDF, route authentifiée, photo d'identification jointe à l'enregistrement, effacement de leurs fichiers par la purge des données de démonstration (§6.12) | M | 2 |
 | 4 | **Organisations et invitations** : tables, permissions, admin, e-mails, acceptation, page Membres, sélecteur d'espace, en-tête, accès des membres sur toutes les routes | L | 1 |
 | 5 | **Transfert** : table, e-mails, acceptation, visibilité, événement `transferred` | L | 2, 4 |
-| 6 | **Tableau de bord** : personnel, puis organisation avec temps passé et délai moyen | M | 2, 4 |
+| 6 | **Tableau de bord** : personnel, puis organisation avec temps passé, délai moyen, impact (appareils réparés, CO₂ estimé, pièces réemployées) et mode affichage (§6.7) | M | 2, 4 |
 | 7 | **Finitions** : traductions finalisées, vérification complète, retrait de `UserDevices.tsx` | M | tous |
+| 8 | **Étiquette et passeport public** : étiquette QR imprimable et téléchargeable, page `/p/:code` et sa redirection, colonne `passportPublic` et interrupteur, proposition au passage à « Prêt à la vente », routes publiques (§6.13, §6.14) | M | 3 |
 
 Les lots 1 à 3 donnent un module utilisable par les particuliers. Le lot 4
 l'ouvre aux organisations, et le lot 5 relie les deux.
+
+**Ordre de livraison (confirmé le 04/12, §2.5)** : 1-3, puis 4, 8 et 6, puis 5
+et 7.
 
 **Lot 1, choix faits en codant (03/12)** :
 - la migration pose tout le §4.1 d'un coup, `organizationId` et la contrainte
@@ -737,7 +835,9 @@ explique pourquoi) et n'est commité qu'après relecture.
   - la source est bien déduite par le serveur ;
   - le retrait des coûts, notes, durées et PDF après un transfert ;
   - une date future est refusée ;
-  - un jeton ne vaut que pour l'e-mail invité.
+  - un jeton ne vaut que pour l'e-mail invité ;
+  - le passeport public ne renvoie que les champs de sa liste, ne sert aucun
+    PDF, et répond la même 404 pour un code inconnu, privé ou archivé.
 - **Frontend** : il n'a aucun test. La vérification se fait dans un navigateur,
   sur la stack Docker locale avec une base miroir de la production, en
   affichage bureau et téléphone.
@@ -755,6 +855,20 @@ explique pourquoi) et n'est commité qu'après relecture.
      notes, et VITES ne voit plus l'appareil ;
   5. le tableau de bord de VITES affiche le temps passé, le délai moyen et la
      liste « à traiter ».
+- **Scénario d'un atelier, de la réception à la revente** :
+  1. un membre de l'atelier enregistre un grille-pain par photo et imprime son
+     étiquette ;
+  2. un second membre scanne le QR avec son téléphone et arrive sur la fiche
+     complète. Il renseigne l'état visuel, ajoute « Problème constaté » avec
+     une photo, puis une réparation avec une pièce réemployée ;
+  3. il passe l'appareil à « Prêt à la vente » et laisse cochée la
+     publication du passeport ;
+  4. un téléphone non connecté scanne le même QR : il voit l'historique et les
+     photos, sans coût, note, durée, PDF ni nom ;
+  5. le mode affichage du tableau de bord montre l'appareil dans l'activité
+     récente et l'impact à jour en moins de 15 secondes ;
+  6. un passeport privé et un code inconnu affichent la même page « n'existe
+     pas ou n'est pas public ».
 
 ---
 
@@ -776,6 +890,11 @@ explique pourquoi) et n'est commité qu'après relecture.
 - **Le fuseau horaire** : « aujourd'hui » en UTC côté serveur, d'où la
   tolérance d'un jour sur les dates, et l'affichage des dates en UTC côté
   navigateur.
-- **Hors périmètre** : l'export et le partage du rapport, les étiquettes, le
-  reporting. La structure ne doit pas les empêcher : l'identifiant est figé et
+- **Le passeport public est la seule partie du module lisible sans compte.**
+  Rien d'un particulier n'en sort sans son interrupteur, et la réponse est une
+  liste blanche de champs (§6.14). Les tests couvrent ce qui ne doit pas sortir.
+- **Une étiquette s'imprime depuis la production** : le QR porte l'adresse du
+  site qui l'affiche (§6.13).
+- **Hors périmètre** : l'export PDF du rapport, le reporting, l'argent
+  économisé. La structure ne doit pas les empêcher : l'identifiant est figé et
   la visibilité est décidée par le serveur.
