@@ -2456,7 +2456,8 @@
       "png": "PNG-afbeelding",
       "pngHint": "300 dpi, voor etiketsoftware",
       "svg": "SVG-afbeelding",
-      "svgHint": "Vector, scherp op elk formaat"
+      "svgHint": "Vector, scherp op elk formaat",
+      "printSize": "Afdrukformaat: {{width}} × {{height}} mm"
     },
     "passport": {
       "switch": "Openbaar paspoort",

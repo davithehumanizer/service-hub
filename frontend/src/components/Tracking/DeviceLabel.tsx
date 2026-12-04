@@ -155,7 +155,7 @@ const DeviceLabel = ({
             </text>
           </svg>
           <figcaption className="text-xs text-gray-600 dark:text-gray-400 text-center">
-            {WIDTH_MM} × {HEIGHT_MM} mm
+            {t("tracking.label.printSize", { width: WIDTH_MM, height: HEIGHT_MM })}
           </figcaption>
         </figure>
 

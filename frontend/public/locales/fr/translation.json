@@ -2456,7 +2456,8 @@
       "png": "Image PNG",
       "pngHint": "300 dpi, pour un logiciel d'étiquettes",
       "svg": "Image SVG",
-      "svgHint": "Vectorielle, nette à toute taille"
+      "svgHint": "Vectorielle, nette à toute taille",
+      "printSize": "Taille d'impression : {{width}} × {{height}} mm"
     },
     "passport": {
       "switch": "Passeport public",
