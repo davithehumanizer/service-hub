@@ -29,6 +29,7 @@ export class OwnershipSubscriber
       source: DeviceEventSource.System,
       // A person's own device, or the member who registered it.
       authorUserId: (entity.registeredByUserId ?? entity.userId) as number,
+      authorOrganizationId: entity.organizationId ?? null,
     });
   }
 }

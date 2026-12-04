@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In, IsNull, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { Ownership } from './ownership.entity';
 import { DeviceEvent } from './device-event.entity';
 import { DeviceEventPart } from './device-event-part.entity';
@@ -16,8 +16,9 @@ import {
   SYSTEM_EVENT_TYPES,
 } from './enums/device-event.enum';
 import { DeviceStatus } from './enums/device-status.enum';
-import { holder, TrackingDevicesService } from './tracking-devices.service';
+import { TrackingDevicesService } from './tracking-devices.service';
 import { isFuture, today } from './day';
+import { Actor, heldBy, mayChange } from './actor';
 
 export interface PartInput {
   name: string;
@@ -51,7 +52,7 @@ export interface EventView {
   createdAt: Date;
   /** Changed after it was entered. */
   edited: boolean;
-  /** Whether this user may change or delete it. */
+  /** Whether this actor may change or delete it. */
   editable: boolean;
 }
 
@@ -66,7 +67,7 @@ export interface Indicators {
   interventions: number;
   lastIntervention: Pick<EventView, 'type' | 'occurredAt' | 'description'> | null;
   partsReplaced: number;
-  /** What the holder entered: another space's never counts. */
+  /** What the holding space entered: another space's never counts. */
   minutesSpent: number;
   totalCost: number;
 }
@@ -77,10 +78,10 @@ export interface InterventionSummary {
 }
 
 /**
- * A device's history (docs/device-tracking.md §6.4 to §6.6): its holder
- * adds interventions and changes its status; the system records the rest.
- * Every call goes through the device, so another holder's events are not
- * found either.
+ * A device's history (docs/device-tracking.md §6.4 to §6.6): its holder, a
+ * person or an organization's members, adds interventions and changes its
+ * status; the system records the rest. Every call goes through the device,
+ * so another holder's events are not found either.
  */
 @Injectable()
 export class DeviceEventsService {
@@ -95,10 +96,10 @@ export class DeviceEventsService {
 
   async add(
     code: string,
-    userId: number,
+    actor: Actor,
     input: EventInput & { type: string; occurredAt: string; status?: string },
   ): Promise<EventView> {
-    const device = await this.devices.get(code, userId);
+    const device = await this.devices.get(code, actor);
     const { status, ...entered } = input;
     this.check(entered);
     if (status !== undefined) this.checkStatus(status);
@@ -110,43 +111,45 @@ export class DeviceEventsService {
           type: entered.type,
           occurredAt: entered.occurredAt,
           // A person vouches for their own device; an organization's
-          // entries are verified (lot 4).
-          source: DeviceEventSource.UserReported,
-          authorUserId: userId,
-          authorOrganizationId: null,
+          // entries are verified.
+          source: device.organizationId
+            ? DeviceEventSource.Verified
+            : DeviceEventSource.UserReported,
+          authorUserId: actor.userId,
+          authorOrganizationId: device.organizationId ?? null,
           parts: (entered.parts ?? []).map((part) =>
             manager.create(DeviceEventPart, this.part(part)),
           ),
         }),
       );
       if (status && status !== device.status) {
-        await this.recordStatus(manager, device, status, userId);
+        await this.recordStatus(manager, device, status, actor);
       }
       return event;
     });
-    return this.view(saved, userId);
+    return this.view(saved, actor, device);
   }
 
   async changeStatus(
     code: string,
-    userId: number,
+    actor: Actor,
     status: string,
   ): Promise<Ownership> {
-    const device = await this.devices.get(code, userId);
+    const device = await this.devices.get(code, actor);
     this.checkStatus(status);
     if (status === device.status) return device;
     await this.dataSource.transaction((manager) =>
-      this.recordStatus(manager, device, status, userId),
+      this.recordStatus(manager, device, status, actor),
     );
-    return this.devices.get(code, userId);
+    return this.devices.get(code, actor);
   }
 
   async timeline(
     code: string,
-    userId: number,
+    actor: Actor,
     query: TimelineQuery = {},
   ): Promise<{ items: EventView[]; nextOffset: number | null }> {
-    const device = await this.devices.get(code, userId);
+    const device = await this.devices.get(code, actor);
     const offset = query.offset ?? 0;
     const limit = query.limit ?? 20;
     const found = this.events
@@ -172,7 +175,8 @@ export class DeviceEventsService {
       items: items.map((event) =>
         this.view(
           { ...event, parts: parts.filter((p) => p.eventId === event.id) },
-          userId,
+          actor,
+          device,
         ),
       ),
       nextOffset: page.length > limit ? offset + limit : null,
@@ -181,10 +185,11 @@ export class DeviceEventsService {
 
   async update(
     id: string,
-    userId: number,
+    actor: Actor,
     changes: EventInput,
   ): Promise<EventView> {
-    const event = await this.editable(id, userId);
+    const event = await this.editable(id, actor);
+    const device = event.ownership as Ownership;
     this.check({ ...changes, type: changes.type ?? event.type });
     const saved = await this.dataSource.transaction(async (manager) => {
       Object.assign(event, this.fields(changes));
@@ -201,31 +206,35 @@ export class DeviceEventsService {
     if (!saved.parts) {
       saved.parts = await this.parts.find({ where: { eventId: saved.id } });
     }
-    return this.view(saved, userId);
+    return this.view(saved, actor, device);
   }
 
-  async remove(id: string, userId: number): Promise<{ success: true }> {
-    const event = await this.editable(id, userId);
+  async remove(id: string, actor: Actor): Promise<{ success: true }> {
+    const event = await this.editable(id, actor);
     // Its parts go with it, by cascade.
     await this.events.delete(event.id);
     return { success: true };
   }
 
   /** The overview's figures, interventions only. */
-  async indicators(device: Ownership, userId: number): Promise<Indicators> {
+  async indicators(device: Ownership): Promise<Indicators> {
     const system = { system: SYSTEM_EVENT_TYPES };
+    // The holding space's own entries, the ones whose time and cost it sees.
+    const own = device.organizationId
+      ? 'e.authorOrganizationId = :holder'
+      : 'e.authorUserId = :holder AND e.authorOrganizationId IS NULL';
     const [totals, last, parts] = await Promise.all([
       this.events
         .createQueryBuilder('e')
         .select('COUNT(*)', 'interventions')
         .addSelect(
-          `COALESCE(SUM(e.durationMinutes) FILTER (WHERE ${OWN}), 0)`,
+          `COALESCE(SUM(e.durationMinutes) FILTER (WHERE ${own}), 0)`,
           'minutes',
         )
-        .addSelect(`COALESCE(SUM(e.cost) FILTER (WHERE ${OWN}), 0)`, 'cost')
+        .addSelect(`COALESCE(SUM(e.cost) FILTER (WHERE ${own}), 0)`, 'cost')
         .where('e.ownershipId = :id', { id: device.id })
         .andWhere('e.type NOT IN (:...system)', system)
-        .setParameter('userId', userId)
+        .setParameter('holder', device.organizationId ?? device.userId)
         .getRawOne<{ interventions: string; minutes: string; cost: string }>(),
       this.events
         .createQueryBuilder('e')
@@ -285,21 +294,23 @@ export class DeviceEventsService {
     );
   }
 
-  /** An event this user may change: their own entry, on a device they hold. */
-  private async editable(id: string, userId: number): Promise<DeviceEvent> {
+  /**
+   * An event this actor may change, on a device they reach: their own entry,
+   * or any of their organization's when they manage it.
+   */
+  private async editable(id: string, actor: Actor): Promise<DeviceEvent> {
     const event = await this.events.findOne({
-      where: {
-        id,
-        ownership: { userId: holder(userId), archivedAt: IsNull() },
-      },
-      relations: { parts: true },
+      where: heldBy(actor).map((held) => ({ id, ownership: held })),
+      relations: { parts: true, ownership: true },
     });
     if (!event) throw new NotFoundException(`Event ${id} not found`);
     if (
       SYSTEM_EVENT_TYPES.includes(event.type) ||
-      event.authorUserId !== userId
+      !mayChange(actor, event.ownership as Ownership, event)
     ) {
-      throw new ForbiddenException('Only its author may change an event');
+      throw new ForbiddenException(
+        'Only its author, or a manager of the organization, may change an event',
+      );
     }
     return event;
   }
@@ -323,7 +334,7 @@ export class DeviceEventsService {
     manager: EntityManager,
     device: Ownership,
     to: string,
-    userId: number,
+    actor: Actor,
   ) {
     await manager.update(Ownership, device.id, {
       status: to,
@@ -335,8 +346,8 @@ export class DeviceEventsService {
       occurredAt: today(),
       data: { from: device.status, to },
       source: DeviceEventSource.System,
-      authorUserId: userId,
-      authorOrganizationId: null,
+      authorUserId: actor.userId,
+      authorOrganizationId: device.organizationId ?? null,
     });
   }
 
@@ -356,7 +367,11 @@ export class DeviceEventsService {
     };
   }
 
-  private view(event: DeviceEvent, userId: number): EventView {
+  private view(
+    event: DeviceEvent,
+    actor: Actor,
+    device: Pick<Ownership, 'organizationId'>,
+  ): EventView {
     return {
       id: event.id,
       type: event.type,
@@ -379,13 +394,10 @@ export class DeviceEventsService {
         new Date(event.updatedAt).getTime() > new Date(event.createdAt).getTime(),
       editable:
         !SYSTEM_EVENT_TYPES.includes(event.type) &&
-        event.authorUserId === userId,
+        mayChange(actor, device, event),
     };
   }
 }
-
-// The holder's own entries, the ones whose time and cost they may see.
-const OWN = 'e.authorUserId = :userId AND e.authorOrganizationId IS NULL';
 
 // A date column comes back as "2024-03-18"; a MAX() of it may be a Date.
 const dayOf = (value: string | Date | null): string | null =>

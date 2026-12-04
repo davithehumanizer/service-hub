@@ -23,6 +23,10 @@ export const userOf = (req: User): number => {
   return id;
 };
 
+/** The language of the request, for what a service writes in it. */
+export const localeOf = (acceptLanguage?: string) =>
+  (acceptLanguage || 'en').split(/[,;]/)[0].trim().slice(0, 2);
+
 /** A service's answer, or its failure as the HTTP error it means. */
 export const callService = async <T>(
   logger: Logger,

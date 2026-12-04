@@ -3,6 +3,7 @@ import { HttpStatus, StreamableFile } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { of, throwError } from 'rxjs';
+import { ActorResolver } from 'src/organizations/actor';
 import {
   ATTACHMENTS_FOLDER,
   dispositionOf,
@@ -22,6 +23,9 @@ const fileOf = (originalname: string, mimetype = 'application/pdf') =>
 describe('TrackingAttachmentsController', () => {
   let controller: TrackingAttachmentsController;
   const ownership = { send: jest.fn() };
+  // Someone in no organization: user-management answers null.
+  const users = { send: jest.fn(() => of(null as unknown)) };
+  const actor = { userId: 42, organizationId: null, organizationCode: null, orgRole: null };
   const storage = {
     uploadFile: jest.fn(async (_buffer: Buffer, o: { folder: string; filename: string }) => ({
       key: `${o.folder}/${o.filename}`,
@@ -38,6 +42,8 @@ describe('TrackingAttachmentsController', () => {
       controllers: [TrackingAttachmentsController],
       providers: [
         { provide: 'OWNERSHIP_SERVICE', useValue: ownership },
+        ActorResolver,
+        { provide: 'USER_SERVICE', useValue: users },
         { provide: StorageService, useValue: storage },
         mockAuthService(),
         { provide: RoleCacheService, useValue: { getGuestRole: jest.fn() } },
@@ -65,7 +71,7 @@ describe('TrackingAttachmentsController', () => {
     for (const key of keys) expect(isPrivateUploadPath(`/${key}`)).toBe(true);
     const [pattern, payload] = ownership.send.mock.calls[0];
     expect(pattern).toEqual({ cmd: 'tracking_add_attachments' });
-    expect(payload).toMatchObject({ code: 'SH-7K3F9Q', userId: 42, eventId: 'c1d2e3f4-0000-4000-8000-000000000001' });
+    expect(payload).toMatchObject({ code: 'SH-7K3F9Q', actor, eventId: 'c1d2e3f4-0000-4000-8000-000000000001' });
     expect(payload.files[0]).toEqual({ storageKey: keys[0], mimeType: 'application/pdf', originalName: 'facture-été.pdf', sizeBytes: 7 });
     // Only the key: the public URL uploadFile returns would not open.
     expect(JSON.stringify(payload)).not.toContain('http');
@@ -109,7 +115,7 @@ describe('TrackingAttachmentsController', () => {
   it('lists a device’s attachments, the OAuth2 user by its sub', async () => {
     ownership.send.mockReturnValue(of([]));
     await controller.list({ user: { sub: '42' } }, 'SH-7K3F9Q');
-    expect(ownership.send).toHaveBeenCalledWith({ cmd: 'tracking_attachments' }, { code: 'SH-7K3F9Q', userId: 42 });
+    expect(ownership.send).toHaveBeenCalledWith({ cmd: 'tracking_attachments' }, { code: 'SH-7K3F9Q', actor });
   });
 
   it('serves a file only once the service found it, with its stored type and no sniffing', async () => {
@@ -122,7 +128,7 @@ describe('TrackingAttachmentsController', () => {
 
     expect(ownership.send).toHaveBeenCalledWith(
       { cmd: 'tracking_attachment_file' },
-      { id: 'c1d2e3f4-0000-4000-8000-000000000001', userId: 42 },
+      { id: 'c1d2e3f4-0000-4000-8000-000000000001', actor },
     );
     expect(storage.getFile).toHaveBeenCalledWith('private/tracking/x.pdf');
     expect(file).toBeInstanceOf(StreamableFile);
@@ -151,7 +157,7 @@ describe('TrackingAttachmentsController', () => {
   it('removes an attachment and its file', async () => {
     ownership.send.mockReturnValue(of({ storageKey: 'private/tracking/x.pdf' }));
     expect(await controller.remove(user, 'a1')).toEqual({ success: true });
-    expect(ownership.send).toHaveBeenCalledWith({ cmd: 'tracking_delete_attachment' }, { id: 'a1', userId: 42 });
+    expect(ownership.send).toHaveBeenCalledWith({ cmd: 'tracking_delete_attachment' }, { id: 'a1', actor });
     expect(storage.deleteFile).toHaveBeenCalledWith('private/tracking/x.pdf');
   });
 

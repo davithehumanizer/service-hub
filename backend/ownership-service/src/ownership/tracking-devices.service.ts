@@ -1,13 +1,10 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Brackets, IsNull, Repository } from 'typeorm';
+import { Brackets, Repository, SelectQueryBuilder } from 'typeorm';
 import { Ownership } from './ownership.entity';
 import { normalizeCode, saveWithNewCode } from './device-code';
 import { DeviceStatus, INACTIVE_STATUSES } from './enums/device-status.enum';
+import { Actor, heldBy, holderOf, Space } from './actor';
 
 /** What a holder may set on a tracked device. */
 export interface TrackedDeviceChanges {
@@ -21,7 +18,8 @@ export interface TrackedDeviceChanges {
 }
 
 export interface TrackedDeviceQuery {
-  userId: number;
+  actor: Actor;
+  space?: Space;
   q?: string;
   /** The models of the space whose brand or name match `q`, found by the gateway. */
   qModelIds?: number[];
@@ -40,22 +38,13 @@ export interface TrackedDevicePage {
   exactCode: string | null;
 }
 
-// TypeORM leaves a null or undefined key out of `where`: without a holder,
-// a query would match every device.
-export const holder = (userId: number): number => {
-  if (!Number.isInteger(userId)) {
-    throw new ForbiddenException('A tracked device belongs to a user');
-  }
-  return userId;
-};
-
 const like = (q: string) => `%${q.replace(/[\\%_]/g, '\\$&')}%`;
 
 /**
- * The device tracking module's devices (docs/device-tracking.md §6): the
- * personal devices themselves, designated by their code. Every query is
- * scoped to the holder; an archived device is gone for it, and someone
- * else's is not found, whether it exists or not.
+ * The device tracking module's devices (docs/device-tracking.md §6): a
+ * person's own, or their organization's, designated by their code. Every
+ * query is scoped to what the actor holds; an archived device is gone, and
+ * someone else's is not found, whether it exists or not.
  */
 @Injectable()
 export class TrackingDevicesService {
@@ -64,34 +53,43 @@ export class TrackingDevicesService {
     private readonly ownerships: Repository<Ownership>,
   ) {}
 
+  /** In the actor's own space, or in their organization's, with its prefix. */
   register(
-    userId: number,
+    actor: Actor,
     device: TrackedDeviceChanges & { modelId: number },
+    space: Space = 'personal',
   ): Promise<Ownership> {
-    return saveWithNewCode(this.ownerships, {
-      userId: holder(userId),
-      registeredByUserId: userId,
-      modelId: device.modelId,
-      deviceId: device.deviceId ?? null,
-      nickname: device.nickname ?? null,
-      serialNumber: device.serialNumber ?? null,
-      visualCondition: device.visualCondition,
-      usageIntensity: device.usageIntensity,
-      acquiredAt: device.acquiredAt ?? null,
-      status: DeviceStatus.InUse,
-      statusChangedAt: new Date(),
-    });
+    const holder = holderOf(actor, space);
+    const organization = holder.organizationId !== null;
+    return saveWithNewCode(
+      this.ownerships,
+      {
+        ...holder,
+        registeredByUserId: actor.userId,
+        modelId: device.modelId,
+        deviceId: device.deviceId ?? null,
+        nickname: device.nickname ?? null,
+        serialNumber: device.serialNumber ?? null,
+        visualCondition: device.visualCondition,
+        usageIntensity: device.usageIntensity,
+        acquiredAt: device.acquiredAt ?? null,
+        status: organization ? DeviceStatus.Received : DeviceStatus.InUse,
+        statusChangedAt: new Date(),
+      },
+      organization ? (actor.organizationCode ?? undefined) : undefined,
+    );
   }
 
   async list(query: TrackedDeviceQuery): Promise<TrackedDevicePage> {
     const { q, qModelIds, modelIds, status, active } = query;
-    const userId = holder(query.userId);
+    const holder = holderOf(query.actor, query.space);
     const limit = query.limit ?? 25;
     const page = query.page ?? 1;
     const exactCode = q ? normalizeCode(q) : null;
+    // Wherever it is held, as long as the actor reaches it.
     const exact = exactCode
       ? await this.ownerships.findOne({
-          where: { code: exactCode, userId, archivedAt: IsNull() },
+          where: heldBy(query.actor).map((held) => ({ ...held, code: exactCode })),
         })
       : null;
     // A brand of which the space has no device: nothing to list.
@@ -99,10 +97,7 @@ export class TrackingDevicesService {
       return { items: [], total: 0, exactCode: exact?.code ?? null };
     }
 
-    const found = this.ownerships
-      .createQueryBuilder('o')
-      .where('o.userId = :userId', { userId })
-      .andWhere('o.archivedAt IS NULL');
+    const found = this.inSpace(this.ownerships.createQueryBuilder('o'), holder);
     if (status) found.andWhere('o.status = :status', { status });
     if (active !== undefined) {
       found.andWhere(
@@ -136,24 +131,25 @@ export class TrackingDevicesService {
     return { items, total, exactCode: exact?.code ?? null };
   }
 
-  /** The models of the holder's devices, for the gateway to match `q` or a brand. */
-  async modelIds(userId: number): Promise<number[]> {
-    const owner = holder(userId);
-    const rows: { modelId: number }[] = await this.ownerships
-      .createQueryBuilder('o')
-      .select('DISTINCT o.modelId', 'modelId')
-      .where('o.userId = :userId', { userId: owner })
-      .andWhere('o.archivedAt IS NULL')
+  /** The models of a space's devices, for the gateway to match `q` or a brand. */
+  async modelIds(actor: Actor, space?: Space): Promise<number[]> {
+    const holder = holderOf(actor, space);
+    const rows: { modelId: number }[] = await this.inSpace(
+      this.ownerships
+        .createQueryBuilder('o')
+        .select('DISTINCT o.modelId', 'modelId'),
+      holder,
+    )
       .andWhere('o.modelId IS NOT NULL')
       .getRawMany();
     return rows.map((r) => Number(r.modelId));
   }
 
-  async get(code: string, userId: number): Promise<Ownership> {
+  async get(code: string, actor: Actor): Promise<Ownership> {
     const stored = normalizeCode(code);
     const device = stored
       ? await this.ownerships.findOne({
-          where: { code: stored, userId: holder(userId), archivedAt: IsNull() },
+          where: heldBy(actor).map((held) => ({ ...held, code: stored })),
         })
       : null;
     if (!device) throw new NotFoundException(`Device ${code} not found`);
@@ -162,19 +158,33 @@ export class TrackingDevicesService {
 
   async update(
     code: string,
-    userId: number,
+    actor: Actor,
     changes: TrackedDeviceChanges,
   ): Promise<Ownership> {
-    const device = await this.get(code, userId);
+    const device = await this.get(code, actor);
     const defined = Object.entries(changes).filter(([, v]) => v !== undefined);
     Object.assign(device, Object.fromEntries(defined));
     return this.ownerships.save(device);
   }
 
-  async archive(code: string, userId: number): Promise<{ success: true }> {
-    const device = await this.get(code, userId);
+  async archive(code: string, actor: Actor): Promise<{ success: true }> {
+    const device = await this.get(code, actor);
     device.archivedAt = new Date();
     await this.ownerships.save(device);
     return { success: true };
+  }
+
+  /** The devices of one space, still there. */
+  private inSpace(
+    found: SelectQueryBuilder<Ownership>,
+    holder: ReturnType<typeof holderOf>,
+  ): SelectQueryBuilder<Ownership> {
+    return (
+      holder.organizationId !== null
+        ? found.where('o.organizationId = :organizationId', {
+            organizationId: holder.organizationId,
+          })
+        : found.where('o.userId = :userId', { userId: holder.userId })
+    ).andWhere('o.archivedAt IS NULL');
   }
 }

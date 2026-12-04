@@ -3,6 +3,7 @@ import { HttpStatus } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { of, throwError } from 'rxjs';
+import { ActorResolver } from 'src/organizations/actor';
 import { TrackingDevicesController } from '../tracking-devices.controller';
 import { DeviceModelResolver } from 'src/devices/device-model-resolver.service';
 import { RoleCacheService } from 'src/roles/role-cache.service';
@@ -16,6 +17,9 @@ import {
 describe('TrackingDevicesController', () => {
   let controller: TrackingDevicesController;
   const ownership = { send: jest.fn() };
+  // Someone in no organization: user-management answers null.
+  const users = { send: jest.fn(() => of(null as unknown)) };
+  const actor = { userId: 42, organizationId: null, organizationCode: null, orgRole: null };
   const devices = { send: jest.fn() };
   const resolver = { resolve: jest.fn(), models: jest.fn(), variants: jest.fn() };
   const user = { user: { id: 42 } };
@@ -42,6 +46,8 @@ describe('TrackingDevicesController', () => {
       controllers: [TrackingDevicesController],
       providers: [
         { provide: 'OWNERSHIP_SERVICE', useValue: ownership },
+        ActorResolver,
+        { provide: 'USER_SERVICE', useValue: users },
         { provide: 'DEVICES_SERVICE', useValue: devices },
         { provide: DeviceModelResolver, useValue: resolver },
         mockAuthService(),
@@ -60,7 +66,7 @@ describe('TrackingDevicesController', () => {
 
     expect(ownership.send).toHaveBeenCalledWith(
       { cmd: 'tracking_register_device' },
-      { userId: 42, device: { deviceId: 7, serialNumber: 'F17', modelId: 1 } },
+      { actor, device: { deviceId: 7, serialNumber: 'F17', modelId: 1 } },
     );
     expect(device).toMatchObject({ code: 'SH-7K3F9Q', model: iphone, variant: { device_id: 7 } });
     // What is the holder's own business stays out of the answer.
@@ -101,7 +107,7 @@ describe('TrackingDevicesController', () => {
     expect(ownership.send).toHaveBeenLastCalledWith(
       { cmd: 'tracking_list_devices' },
       {
-        userId: 42,
+        actor,
         q: 'iphone',
         qModelIds: [1],
         modelIds: [1],
@@ -137,7 +143,7 @@ describe('TrackingDevicesController', () => {
 
     expect(ownership.send).toHaveBeenLastCalledWith(
       { cmd: 'tracking_update_device' },
-      { code: 'SH-7K3F9Q', userId: 42, changes: { modelId: 2, deviceId: null } },
+      { code: 'SH-7K3F9Q', actor, changes: { modelId: 2, deviceId: null } },
     );
   });
 
@@ -157,7 +163,42 @@ describe('TrackingDevicesController', () => {
   it('archives', async () => {
     ownership.send.mockReturnValue(of({ success: true }));
     expect(await controller.archive({ user: { sub: '42' } }, 'SH-7K3F9Q')).toEqual({ success: true });
-    expect(ownership.send).toHaveBeenCalledWith({ cmd: 'tracking_archive_device' }, { code: 'SH-7K3F9Q', userId: 42 });
+    expect(ownership.send).toHaveBeenCalledWith({ cmd: 'tracking_archive_device' }, { code: 'SH-7K3F9Q', actor });
+  });
+
+  it("registers and lists in the organization's space of a member", async () => {
+    const membership = { organizationId: 'org-1', code: 'RC', name: 'Repair Café', role: 'member' };
+    users.send.mockReturnValue(of(membership));
+    resolver.resolve.mockResolvedValue({ modelId: 1, deviceId: null });
+    ownership.send.mockReturnValue(of({ ...stored, userId: null, organizationId: 'org-1', code: 'RC-7K3F9Q' }));
+    const member = { userId: 42, organizationId: 'org-1', organizationCode: 'RC', orgRole: 'member' };
+
+    const device = await controller.register(user, { modelId: 1, space: 'organization' });
+
+    expect(users.send).toHaveBeenCalledWith({ cmd: 'organization_membership' }, { userId: 42 });
+    expect(ownership.send).toHaveBeenCalledWith(
+      { cmd: 'tracking_register_device' },
+      { actor: member, space: 'organization', device: { modelId: 1, deviceId: null } },
+    );
+    expect(device).toMatchObject({ code: 'RC-7K3F9Q', space: 'organization' });
+    expect(device).not.toHaveProperty('organizationId');
+
+    ownership.send.mockReset();
+    ownership.send.mockImplementation(({ cmd }) =>
+      of(cmd === 'tracking_device_model_ids' ? [1] : { items: [], total: 0, exactCode: null }),
+    );
+    await controller.list(user, { space: 'organization' });
+    expect(ownership.send).toHaveBeenCalledWith(
+      { cmd: 'tracking_device_model_ids' },
+      { actor: member, space: 'organization' },
+    );
+    expect(ownership.send.mock.calls[1][1]).toMatchObject({ actor: member, space: 'organization' });
+    users.send.mockReturnValue(of(null));
+  });
+
+  it('says a personal device is in the personal space', async () => {
+    ownership.send.mockReturnValue(of(stored));
+    expect((await controller.get(user, 'SH-7K3F9Q')).space).toBe('personal');
   });
 
   it('refuses a request without a user, an OAuth2 client acting alone', async () => {
@@ -179,6 +220,13 @@ describe('TrackingDevicesController', () => {
       expect(await errors(TrackedDevicesQueryDto, { limit: '30' })).toEqual(['limit']);
       expect(await errors(TrackedDevicesQueryDto, { limit: '50', page: '2', active: 'false', status: 'broken' })).toEqual([]);
       expect(await errors(TrackedDevicesQueryDto, { status: 'lost' })).toEqual(['status']);
+    });
+
+    it('takes the two spaces only', async () => {
+      expect(await errors(TrackedDevicesQueryDto, { space: 'organization' })).toEqual([]);
+      expect(await errors(TrackedDevicesQueryDto, { space: 'shop' })).toEqual(['space']);
+      expect(await errors(RegisterTrackedDeviceDto, { modelId: 1, space: 'personal' })).toEqual([]);
+      expect(await errors(RegisterTrackedDeviceDto, { modelId: 1, space: null })).toEqual(['space']);
     });
 
     it('reads active as a boolean', () => {

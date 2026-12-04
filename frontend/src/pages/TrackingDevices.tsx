@@ -12,6 +12,8 @@ import {
   trackingService,
 } from "../services/trackingService";
 import DevicePicture from "../components/Tracking/DevicePicture";
+import SpaceSelector from "../components/Tracking/SpaceSelector";
+import { selectSpace } from "../stores/trackingSlice";
 import { CARD, STATUS_COLORS, daysSince, formatDay, modelName } from "../components/Tracking/trackingLabels";
 
 const DEBOUNCE_MS = 400;
@@ -19,15 +21,16 @@ const PAGE_SIZES = ["10", "25", "50"];
 type Activity = "active" | "inactive" | "all";
 
 /**
- * One's devices (docs/device-tracking.md §6.2): searched by code, brand,
- * model, name or serial number, filtered, a page at a time. A whole code
- * opens its device.
+ * One's devices, or one's organization's (docs/device-tracking.md §6.2):
+ * searched by code, brand, model, name or serial number, filtered, a page at
+ * a time. A whole code opens its device, in either space.
  */
 const TrackingDevices = () => {
   const { t, i18n } = useTranslation();
   const history = useHistory();
   const user = useSelector((state: RootState) => state.auth.user);
   const userType = useSelector(selectUserType);
+  const space = useSelector(selectSpace);
   const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<DeviceStatus | null>(null);
@@ -48,6 +51,12 @@ const TrackingDevices = () => {
     return () => clearTimeout(timer);
   }, [typed]);
 
+  // Another space, other brands and other pages.
+  useEffect(() => {
+    setBrand(null);
+    setPage(1);
+  }, [space]);
+
   useEffect(() => {
     if (!allowed) return;
     let current = true;
@@ -55,6 +64,7 @@ const TrackingDevices = () => {
     setFailed(false);
     trackingService
       .list({
+        space,
         q: q || undefined,
         brand: brand ?? undefined,
         status: status ?? undefined,
@@ -75,7 +85,7 @@ const TrackingDevices = () => {
     return () => {
       current = false;
     };
-  }, [allowed, q, brand, status, activity, page, limit, history]);
+  }, [allowed, space, q, brand, status, activity, page, limit, history]);
 
   if (!user) return <Redirect to="/login" />;
   if (!allowed) return <Redirect to="/app/home" />;
@@ -85,8 +95,8 @@ const TrackingDevices = () => {
 
   return (
     <div className="w-full py-8 space-y-6">
-      <div className={`${CARD} p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4`}>
-        <div className="flex items-center gap-4">
+      <div className={`${CARD} p-4 sm:p-6 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-4`}>
+        <div className="flex flex-shrink-0 items-center gap-4">
           <span className="flex flex-shrink-0 items-center justify-center w-11 h-11 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600 dark:from-blue-900 dark:to-blue-800 dark:text-blue-300">
             <span className="material-symbols-outlined text-2xl" aria-hidden="true">
               devices
@@ -97,7 +107,8 @@ const TrackingDevices = () => {
             <p className="text-sm text-gray-600 dark:text-gray-400">{t("tracking.devices.subtitle")}</p>
           </div>
         </div>
-        <div>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <SpaceSelector />
           <Button
             component={Link}
             to="/app/tracking/new"

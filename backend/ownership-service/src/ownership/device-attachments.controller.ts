@@ -5,6 +5,7 @@ import {
   DeviceAttachmentsService,
 } from './device-attachments.service';
 import { rpc } from './tracking-devices.controller';
+import { Actor } from './actor';
 
 /** A tracked device's attachments, over TCP: their files are the gateway's. */
 @Controller()
@@ -16,33 +17,33 @@ export class DeviceAttachmentsController {
     @Payload()
     {
       code,
-      userId,
+      actor,
       eventId,
       files,
     }: {
       code: string;
-      userId: number;
+      actor: Actor;
       eventId?: string | null;
       files: AttachmentFile[];
     },
   ) {
     return rpc(() =>
-      this.attachments.add(code, userId, eventId ?? null, files),
+      this.attachments.add(code, actor, eventId ?? null, files),
     );
   }
 
   @MessagePattern({ cmd: 'tracking_attachments' })
-  list(@Payload() { code, userId }: { code: string; userId: number }) {
-    return rpc(() => this.attachments.list(code, userId));
+  list(@Payload() { code, actor }: { code: string; actor: Actor }) {
+    return rpc(() => this.attachments.list(code, actor));
   }
 
   @MessagePattern({ cmd: 'tracking_attachment_file' })
-  file(@Payload() { id, userId }: { id: string; userId: number }) {
-    return rpc(() => this.attachments.file(id, userId));
+  file(@Payload() { id, actor }: { id: string; actor: Actor }) {
+    return rpc(() => this.attachments.file(id, actor));
   }
 
   @MessagePattern({ cmd: 'tracking_delete_attachment' })
-  remove(@Payload() { id, userId }: { id: string; userId: number }) {
-    return rpc(() => this.attachments.remove(id, userId));
+  remove(@Payload() { id, actor }: { id: string; actor: Actor }) {
+    return rpc(() => this.attachments.remove(id, actor));
   }
 }

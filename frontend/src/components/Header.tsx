@@ -19,6 +19,7 @@ import { Button, useMantineColorScheme, Menu } from '@mantine/core';
 import E6Logo from "../assets/img/E6.png";
 import { AppDispatch, RootState, persistor } from '../stores/globalStore';
 import Omnisearch from './Omnisearch';
+import { useMembership } from './Tracking/SpaceSelector';
 
 // Each language in its own name, which the people who read it look for.
 const LANGUAGE_OPTIONS = [
@@ -34,6 +35,7 @@ function Header() {
   const { isSidebarOpen, toggleSidebar } = useContext(SidebarContext);
   const dispatch = useDispatch<AppDispatch>();
   const guest = useSelector((state: RootState) => state.auth.guest);
+  const membership = useMembership();
 
   const [isNotificationsMenuOpen, setIsNotificationsMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -79,6 +81,17 @@ function Header() {
           <span className="material-symbols-outlined text-2xl" aria-hidden="true">build_circle</span>
           Service Hub
         </Link>
+        {/* The organization one works for, as on the mock-up (docs/device-tracking.md §6.8). */}
+        {membership && (
+          <Link
+            to="/app/tracking/organization"
+            className="hidden sm:flex items-center gap-1.5 min-w-0 mr-4 lg:mr-auto text-sm font-semibold text-gray-700 dark:text-gray-200 hover:text-customgreen-600 dark:hover:text-customgreen-400"
+            title={t('header.organization')}
+          >
+            <span className="material-symbols-outlined text-lg" aria-hidden="true">apartment</span>
+            <span className="truncate max-w-xs">{membership.name}</span>
+          </Link>
+        )}
         {/* <!-- Search input --> */}
         {/* <Omnisearch /> */}
         <ul className="flex items-center flex-shrink-0 space-x-3 sm:space-x-6">

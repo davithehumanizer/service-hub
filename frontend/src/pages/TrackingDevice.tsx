@@ -44,6 +44,7 @@ const TrackingDevice = () => {
   const { showNotification } = useNotification();
   const user = useSelector((state: RootState) => state.auth.user);
   const userType = useSelector(selectUserType);
+  const membership = useSelector((state: RootState) => state.tracking.membership);
   const [device, setDevice] = useState<TrackedDevice | null>(null);
   const [missing, setMissing] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -192,6 +193,21 @@ const TrackingDevice = () => {
               <Badge color={STATUS_COLORS[device.status]} variant="light" size="lg" style={{ textTransform: "none" }}>
                 {t(`tracking.status.${device.status}`)}
               </Badge>
+              {device.space === "organization" && (
+                <Badge
+                  color="blue"
+                  variant="outline"
+                  size="lg"
+                  style={{ textTransform: "none" }}
+                  leftSection={
+                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                      apartment
+                    </span>
+                  }
+                >
+                  {membership?.name ?? t("tracking.space.organization")}
+                </Badge>
+              )}
               <span className="text-xs text-gray-500 dark:text-gray-400">
                 {t("tracking.forDays", { count: daysSince(device.statusChangedAt) })}
               </span>

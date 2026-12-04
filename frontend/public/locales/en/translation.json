@@ -30,7 +30,9 @@
     "impact": "Impact",
     "myDevicesGroup": "My devices",
     "trackingDevices": "My devices",
-    "trackingRegister": "Register a device"
+    "trackingRegister": "Register a device",
+    "trackingOrganization": "My organization",
+    "adminOrganizations": "Organizations"
   },
   "header": {
     "menu": "Menu",
@@ -44,7 +46,8 @@
     "logOut": "Log out",
     "language": "Language",
     "messages": "Messages",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "organization": "Your organization"
   },
   "omnisearch": {
     "placeholder": "Search for a device, a repairer or a spare part...",
@@ -2315,6 +2318,130 @@
       "removeAction": "Remove",
       "removed": "File removed.",
       "removeFailed": "The file could not be removed."
+    },
+    "space": {
+      "label": "Space",
+      "personal": "Personal",
+      "organization": "Organization"
+    },
+    "organization": {
+      "none": {
+        "title": "You are in no organization",
+        "text": "An organization adds you by e-mail: open the link of its invitation to join it."
+      },
+      "youAre": "Your role: {{role}}",
+      "codePrefix": "its device codes start with {{code}}",
+      "members": "Members",
+      "loadFailed": "Could not load. Try again in a moment.",
+      "you": "(you)",
+      "since": "since {{date}}",
+      "roles": {
+        "manager": "Manager",
+        "member": "Member"
+      },
+      "memberActions": "Actions for {{name}}",
+      "makeRole": {
+        "manager": "Make manager",
+        "member": "Make member"
+      },
+      "roleChanged": "Role changed",
+      "remove": "Remove from the organization",
+      "removeTitle": "Remove this member?",
+      "removeText": "{{name}} will no longer reach the devices of {{organization}}. What they entered stays with the organization.",
+      "removed": "{{name}} removed",
+      "close": "Close",
+      "dismiss": "Cancel",
+      "invite": {
+        "title": "Invite someone",
+        "email": "E-mail address",
+        "role": "Role",
+        "send": "Send the invitation",
+        "terms": "The link is valid for 7 days. Only an account with this address can accept it.",
+        "sent": "Invitation sent to {{email}}",
+        "invalidEmail": "Enter a valid e-mail address"
+      },
+      "pending": "Pending invitations",
+      "expired": "Expired",
+      "expires": "valid until {{date}}",
+      "invitationActions": "Actions for the invitation to {{email}}",
+      "resend": "Send again by e-mail",
+      "copyLink": "Get a link to copy",
+      "cancel": "Cancel the invitation",
+      "cancelled": "Invitation cancelled",
+      "link": {
+        "title": "Invitation link",
+        "notSent": "The e-mail to {{email}} did not leave. Copy this link and send it yourself.",
+        "explain": "Only {{email}} can accept it, signed in with that address. Any earlier link to this invitation no longer works.",
+        "copy": "Copy the link"
+      },
+      "errors": {
+        "generic": "That did not work. Try again in a moment.",
+        "LAST_MANAGER": "An organization keeps at least one manager: make someone else manager first.",
+        "MANAGERS_ONLY": "Only a manager of the organization can do this.",
+        "MEMBER_NOT_FOUND": "This person is no longer a member.",
+        "ALREADY_MEMBER": "This person is already a member.",
+        "ALREADY_IN_AN_ORGANIZATION": "You are already in an organization: an account belongs to one organization for now.",
+        "INVITATION_NOT_FOUND": "This link does not lead to an invitation any more. Ask for a new one.",
+        "INVITATION_EXPIRED": "This invitation has expired. Ask for a new one.",
+        "INVITATION_CLOSED": "This invitation was already answered or cancelled.",
+        "INVITATION_FOR_ANOTHER_EMAIL": "This invitation is for another e-mail address.",
+        "ORGANIZATION_CODE_TAKEN": "This code is already another organization's.",
+        "ORGANIZATION_CODE_INVALID": "2 to 6 letters or digits, SH excepted."
+      }
+    },
+    "invitation": {
+      "noLink": {
+        "title": "No invitation here",
+        "text": "This page opens from the link in an invitation e-mail."
+      },
+      "signIn": {
+        "title": "You are invited to an organization",
+        "text": "Sign in, or create your account, with the address the invitation was sent to. You will come back here.",
+        "login": "Sign in",
+        "create": "Create an account"
+      },
+      "unusable": "This invitation can no longer be used",
+      "declined": {
+        "title": "Invitation declined",
+        "text": "You will not join {{name}}. Its managers can invite you again."
+      },
+      "expired": "It has expired. Ask {{name}} for a new one.",
+      "closed": "It was already answered or cancelled.",
+      "alreadyHere": "You are already a member of {{name}}.",
+      "toDevices": "Go to the devices",
+      "title": "Join {{name}}",
+      "alreadyElsewhere": "You are already in {{name}}: an account belongs to one organization for now.",
+      "otherAccount": "This invitation was sent to {{email}}. Sign in with that address to answer it.",
+      "text": "{{name}} invites you to join it. Role: {{role}}.",
+      "consequence": "You will see and update the devices of {{name}}. Your own devices stay yours.",
+      "accept": "Accept",
+      "decline": "Decline",
+      "welcome": "Welcome to {{name}}"
+    },
+    "adminOrganizations": {
+      "title": "Organizations",
+      "subtitle": "Create an organization and invite its first manager. You do not see its devices.",
+      "create": "New organization",
+      "name": "Name",
+      "code": "Code",
+      "managerEmail": "Manager's e-mail",
+      "codeHelp": "2 to 6 letters or digits, SH excepted. It starts the codes of the organization's devices and never changes.",
+      "createAndInvite": "Create and invite",
+      "created": "{{name}} created",
+      "nameRequired": "Enter a name",
+      "list": "All organizations",
+      "empty": "No organization yet.",
+      "members_one": "{{count}} member",
+      "members_other": "{{count}} members",
+      "rename": "Rename",
+      "inviteManager": "Invite a manager",
+      "managers": "Managers: {{emails}}",
+      "noManager": "No manager yet",
+      "invited": "Invited: {{email}} ({{role}})",
+      "renameTitle": "Rename the organization",
+      "inviteTitle": "Invite a manager to {{name}}",
+      "codeStays": "Its code, {{code}}, stays.",
+      "save": "Save"
     }
   }
 }

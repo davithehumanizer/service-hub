@@ -8,6 +8,7 @@ import {
 } from './device-events.service';
 import { DeviceAttachmentsService } from './device-attachments.service';
 import { rpc } from './tracking-devices.controller';
+import { Actor } from './actor';
 
 /** A tracked device's history, over TCP, for the gateway's /api/v1/tracking. */
 @Controller()
@@ -18,10 +19,10 @@ export class DeviceEventsController {
   ) {}
 
   /** Each event with its photos and PDFs. */
-  private async withAttachments(events: EventView[], userId: number) {
+  private async withAttachments(events: EventView[], actor: Actor) {
     const byEvent = await this.attachments.ofEvents(
       events.map((e) => e.id),
-      userId,
+      actor,
     );
     return events.map((e) => ({ ...e, attachments: byEvent[e.id] ?? [] }));
   }
@@ -31,16 +32,16 @@ export class DeviceEventsController {
     @Payload()
     {
       code,
-      userId,
+      actor,
       event,
     }: {
       code: string;
-      userId: number;
+      actor: Actor;
       event: EventInput & { type: string; occurredAt: string; status?: string };
     },
   ) {
     return rpc(async () => ({
-      ...(await this.events.add(code, userId, event)),
+      ...(await this.events.add(code, actor, event)),
       attachments: [],
     }));
   }
@@ -48,9 +49,9 @@ export class DeviceEventsController {
   @MessagePattern({ cmd: 'tracking_change_status' })
   changeStatus(
     @Payload()
-    { code, userId, status }: { code: string; userId: number; status: string },
+    { code, actor, status }: { code: string; actor: Actor; status: string },
   ) {
-    return rpc(() => this.events.changeStatus(code, userId, status));
+    return rpc(() => this.events.changeStatus(code, actor, status));
   }
 
   @MessagePattern({ cmd: 'tracking_timeline' })
@@ -58,37 +59,37 @@ export class DeviceEventsController {
     @Payload()
     {
       code,
-      userId,
+      actor,
       query,
     }: {
       code: string;
-      userId: number;
+      actor: Actor;
       query?: TimelineQuery;
     },
   ) {
     return rpc(async () => {
-      const page = await this.events.timeline(code, userId, query);
-      return { ...page, items: await this.withAttachments(page.items, userId) };
+      const page = await this.events.timeline(code, actor, query);
+      return { ...page, items: await this.withAttachments(page.items, actor) };
     });
   }
 
   @MessagePattern({ cmd: 'tracking_update_event' })
   update(
     @Payload()
-    { id, userId, changes }: { id: string; userId: number; changes: EventInput },
+    { id, actor, changes }: { id: string; actor: Actor; changes: EventInput },
   ) {
     return rpc(async () => {
-      const event = await this.events.update(id, userId, changes);
-      return (await this.withAttachments([event], userId))[0];
+      const event = await this.events.update(id, actor, changes);
+      return (await this.withAttachments([event], actor))[0];
     });
   }
 
   /** Its attachments go with it: their keys come back, for their files. */
   @MessagePattern({ cmd: 'tracking_delete_event' })
-  remove(@Payload() { id, userId }: { id: string; userId: number }) {
+  remove(@Payload() { id, actor }: { id: string; actor: Actor }) {
     return rpc(async () => {
       const storageKeys = await this.attachments.keysOfEvent(id);
-      return { ...(await this.events.remove(id, userId)), storageKeys };
+      return { ...(await this.events.remove(id, actor)), storageKeys };
     });
   }
 }

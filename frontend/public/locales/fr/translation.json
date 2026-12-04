@@ -30,7 +30,9 @@
     "impact": "Impact",
     "myDevicesGroup": "Mes appareils",
     "trackingDevices": "Mes appareils",
-    "trackingRegister": "Enregistrer un appareil"
+    "trackingRegister": "Enregistrer un appareil",
+    "trackingOrganization": "Mon organisation",
+    "adminOrganizations": "Organisations"
   },
   "header": {
     "menu": "Menu",
@@ -44,7 +46,8 @@
     "logOut": "Déconnexion",
     "language": "Langue",
     "messages": "Messages",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "organization": "Votre organisation"
   },
   "omnisearch": {
     "placeholder": "Rechercher un appareil, un réparateur ou une pièce détachée...",
@@ -2315,6 +2318,130 @@
       "removeAction": "Retirer",
       "removed": "Fichier retiré.",
       "removeFailed": "Le fichier n'a pas pu être retiré."
+    },
+    "space": {
+      "label": "Espace",
+      "personal": "Personnel",
+      "organization": "Organisation"
+    },
+    "organization": {
+      "none": {
+        "title": "Vous n'êtes dans aucune organisation",
+        "text": "Une organisation vous ajoute par e-mail : ouvrez le lien de son invitation pour la rejoindre."
+      },
+      "youAre": "Votre rôle : {{role}}",
+      "codePrefix": "les codes de ses appareils commencent par {{code}}",
+      "members": "Membres",
+      "loadFailed": "Chargement impossible. Réessayez dans un instant.",
+      "you": "(vous)",
+      "since": "depuis le {{date}}",
+      "roles": {
+        "manager": "Responsable",
+        "member": "Membre"
+      },
+      "memberActions": "Actions pour {{name}}",
+      "makeRole": {
+        "manager": "Nommer responsable",
+        "member": "Passer membre"
+      },
+      "roleChanged": "Rôle modifié",
+      "remove": "Retirer de l'organisation",
+      "removeTitle": "Retirer ce membre ?",
+      "removeText": "{{name}} n'aura plus accès aux appareils de {{organization}}. Ce qu'il ou elle a saisi reste à l'organisation.",
+      "removed": "{{name}} retiré(e)",
+      "close": "Fermer",
+      "dismiss": "Annuler",
+      "invite": {
+        "title": "Inviter quelqu'un",
+        "email": "Adresse e-mail",
+        "role": "Rôle",
+        "send": "Envoyer l'invitation",
+        "terms": "Le lien est valable 7 jours. Seul un compte avec cette adresse peut l'accepter.",
+        "sent": "Invitation envoyée à {{email}}",
+        "invalidEmail": "Saisissez une adresse e-mail valide"
+      },
+      "pending": "Invitations en attente",
+      "expired": "Expirée",
+      "expires": "valable jusqu'au {{date}}",
+      "invitationActions": "Actions pour l'invitation de {{email}}",
+      "resend": "Renvoyer par e-mail",
+      "copyLink": "Obtenir un lien à copier",
+      "cancel": "Annuler l'invitation",
+      "cancelled": "Invitation annulée",
+      "link": {
+        "title": "Lien d'invitation",
+        "notSent": "L'e-mail à {{email}} n'est pas parti. Copiez ce lien et envoyez-le vous-même.",
+        "explain": "Seul {{email}} peut l'accepter, connecté avec cette adresse. Tout lien précédent de cette invitation ne fonctionne plus.",
+        "copy": "Copier le lien"
+      },
+      "errors": {
+        "generic": "Cela n'a pas fonctionné. Réessayez dans un instant.",
+        "LAST_MANAGER": "Une organisation garde au moins un responsable : nommez d'abord quelqu'un d'autre responsable.",
+        "MANAGERS_ONLY": "Seul un responsable de l'organisation peut faire cela.",
+        "MEMBER_NOT_FOUND": "Cette personne n'est plus membre.",
+        "ALREADY_MEMBER": "Cette personne est déjà membre.",
+        "ALREADY_IN_AN_ORGANIZATION": "Vous êtes déjà dans une organisation : un compte n'appartient qu'à une organisation pour l'instant.",
+        "INVITATION_NOT_FOUND": "Ce lien ne mène plus à une invitation. Demandez-en une nouvelle.",
+        "INVITATION_EXPIRED": "Cette invitation a expiré. Demandez-en une nouvelle.",
+        "INVITATION_CLOSED": "Cette invitation a déjà reçu une réponse ou a été annulée.",
+        "INVITATION_FOR_ANOTHER_EMAIL": "Cette invitation est destinée à une autre adresse e-mail.",
+        "ORGANIZATION_CODE_TAKEN": "Ce code est déjà celui d'une autre organisation.",
+        "ORGANIZATION_CODE_INVALID": "2 à 6 lettres ou chiffres, sauf SH."
+      }
+    },
+    "invitation": {
+      "noLink": {
+        "title": "Aucune invitation ici",
+        "text": "Cette page s'ouvre depuis le lien d'un e-mail d'invitation."
+      },
+      "signIn": {
+        "title": "Vous êtes invité(e) dans une organisation",
+        "text": "Connectez-vous, ou créez votre compte, avec l'adresse à laquelle l'invitation a été envoyée. Vous reviendrez ici.",
+        "login": "Se connecter",
+        "create": "Créer un compte"
+      },
+      "unusable": "Cette invitation n'est plus utilisable",
+      "declined": {
+        "title": "Invitation refusée",
+        "text": "Vous ne rejoindrez pas {{name}}. Ses responsables peuvent vous inviter de nouveau."
+      },
+      "expired": "Elle a expiré. Demandez-en une nouvelle à {{name}}.",
+      "closed": "Elle a déjà reçu une réponse ou a été annulée.",
+      "alreadyHere": "Vous êtes déjà membre de {{name}}.",
+      "toDevices": "Voir les appareils",
+      "title": "Rejoindre {{name}}",
+      "alreadyElsewhere": "Vous êtes déjà dans {{name}} : un compte n'appartient qu'à une organisation pour l'instant.",
+      "otherAccount": "Cette invitation a été envoyée à {{email}}. Connectez-vous avec cette adresse pour y répondre.",
+      "text": "{{name}} vous invite à la rejoindre. Rôle : {{role}}.",
+      "consequence": "Vous verrez et mettrez à jour les appareils de {{name}}. Vos propres appareils restent les vôtres.",
+      "accept": "Accepter",
+      "decline": "Refuser",
+      "welcome": "Bienvenue dans {{name}}"
+    },
+    "adminOrganizations": {
+      "title": "Organisations",
+      "subtitle": "Créez une organisation et invitez son premier responsable. Vous ne voyez pas ses appareils.",
+      "create": "Nouvelle organisation",
+      "name": "Nom",
+      "code": "Sigle",
+      "managerEmail": "E-mail du responsable",
+      "codeHelp": "2 à 6 lettres ou chiffres, sauf SH. Il commence les codes des appareils de l'organisation et ne change jamais.",
+      "createAndInvite": "Créer et inviter",
+      "created": "{{name}} créée",
+      "nameRequired": "Saisissez un nom",
+      "list": "Toutes les organisations",
+      "empty": "Aucune organisation pour l'instant.",
+      "members_one": "{{count}} membre",
+      "members_other": "{{count}} membres",
+      "rename": "Renommer",
+      "inviteManager": "Inviter un responsable",
+      "managers": "Responsables : {{emails}}",
+      "noManager": "Pas encore de responsable",
+      "invited": "Invité(e) : {{email}} ({{role}})",
+      "renameTitle": "Renommer l'organisation",
+      "inviteTitle": "Inviter un responsable dans {{name}}",
+      "codeStays": "Son sigle, {{code}}, ne change pas.",
+      "save": "Enregistrer"
     }
   }
 }

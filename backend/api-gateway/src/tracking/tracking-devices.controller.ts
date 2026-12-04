@@ -36,17 +36,18 @@ import {
   UpdateTrackedDeviceDto,
 } from './dto/tracked-device.dto';
 import { ChangeStatusDto } from './dto/device-event.dto';
-import { callService, NOT_SIGNED_IN, User, userOf } from './tracking-rpc';
+import { callService, localeOf, NOT_SIGNED_IN, User } from './tracking-rpc';
+import { ActorResolver } from 'src/organizations/actor';
 
-type Stored = Omit<TrackedDeviceDto, 'model' | 'variant'>;
-
-const localeOf = (acceptLanguage?: string) =>
-  (acceptLanguage || 'en').split(/[,;]/)[0].trim().slice(0, 2);
+type Stored = Omit<TrackedDeviceDto, 'model' | 'variant' | 'space'> & {
+  organizationId: string | null;
+};
 
 /**
  * The device tracking module (docs/device-tracking.md): the signed-in
- * user's devices, designated by their code, each with its model. Someone
- * else's device answers 404, as one that does not exist.
+ * user's devices and their organization's, designated by their code, each
+ * with its model. A device out of reach answers 404, as one that does not
+ * exist.
  */
 @ApiTags('Device tracking')
 @Controller('tracking/devices')
@@ -58,6 +59,7 @@ export class TrackingDevicesController {
     @Inject('OWNERSHIP_SERVICE') private readonly ownership: ClientProxy,
     @Inject('DEVICES_SERVICE') private readonly devices: ClientProxy,
     private readonly resolver: DeviceModelResolver,
+    private readonly actors: ActorResolver,
   ) {}
 
   @Permissions('tracking.use')
@@ -65,7 +67,7 @@ export class TrackingDevicesController {
   @ApiOperation({
     summary: 'Register a device',
     description:
-      'A model, a variant of it, or both; or, without them, a device typed in by hand. The device gets a code fixed for life; two identical devices get two codes.',
+      "A model, a variant of it, or both; or, without them, a device typed in by hand. The device gets a code fixed for life; two identical devices get two codes. In the organization's space, the code carries its prefix and the device starts as received.",
   })
   @ApiBody({ type: RegisterTrackedDeviceDto })
   @ApiResponse({ status: 201, type: TrackedDeviceDto })
@@ -74,21 +76,26 @@ export class TrackingDevicesController {
     description: 'No model nor variant, or a variant of another model.',
   })
   @ApiResponse({ status: 403, description: NOT_SIGNED_IN })
+  @ApiResponse({
+    status: 403,
+    description: 'NOT_IN_AN_ORGANIZATION, for the organization space.',
+  })
   @ApiResponse({ status: 404, description: 'Unknown model or variant.' })
   async register(
     @Request() req: User,
     @Body() body: RegisterTrackedDeviceDto,
     @Headers('accept-language') acceptLanguage?: string,
   ): Promise<TrackedDeviceDto> {
-    const userId = userOf(req);
-    const { typed, ...given } = body;
+    const actor = await this.actors.of(req);
+    const { typed, space, ...given } = body;
     const { modelId, deviceId } = await this.resolver.resolve(
       given.modelId == null && given.deviceId == null && typed
         ? { modelId: await this.modelOfTyped(typed, authorOf(req)) }
         : given,
     );
     const device = await this.call<Stored>('tracking_register_device', {
-      userId,
+      actor,
+      space,
       device: { ...given, modelId, deviceId },
     });
     const [withModel] = await this.withModels([device], acceptLanguage);
@@ -98,9 +105,9 @@ export class TrackingDevicesController {
   @Permissions('tracking.use')
   @Get()
   @ApiOperation({
-    summary: "List and search the signed-in user's devices",
+    summary: "List and search the devices of one of the signed-in user's spaces",
     description:
-      'The latest registered first. `q` looks in the code, the brand, the model, the name and the serial number.',
+      'The latest registered first. `q` looks in the code, the brand, the model, the name and the serial number; a whole code is found in either space.',
   })
   @ApiResponse({ status: 200, type: TrackedDevicePageDto })
   @ApiResponse({ status: 400, description: 'An invalid filter.' })
@@ -110,11 +117,13 @@ export class TrackingDevicesController {
     @Query() query: TrackedDevicesQueryDto,
     @Headers('accept-language') acceptLanguage?: string,
   ): Promise<TrackedDevicePageDto> {
-    const userId = userOf(req);
+    const actor = await this.actors.of(req);
+    const space = query.space;
     // Brands and model names live in the catalogue: matched here on the
-    // models of the user's own devices, a handful.
+    // models of the space's devices, a handful.
     const ids = await this.call<number[]>('tracking_device_model_ids', {
-      userId,
+      actor,
+      space,
     });
     const models = await this.resolver.models(ids, localeOf(acceptLanguage));
     const q = query.q?.trim() || undefined;
@@ -134,7 +143,8 @@ export class TrackingDevicesController {
       total: number;
       exactCode: string | null;
     }>('tracking_list_devices', {
-      userId,
+      actor,
+      space,
       q,
       qModelIds,
       modelIds,
@@ -158,14 +168,14 @@ export class TrackingDevicesController {
   @Permissions('tracking.use')
   @Get(':code')
   @ApiOperation({
-    summary: 'Get one of the signed-in user’s devices',
+    summary: 'Get a device the signed-in user reaches',
     description:
       'By its code, typed any way: any case, with or without the dash, O for 0, I or L for 1. With the figures of its overview.',
   })
   @ApiParam({ name: 'code', type: 'string', example: 'SH-7K3F9Q' })
   @ApiResponse({ status: 200, type: TrackedDeviceDto })
   @ApiResponse({ status: 403, description: NOT_SIGNED_IN })
-  @ApiResponse({ status: 404, description: 'No such device of this user.' })
+  @ApiResponse({ status: 404, description: 'No such device within the signed-in user’s reach.' })
   async get(
     @Request() req: User,
     @Param('code') code: string,
@@ -173,7 +183,7 @@ export class TrackingDevicesController {
   ): Promise<TrackedDeviceDto> {
     const device = await this.call<Stored>('tracking_get_device', {
       code,
-      userId: userOf(req),
+      actor: await this.actors.of(req),
     });
     const [withModel] = await this.withModels([device], acceptLanguage);
     return withModel;
@@ -182,7 +192,7 @@ export class TrackingDevicesController {
   @Permissions('tracking.use')
   @Patch(':code')
   @ApiOperation({
-    summary: 'Change one of the signed-in user’s devices',
+    summary: 'Change a device the signed-in user reaches',
     description:
       'Only the fields sent change; `null` clears the name, the serial number or the variant. A new model drops the variant of the former one. The code never changes.',
   })
@@ -191,19 +201,19 @@ export class TrackingDevicesController {
   @ApiResponse({ status: 200, type: TrackedDeviceDto })
   @ApiResponse({ status: 400, description: 'A variant of another model.' })
   @ApiResponse({ status: 403, description: NOT_SIGNED_IN })
-  @ApiResponse({ status: 404, description: 'No such device of this user.' })
+  @ApiResponse({ status: 404, description: 'No such device within the signed-in user’s reach.' })
   async update(
     @Request() req: User,
     @Param('code') code: string,
     @Body() body: UpdateTrackedDeviceDto,
     @Headers('accept-language') acceptLanguage?: string,
   ): Promise<TrackedDeviceDto> {
-    const userId = userOf(req);
+    const actor = await this.actors.of(req);
     const changes: UpdateTrackedDeviceDto = { ...body };
     if (body.modelId != null || body.deviceId != null) {
       const current = await this.call<Stored>('tracking_get_device', {
         code,
-        userId,
+        actor,
       });
       if (body.deviceId != null) {
         // A variant of the model given, or of the device's own.
@@ -222,7 +232,7 @@ export class TrackingDevicesController {
     }
     const device = await this.call<Stored>('tracking_update_device', {
       code,
-      userId,
+      actor,
       changes,
     });
     const [withModel] = await this.withModels([device], acceptLanguage);
@@ -232,7 +242,7 @@ export class TrackingDevicesController {
   @Permissions('tracking.use')
   @Post(':code/status')
   @ApiOperation({
-    summary: 'Change the status of one of the signed-in user’s devices',
+    summary: 'Change the status of a device the signed-in user reaches',
     description:
       'Recorded in its history as a status change, and the time in the status starts again. The same status changes nothing.',
   })
@@ -241,7 +251,7 @@ export class TrackingDevicesController {
   @ApiResponse({ status: 201, type: TrackedDeviceDto })
   @ApiResponse({ status: 400, description: 'Not a status.' })
   @ApiResponse({ status: 403, description: NOT_SIGNED_IN })
-  @ApiResponse({ status: 404, description: 'No such device of this user.' })
+  @ApiResponse({ status: 404, description: 'No such device within the signed-in user’s reach.' })
   async changeStatus(
     @Request() req: User,
     @Param('code') code: string,
@@ -250,7 +260,7 @@ export class TrackingDevicesController {
   ): Promise<TrackedDeviceDto> {
     const device = await this.call<Stored>('tracking_change_status', {
       code,
-      userId: userOf(req),
+      actor: await this.actors.of(req),
       status: body.status,
     });
     const [withModel] = await this.withModels([device], acceptLanguage);
@@ -260,21 +270,21 @@ export class TrackingDevicesController {
   @Permissions('tracking.use')
   @Delete(':code')
   @ApiOperation({
-    summary: 'Archive one of the signed-in user’s devices',
+    summary: 'Archive a device the signed-in user reaches',
     description:
       'It leaves every list and its code no longer opens it; its history is kept, and so are its repair journeys.',
   })
   @ApiParam({ name: 'code', type: 'string', example: 'SH-7K3F9Q' })
   @ApiResponse({ status: 200, description: 'Archived.' })
   @ApiResponse({ status: 403, description: NOT_SIGNED_IN })
-  @ApiResponse({ status: 404, description: 'No such device of this user.' })
-  archive(
+  @ApiResponse({ status: 404, description: 'No such device within the signed-in user’s reach.' })
+  async archive(
     @Request() req: User,
     @Param('code') code: string,
   ): Promise<{ success: true }> {
     return this.call('tracking_archive_device', {
       code,
-      userId: userOf(req),
+      actor: await this.actors.of(req),
     });
   }
 
@@ -318,6 +328,7 @@ export class TrackingDevicesController {
     return devices.map((d) => ({
       id: d.id,
       code: d.code,
+      space: d.organizationId ? 'organization' : 'personal',
       modelId: d.modelId,
       deviceId: d.deviceId,
       nickname: d.nickname,

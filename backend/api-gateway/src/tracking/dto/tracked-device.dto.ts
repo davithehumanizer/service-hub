@@ -40,6 +40,9 @@ export const DEVICE_STATUSES = [
 
 export const PAGE_SIZES = [10, 25, 50] as const;
 
+/** The user's own devices, or their organization's. */
+export const SPACES = ['personal', 'organization'] as const;
+
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
@@ -130,6 +133,15 @@ export class RegisterTrackedDeviceDto {
   @Optional()
   @IsDateString()
   acquiredAt?: string;
+
+  @ApiPropertyOptional({
+    enum: SPACES,
+    default: 'personal',
+    description: "The organization's space needs its member",
+  })
+  @Optional()
+  @IsIn(SPACES)
+  space?: (typeof SPACES)[number];
 }
 
 export class UpdateTrackedDeviceDto {
@@ -190,6 +202,11 @@ export class UpdateTrackedDeviceDto {
 
 export class TrackedDevicesQueryDto {
   static name = 'TrackedDevice.Query';
+
+  @ApiPropertyOptional({ enum: SPACES, default: 'personal' })
+  @IsOptional()
+  @IsIn(SPACES)
+  space?: (typeof SPACES)[number];
 
   @ApiPropertyOptional({
     description:
@@ -297,6 +314,12 @@ export class TrackedDeviceDto {
     example: 'SH-7K3F9Q',
   })
   code: string;
+
+  @ApiProperty({
+    enum: SPACES,
+    description: "Whose it is: the user's own, or their organization's",
+  })
+  space: (typeof SPACES)[number];
 
   @ApiProperty({ example: 877165 })
   modelId: number;

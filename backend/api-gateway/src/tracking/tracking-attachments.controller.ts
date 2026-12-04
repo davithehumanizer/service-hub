@@ -48,8 +48,8 @@ import {
   deleteFiles,
   NOT_SIGNED_IN,
   User,
-  userOf,
 } from './tracking-rpc';
+import { ActorResolver } from 'src/organizations/actor';
 
 /** Never under /api/uploads, which refuses this folder. */
 export const ATTACHMENTS_FOLDER = `${PRIVATE_FOLDER}/tracking`;
@@ -91,6 +91,7 @@ export class TrackingAttachmentsController {
   constructor(
     @Inject('OWNERSHIP_SERVICE') private readonly ownership: ClientProxy,
     private readonly storage: StorageService,
+    private readonly actors: ActorResolver,
   ) {}
 
   @Permissions('tracking.use')
@@ -136,7 +137,7 @@ export class TrackingAttachmentsController {
     @UploadedFiles() files: Express.Multer.File[],
     @Body() body: AddAttachmentsDto,
   ): Promise<DeviceAttachmentDto[]> {
-    const userId = userOf(req);
+    const actor = await this.actors.of(req);
     if (!files?.length) throw new BadRequestException('No file to attach');
     const stored: {
       storageKey: string;
@@ -161,7 +162,7 @@ export class TrackingAttachmentsController {
       }
       return await this.call('tracking_add_attachments', {
         code,
-        userId,
+        actor,
         eventId: body.eventId ?? null,
         files: stored,
       });
@@ -185,12 +186,15 @@ export class TrackingAttachmentsController {
   @ApiParam({ name: 'code', type: 'string', example: 'SH-7K3F9Q' })
   @ApiResponse({ status: 200, type: [DeviceAttachmentDto] })
   @ApiResponse({ status: 403, description: NOT_SIGNED_IN })
-  @ApiResponse({ status: 404, description: 'No such device of this user.' })
-  list(
+  @ApiResponse({ status: 404, description: 'No such device within the signed-in user’s reach.' })
+  async list(
     @Request() req: User,
     @Param('code') code: string,
   ): Promise<DeviceAttachmentDto[]> {
-    return this.call('tracking_attachments', { code, userId: userOf(req) });
+    return this.call('tracking_attachments', {
+      code,
+      actor: await this.actors.of(req),
+    });
   }
 
   @Permissions('tracking.use')
@@ -215,7 +219,7 @@ export class TrackingAttachmentsController {
       storageKey: string;
       mimeType: string;
       originalName: string;
-    }>('tracking_attachment_file', { id, userId: userOf(req) });
+    }>('tracking_attachment_file', { id, actor: await this.actors.of(req) });
     const bytes = await this.storage.getFile(ref.storageKey);
     // The headers /api/uploads sets, and no copy kept after a transfer.
     res.set({
@@ -251,7 +255,7 @@ export class TrackingAttachmentsController {
   ): Promise<{ success: true }> {
     const { storageKey } = await this.call<{ storageKey: string }>(
       'tracking_delete_attachment',
-      { id, userId: userOf(req) },
+      { id, actor: await this.actors.of(req) },
     );
     await deleteFiles(this.logger, this.storage, [storageKey]);
     return { success: true };

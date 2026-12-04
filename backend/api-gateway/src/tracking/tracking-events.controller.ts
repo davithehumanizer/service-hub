@@ -37,14 +37,15 @@ import {
   deleteFiles,
   NOT_SIGNED_IN,
   User,
-  userOf,
 } from './tracking-rpc';
+import { ActorResolver } from 'src/organizations/actor';
 
-const NO_DEVICE = 'No such device of this user.';
+const NO_DEVICE = 'No such device within the signed-in user’s reach.';
 
 /**
  * A tracked device's history (docs/device-tracking.md §6.4 to §6.6): the
- * interventions its holder enters, and what the system records.
+ * interventions its holder enters, a person or an organization's members,
+ * and what the system records.
  */
 @ApiTags('Device tracking')
 @Controller('tracking')
@@ -55,6 +56,7 @@ export class TrackingEventsController {
   constructor(
     @Inject('OWNERSHIP_SERVICE') private readonly ownership: ClientProxy,
     private readonly storage: StorageService,
+    private readonly actors: ActorResolver,
   ) {}
 
   @Permissions('tracking.use')
@@ -73,14 +75,14 @@ export class TrackingEventsController {
   })
   @ApiResponse({ status: 403, description: NOT_SIGNED_IN })
   @ApiResponse({ status: 404, description: NO_DEVICE })
-  add(
+  async add(
     @Request() req: User,
     @Param('code') code: string,
     @Body() body: CreateDeviceEventDto,
   ): Promise<DeviceEventDto> {
     return this.call('tracking_add_event', {
       code,
-      userId: userOf(req),
+      actor: await this.actors.of(req),
       event: body,
     });
   }
@@ -97,14 +99,14 @@ export class TrackingEventsController {
   @ApiResponse({ status: 400, description: 'An invalid filter.' })
   @ApiResponse({ status: 403, description: NOT_SIGNED_IN })
   @ApiResponse({ status: 404, description: NO_DEVICE })
-  timeline(
+  async timeline(
     @Request() req: User,
     @Param('code') code: string,
     @Query() query: TimelineQueryDto,
   ): Promise<TimelinePageDto> {
     return this.call('tracking_timeline', {
       code,
-      userId: userOf(req),
+      actor: await this.actors.of(req),
       query: { type: query.type, source: query.source, offset: query.offset },
     });
   }
@@ -128,14 +130,14 @@ export class TrackingEventsController {
     description: `${NOT_SIGNED_IN} Or not its author, or a system entry.`,
   })
   @ApiResponse({ status: 404, description: 'No such event of this user.' })
-  update(
+  async update(
     @Request() req: User,
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: UpdateDeviceEventDto,
   ): Promise<DeviceEventDto> {
     return this.call('tracking_update_event', {
       id,
-      userId: userOf(req),
+      actor: await this.actors.of(req),
       changes: body,
     });
   }
@@ -162,7 +164,7 @@ export class TrackingEventsController {
     const { storageKeys, ...result } = await this.call<{
       success: true;
       storageKeys: string[];
-    }>('tracking_delete_event', { id, userId: userOf(req) });
+    }>('tracking_delete_event', { id, actor: await this.actors.of(req) });
     await deleteFiles(this.logger, this.storage, storageKeys ?? []);
     return result;
   }

@@ -816,6 +816,39 @@ et 7.
   lui-même. Le retrait, dans la timeline, des champs saisis par un autre espace
   vient avec le transfert (lot 5).
 
+**Lot 4, choix faits en codant (04/12)** :
+- à chaque appel, la gateway demande à `user-management` l'organisation de
+  l'utilisateur (`organization_membership`) et transmet l'acteur
+  `{userId, organizationId, organizationCode, orgRole}`. Un membre retiré perd
+  l'accès dès l'appel suivant, sans se reconnecter ;
+- `space=personal|organization` porte sur la liste, l'enregistrement et les
+  marques du filtre. La fiche, la timeline et les pièces jointes trouvent
+  l'appareil dans l'un ou l'autre espace, et un code entier tapé dans la
+  recherche l'ouvre où qu'il soit ;
+- un appareil enregistré par une organisation prend son sigle en préfixe et
+  le statut « Reçu ». Ses entrées, `registered` et changements de statut
+  compris, sont au nom de l'organisation (`authorOrganizationId`) et
+  `verified` ;
+- un membre modifie ses saisies, un responsable toutes celles de
+  l'organisation. Les saisies faites dans un autre espace restent en lecture
+  seule. Le temps passé et le coût de la fiche comptent toutes les saisies de
+  l'espace détenteur ;
+- seul le hash du jeton est gardé : « Copier le lien » en crée donc un
+  nouveau, comme « Renvoyer », et l'ancien cesse de fonctionner. Le lien
+  revient dans la réponse à qui invite, pour le cas où l'e-mail ne part pas ;
+- une nouvelle invitation à la même adresse remplace celle en attente ;
+- une organisation garde au moins un responsable. Tout membre voit la liste
+  des membres, seul un responsable la modifie ;
+- le sigle ne change jamais, le nom se renomme. L'admin peut inviter de
+  nouveau un responsable ;
+- les refus sont des codes (`LAST_MANAGER`, `MANAGERS_ONLY`…) que le front
+  traduit ;
+- côté invité, le jeton du `#` est gardé dans le `localStorage` le temps de se
+  connecter ou de créer son compte, puis retiré de l'adresse. Il est effacé
+  dès que l'invitation est acceptée, refusée ou inutilisable ;
+- « Mon organisation » n'apparaît dans le menu qu'aux membres.
+  L'organisation de l'utilisateur est relue à chaque visite.
+
 Chaque lot fait l'objet de ses propres commits (conventional commits, corps qui
 explique pourquoi) et n'est commité qu'après relecture.
 

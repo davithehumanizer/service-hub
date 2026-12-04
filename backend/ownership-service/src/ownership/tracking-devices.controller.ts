@@ -6,6 +6,7 @@ import {
   TrackingDevicesService,
 } from './tracking-devices.service';
 import { DeviceEventsService } from './device-events.service';
+import { Actor, Space } from './actor';
 
 // An HttpException thrown here would reach the gateway as "Internal server
 // error": its message and its status are passed on instead.
@@ -42,14 +43,16 @@ export class TrackingDevicesController {
   register(
     @Payload()
     {
-      userId,
+      actor,
       device,
+      space,
     }: {
-      userId: number;
+      actor: Actor;
       device: TrackedDeviceChanges & { modelId: number };
+      space?: Space;
     },
   ) {
-    return rpc(() => this.devices.register(userId, revive(device)));
+    return rpc(() => this.devices.register(actor, revive(device), space));
   }
 
   /** Each device with how many interventions it had, and the latest. */
@@ -70,18 +73,18 @@ export class TrackingDevicesController {
   }
 
   @MessagePattern({ cmd: 'tracking_device_model_ids' })
-  modelIds(@Payload() { userId }: { userId: number }) {
-    return rpc(() => this.devices.modelIds(userId));
+  modelIds(@Payload() { actor, space }: { actor: Actor; space?: Space }) {
+    return rpc(() => this.devices.modelIds(actor, space));
   }
 
   /** The device and its overview's figures. */
   @MessagePattern({ cmd: 'tracking_get_device' })
-  get(@Payload() { code, userId }: { code: string; userId: number }) {
+  get(@Payload() { code, actor }: { code: string; actor: Actor }) {
     return rpc(async () => {
-      const device = await this.devices.get(code, userId);
+      const device = await this.devices.get(code, actor);
       return {
         ...device,
-        indicators: await this.events.indicators(device, userId),
+        indicators: await this.events.indicators(device),
       };
     });
   }
@@ -91,19 +94,19 @@ export class TrackingDevicesController {
     @Payload()
     {
       code,
-      userId,
+      actor,
       changes,
     }: {
       code: string;
-      userId: number;
+      actor: Actor;
       changes: TrackedDeviceChanges;
     },
   ) {
-    return rpc(() => this.devices.update(code, userId, revive(changes)));
+    return rpc(() => this.devices.update(code, actor, revive(changes)));
   }
 
   @MessagePattern({ cmd: 'tracking_archive_device' })
-  archive(@Payload() { code, userId }: { code: string; userId: number }) {
-    return rpc(() => this.devices.archive(code, userId));
+  archive(@Payload() { code, actor }: { code: string; actor: Actor }) {
+    return rpc(() => this.devices.archive(code, actor));
   }
 }

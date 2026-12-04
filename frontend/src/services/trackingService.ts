@@ -3,6 +3,7 @@ import api from "./api";
 import i18n from "../i18n";
 import { DeviceModel, DeviceModelVariant } from "../models/deviceModel";
 import { UsageIntensity, VisualCondition } from "../stores/repairWorkflowSlice";
+import type { Space } from "../stores/trackingSlice";
 
 export const DEVICE_STATUSES = [
   "received",
@@ -114,6 +115,8 @@ export type TrackedDevice = {
   id: string;
   /** "SH-7K3F9Q": fixed for life. */
   code: string;
+  /** One's own, or one's organization's. */
+  space: Space;
   modelId: number;
   deviceId: number | null;
   nickname: string | null;
@@ -156,6 +159,8 @@ export type NewTrackedDevice = {
   visualCondition?: VisualCondition;
   usageIntensity?: UsageIntensity;
   acquiredAt?: string;
+  /** Personal when absent. */
+  space?: Space;
 };
 
 export type TrackedDevicePage = {
@@ -163,13 +168,14 @@ export type TrackedDevicePage = {
   total: number;
   page: number;
   limit: number;
-  /** The brands of all one's devices, for the filter. */
+  /** The brands of all the space's devices, for the filter. */
   brands: string[];
   /** The device whose code was searched for: open it directly. */
   exactCode: string | null;
 };
 
 export type TrackedDeviceQuery = {
+  space?: Space;
   q?: string;
   brand?: string;
   status?: DeviceStatus;
@@ -208,7 +214,7 @@ export const trackingService = {
     }
   },
 
-  /** Rejects with the HTTP status, 404 for a device that is not one's own. */
+  /** Rejects with the HTTP status, 404 for a device out of one's reach. */
   get: async (code: string): Promise<TrackedDevice> => {
     try {
       const response = await api.get(path(code), { headers: locale() });

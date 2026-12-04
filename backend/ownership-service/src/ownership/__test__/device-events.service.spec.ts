@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
-import { In } from 'typeorm';
+import { In, IsNull } from 'typeorm';
 import { DeviceEventsService } from '../device-events.service';
 import { DeviceEventsController } from '../device-events.controller';
 import { OwnershipSubscriber } from '../ownership.subscriber';
@@ -44,8 +44,18 @@ const tomorrowPlus = (days: number) => {
   return d.toISOString().slice(0, 10);
 };
 
+const ORG = '0f9c2b4e-1d2a-4c3b-9e8f-7a6b5c4d3e2f';
+const person = { userId: 42 };
+const member = (userId: number, orgRole: 'manager' | 'member' = 'member') => ({
+  userId,
+  organizationId: ORG,
+  organizationCode: 'RC',
+  orgRole,
+});
+
 describe('DeviceEventsService', () => {
-  const device = { id: 'o1', code: 'SH-7K3F9Q', status: 'in_use' } as Ownership;
+  const device = { id: 'o1', code: 'SH-7K3F9Q', status: 'in_use', userId: 42, organizationId: null } as Ownership;
+  const orgDevice = { id: 'o2', code: 'RC-7K3F9Q', status: 'received', userId: null, organizationId: ORG } as Ownership;
   const created = new Date('2026-12-01T10:00:00.000Z');
   const manager = {
     create: jest.fn((_: unknown, d: object) => ({ ...d })),
@@ -57,7 +67,7 @@ describe('DeviceEventsService', () => {
   const dataSource = { transaction: jest.fn(async (work: (m: typeof manager) => unknown) => work(manager)) };
   const events = { createQueryBuilder: jest.fn(), findOne: jest.fn(), delete: jest.fn() };
   const parts = { find: jest.fn(async () => []), createQueryBuilder: jest.fn() };
-  const devices = { get: jest.fn(async () => device) };
+  const devices = { get: jest.fn(async (): Promise<Ownership> => device) };
   const attachments = { ofEvents: jest.fn(async (): Promise<object> => ({})), keysOfEvent: jest.fn(async () => [] as string[]) };
   let service: DeviceEventsService;
   let controller: DeviceEventsController;
@@ -71,7 +81,7 @@ describe('DeviceEventsService', () => {
   it('adds an intervention the holder reports, with its parts', async () => {
     const event = await controller.add({
       code: 'SH-7K3F9Q',
-      userId: 42,
+      actor: person,
       event: {
         type: 'repair',
         occurredAt: '2026-11-30',
@@ -104,8 +114,24 @@ describe('DeviceEventsService', () => {
     expect(manager.update).not.toHaveBeenCalled();
   });
 
+  it("records an organization's entries as verified, in its name", async () => {
+    devices.get.mockResolvedValueOnce(orgDevice);
+    const event = await service.add('RC-7K3F9Q', member(7), {
+      type: 'issue',
+      occurredAt: '2026-11-30',
+      status: 'in_repair',
+    });
+    expect(manager.save.mock.calls[0][0]).toMatchObject({
+      source: 'verified',
+      authorUserId: 7,
+      authorOrganizationId: ORG,
+    });
+    expect(manager.insert.mock.calls[0][1]).toMatchObject({ authorUserId: 7, authorOrganizationId: ORG });
+    expect(event.editable).toBe(true);
+  });
+
   it('changes the status after an intervention, and records it', async () => {
-    await service.add('SH-7K3F9Q', 42, { type: 'issue', occurredAt: '2026-11-30', status: 'broken' });
+    await service.add('SH-7K3F9Q', person, { type: 'issue', occurredAt: '2026-11-30', status: 'broken' });
 
     expect(manager.update).toHaveBeenCalledWith(Ownership, 'o1', {
       status: 'broken',
@@ -118,36 +144,37 @@ describe('DeviceEventsService', () => {
         data: { from: 'in_use', to: 'broken' },
         source: 'system',
         authorUserId: 42,
+        authorOrganizationId: null,
       }),
     );
   });
 
   it('records nothing when the status does not change', async () => {
-    await service.add('SH-7K3F9Q', 42, { type: 'issue', occurredAt: '2026-11-30', status: 'in_use' });
+    await service.add('SH-7K3F9Q', person, { type: 'issue', occurredAt: '2026-11-30', status: 'in_use' });
     expect(manager.insert).not.toHaveBeenCalled();
 
-    expect(await service.changeStatus('SH-7K3F9Q', 42, 'in_use')).toBe(device);
+    expect(await service.changeStatus('SH-7K3F9Q', person, 'in_use')).toBe(device);
     expect(dataSource.transaction).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a system type, a date later than tomorrow, and a status that is not one', async () => {
-    await expect(service.add('SH-7K3F9Q', 42, { type: 'registered', occurredAt: '2026-11-30' })).rejects.toBeInstanceOf(
+    await expect(service.add('SH-7K3F9Q', person, { type: 'registered', occurredAt: '2026-11-30' })).rejects.toBeInstanceOf(
       BadRequestException,
     );
-    await expect(service.add('SH-7K3F9Q', 42, { type: 'repair', occurredAt: tomorrowPlus(2) })).rejects.toThrow(
+    await expect(service.add('SH-7K3F9Q', person, { type: 'repair', occurredAt: tomorrowPlus(2) })).rejects.toThrow(
       'future',
     );
-    await expect(service.changeStatus('SH-7K3F9Q', 42, 'lost')).rejects.toThrow('Not a status');
+    await expect(service.changeStatus('SH-7K3F9Q', person, 'lost')).rejects.toThrow('Not a status');
     expect(dataSource.transaction).not.toHaveBeenCalled();
 
     // A user ahead of UTC may enter their today.
-    await service.add('SH-7K3F9Q', 42, { type: 'repair', occurredAt: tomorrowPlus(1) });
+    await service.add('SH-7K3F9Q', person, { type: 'repair', occurredAt: tomorrowPlus(1) });
     expect(dataSource.transaction).toHaveBeenCalledTimes(1);
   });
 
   it('changes the status on its own and gives the device back', async () => {
     devices.get.mockResolvedValueOnce(device).mockResolvedValueOnce({ ...device, status: 'in_repair' });
-    const changed = await controller.changeStatus({ code: 'SH-7K3F9Q', userId: 42, status: 'in_repair' });
+    const changed = await controller.changeStatus({ code: 'SH-7K3F9Q', actor: person, status: 'in_repair' });
     expect(changed.status).toBe('in_repair');
     expect(manager.insert.mock.calls[0][1].data).toEqual({ from: 'in_use', to: 'in_repair' });
   });
@@ -169,7 +196,7 @@ describe('DeviceEventsService', () => {
 
     const page = await controller.timeline({
       code: 'SH-7K3F9Q',
-      userId: 42,
+      actor: person,
       query: { type: 'repair', source: 'user_reported', offset: 4, limit: 2 },
     });
 
@@ -188,14 +215,42 @@ describe('DeviceEventsService', () => {
       ['e0', false, false, 0],
       ['e1', true, true, 1],
     ]);
-    expect(attachments.ofEvents).toHaveBeenCalledWith(['e0', 'e1'], 42);
+    expect(attachments.ofEvents).toHaveBeenCalledWith(['e0', 'e1'], person);
     expect(page.items.map((e) => e.attachments)).toEqual([[], [{ id: 'a1' }]]);
+  });
+
+  it("lets a manager change the organization's entries, a member only theirs, nobody a former holder's", async () => {
+    devices.get.mockResolvedValue(orgDevice);
+    const entry = (authorUserId: number, authorOrganizationId: string | null) => ({
+      id: `e${authorUserId}`,
+      type: 'repair',
+      occurredAt: '2026-11-30',
+      source: 'verified',
+      authorUserId,
+      authorOrganizationId,
+      createdAt: created,
+      updatedAt: created,
+    });
+    const editable = async (actor: ReturnType<typeof member>) => {
+      events.createQueryBuilder.mockReturnValue(
+        builder({ many: [entry(7, ORG), entry(8, ORG), entry(42, null)] }).qb,
+      );
+      const page = await service.timeline('RC-7K3F9Q', actor);
+      return page.items.map((e) => e.editable);
+    };
+
+    expect(await editable(member(7))).toEqual([true, false, false]);
+    expect(await editable(member(9, 'manager'))).toEqual([true, true, false]);
+    // Its author, back as a member: the person's entry stays theirs no more.
+    expect(await editable(member(42, 'manager'))).toEqual([true, true, false]);
+    devices.get.mockReset();
+    devices.get.mockResolvedValue(device);
   });
 
   it('has no next page at the end, and reads no parts for an empty one', async () => {
     const { qb } = builder({ many: [] });
     events.createQueryBuilder.mockReturnValue(qb);
-    expect(await service.timeline('SH-7K3F9Q', 42)).toEqual({ items: [], nextOffset: null });
+    expect(await service.timeline('SH-7K3F9Q', person)).toEqual({ items: [], nextOffset: null });
     expect(parts.find).not.toHaveBeenCalled();
   });
 
@@ -207,67 +262,93 @@ describe('DeviceEventsService', () => {
       description: 'Old',
       authorUserId: 42,
       parts: [{ name: 'Old part' }],
+      ownership: device,
     });
     manager.save.mockImplementationOnce(async (d: object) => d);
 
     const event = await controller.update({
       id: 'e1',
-      userId: 42,
+      actor: person,
       changes: { description: null, cost: 20, parts: [{ name: 'Battery', condition: 'reused' }] },
     });
 
-    expect(events.findOne.mock.calls[0][0].where).toMatchObject({ id: 'e1', ownership: { userId: 42 } });
+    expect(events.findOne.mock.calls[0][0]).toEqual({
+      where: [{ id: 'e1', ownership: { userId: 42, archivedAt: IsNull() } }],
+      relations: { parts: true, ownership: true },
+    });
     expect(manager.delete).toHaveBeenCalledWith(DeviceEventPart, { eventId: 'e1' });
     expect(event).toMatchObject({
       type: 'repair',
       description: null,
       cost: 20,
       parts: [{ name: 'Battery', partNumber: null, condition: 'reused' }],
+      editable: true,
     });
   });
 
   it('keeps the parts when they are not sent', async () => {
-    events.findOne.mockResolvedValue({ id: 'e1', type: 'repair', occurredAt: '2026-11-30', authorUserId: 42 });
+    events.findOne.mockResolvedValue({ id: 'e1', type: 'repair', occurredAt: '2026-11-30', authorUserId: 42, ownership: device });
     manager.save.mockImplementationOnce(async (d: object) => ({ ...d, parts: undefined }));
     parts.find.mockResolvedValueOnce([{ eventId: 'e1', name: 'Screen' }] as never);
 
-    const event = await service.update('e1', 42, { type: 'maintenance', occurredAt: '2026-11-29' });
+    const event = await service.update('e1', person, { type: 'maintenance', occurredAt: '2026-11-29' });
 
     expect(manager.delete).not.toHaveBeenCalled();
     expect(event).toMatchObject({ type: 'maintenance', occurredAt: '2026-11-29', parts: [{ name: 'Screen' }] });
   });
 
   it('lets only its author change or delete an entry, never a system one', async () => {
-    events.findOne.mockResolvedValue({ id: 'e1', type: 'repair', authorUserId: 7 });
-    await expect(service.update('e1', 42, {})).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(service.remove('e1', 42)).rejects.toBeInstanceOf(ForbiddenException);
+    events.findOne.mockResolvedValue({ id: 'e1', type: 'repair', authorUserId: 7, ownership: device });
+    await expect(service.update('e1', person, {})).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.remove('e1', person)).rejects.toBeInstanceOf(ForbiddenException);
 
-    events.findOne.mockResolvedValue({ id: 'e1', type: 'status_changed', authorUserId: 42 });
-    await expect(service.remove('e1', 42)).rejects.toThrow('Only its author');
+    events.findOne.mockResolvedValue({ id: 'e1', type: 'status_changed', authorUserId: 42, ownership: device });
+    await expect(service.remove('e1', person)).rejects.toThrow('Only its author');
 
     events.findOne.mockResolvedValue(null);
-    await expect(controller.remove({ id: 'e1', userId: 42 })).rejects.toEqual(
+    await expect(controller.remove({ id: 'e1', actor: person })).rejects.toEqual(
       new RpcException({ message: 'Event e1 not found', status: 404 }),
     );
-    await expect(service.update('e1', 42, {})).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.update('e1', person, {})).rejects.toBeInstanceOf(NotFoundException);
     expect(events.delete).not.toHaveBeenCalled();
   });
 
+  it("finds a member's events on their own devices and on the organization's", async () => {
+    events.findOne.mockResolvedValue(null);
+    await expect(service.remove('e1', member(7))).rejects.toBeInstanceOf(NotFoundException);
+    expect(events.findOne.mock.calls[0][0].where).toEqual([
+      { id: 'e1', ownership: { userId: 7, archivedAt: IsNull() } },
+      { id: 'e1', ownership: { organizationId: ORG, archivedAt: IsNull() } },
+    ]);
+  });
+
+  it("lets a manager delete a member's entry of the organization", async () => {
+    events.findOne.mockResolvedValue({
+      id: 'e1',
+      type: 'repair',
+      authorUserId: 7,
+      authorOrganizationId: ORG,
+      ownership: orgDevice,
+    });
+    await expect(service.remove('e1', member(8))).rejects.toThrow('or a manager');
+    expect(await service.remove('e1', member(9, 'manager'))).toEqual({ success: true });
+  });
+
   it('refuses to turn an event into a system one', async () => {
-    events.findOne.mockResolvedValue({ id: 'e1', type: 'repair', authorUserId: 42 });
-    await expect(service.update('e1', 42, { type: 'transferred' })).rejects.toBeInstanceOf(BadRequestException);
+    events.findOne.mockResolvedValue({ id: 'e1', type: 'repair', authorUserId: 42, ownership: device });
+    await expect(service.update('e1', person, { type: 'transferred' })).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('deletes its author’s entry', async () => {
-    events.findOne.mockResolvedValue({ id: 'e1', type: 'repair', authorUserId: 42 });
-    expect(await service.remove('e1', 42)).toEqual({ success: true });
+    events.findOne.mockResolvedValue({ id: 'e1', type: 'repair', authorUserId: 42, ownership: device });
+    expect(await service.remove('e1', person)).toEqual({ success: true });
     expect(events.delete).toHaveBeenCalledWith('e1');
   });
 
   it('gives back the keys of the files of an entry it deletes', async () => {
-    events.findOne.mockResolvedValue({ id: 'e1', type: 'repair', authorUserId: 42 });
+    events.findOne.mockResolvedValue({ id: 'e1', type: 'repair', authorUserId: 42, ownership: device });
     attachments.keysOfEvent.mockResolvedValueOnce(['private/tracking/a.pdf']);
-    expect(await controller.remove({ id: 'e1', userId: 42 })).toEqual({
+    expect(await controller.remove({ id: 'e1', actor: person })).toEqual({
       success: true,
       storageKeys: ['private/tracking/a.pdf'],
     });
@@ -280,7 +361,7 @@ describe('DeviceEventsService', () => {
     events.createQueryBuilder.mockReturnValueOnce(totals.qb).mockReturnValueOnce(last.qb);
     parts.createQueryBuilder.mockReturnValue(count.qb);
 
-    expect(await service.indicators(device, 42)).toEqual({
+    expect(await service.indicators(device)).toEqual({
       interventions: 3,
       lastIntervention: { type: 'repair', occurredAt: '2026-11-30', description: 'Screen' },
       partsReplaced: 2,
@@ -288,12 +369,24 @@ describe('DeviceEventsService', () => {
       totalCost: 120.5,
     });
     const selects = totals.calls.filter((c) => c.method === 'addSelect').map((c) => c.args[0] as string);
-    expect(selects.every((s) => s.includes('e.authorUserId = :userId AND e.authorOrganizationId IS NULL'))).toBe(true);
-    expect(totals.calls).toContainEqual({ method: 'setParameter', args: ['userId', 42] });
+    expect(selects.every((s) => s.includes('e.authorUserId = :holder AND e.authorOrganizationId IS NULL'))).toBe(true);
+    expect(totals.calls).toContainEqual({ method: 'setParameter', args: ['holder', 42] });
     expect(totals.calls).toContainEqual({
       method: 'andWhere',
       args: ['e.type NOT IN (:...system)', { system: ['registered', 'status_changed', 'transferred'] }],
     });
+  });
+
+  it("counts an organization's time and cost, whichever member entered them", async () => {
+    const totals = builder({ raw: { interventions: '1', minutes: '30', cost: '0' } });
+    events.createQueryBuilder.mockReturnValueOnce(totals.qb).mockReturnValueOnce(builder({}).qb);
+    parts.createQueryBuilder.mockReturnValue(builder({}).qb);
+
+    await service.indicators(orgDevice);
+
+    const selects = totals.calls.filter((c) => c.method === 'addSelect').map((c) => c.args[0] as string);
+    expect(selects.every((s) => s.includes('e.authorOrganizationId = :holder'))).toBe(true);
+    expect(totals.calls).toContainEqual({ method: 'setParameter', args: ['holder', ORG] });
   });
 
   it('gives zero figures to a device without an intervention', async () => {
@@ -301,7 +394,7 @@ describe('DeviceEventsService', () => {
       .mockReturnValueOnce(builder({ raw: undefined }).qb)
       .mockReturnValueOnce(builder({}).qb);
     parts.createQueryBuilder.mockReturnValue(builder({}).qb);
-    expect(await service.indicators(device, 42)).toEqual({
+    expect(await service.indicators(device)).toEqual({
       interventions: 0,
       lastIntervention: null,
       partsReplaced: 0,
@@ -338,6 +431,10 @@ describe('OwnershipSubscriber', () => {
 
     await subscriber.afterInsert({ entity: { id: 'o1', userId: 42, registeredByUserId: 7 }, manager } as never);
     await subscriber.afterInsert({ entity: { id: 'o2', userId: 42, registeredByUserId: null }, manager } as never);
+    await subscriber.afterInsert({
+      entity: { id: 'o3', userId: null, organizationId: ORG, registeredByUserId: 7 },
+      manager,
+    } as never);
 
     expect(manager.insert).toHaveBeenNthCalledWith(1, DeviceEvent, {
       ownershipId: 'o1',
@@ -345,7 +442,10 @@ describe('OwnershipSubscriber', () => {
       occurredAt: new Date().toISOString().slice(0, 10),
       source: 'system',
       authorUserId: 7,
+      authorOrganizationId: null,
     });
     expect(manager.insert.mock.calls[1][1].authorUserId).toBe(42);
+    // An organization's device: its registration is the organization's entry.
+    expect(manager.insert.mock.calls[2][1]).toMatchObject({ authorUserId: 7, authorOrganizationId: ORG });
   });
 });

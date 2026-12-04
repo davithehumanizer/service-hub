@@ -91,6 +91,9 @@ const permissionsAdmin = [
   'demo_data.purge',
   // name the outside source of models and variants created through the API
   'device.source.set',
+  // create organizations and invite their first manager, without access to
+  // their devices (docs/device-tracking.md §6.8)
+  'organization.admin',
 ];
 
 const ROLES: Array<{ name: string; permissions: string[] }> = [

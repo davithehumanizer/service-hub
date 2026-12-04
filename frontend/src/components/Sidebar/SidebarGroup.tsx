@@ -3,6 +3,8 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { IRouteGroup, IRoute, UserRole } from '../../routes/sidebar';
 import { usePendingProposals } from '../../hooks/usePendingProposals';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../stores/globalStore';
 
 // This group's children used to be a hard {open && <ul>} — no transition of
 // any kind, so it always popped open/shut instantly. max-height is animated
@@ -73,7 +75,8 @@ const Waiting: React.FC<{ count: number }> = ({ count }) => (
   </span>
 );
 
-const isRoleVisible = (route: IRoute, userType: UserRole | null): boolean => {
+const isRoleVisible = (route: IRoute, userType: UserRole | null, member: boolean): boolean => {
+  if (route.organizationOnly && !member) return false;
   if (!route.roles || route.roles.includes('all')) return true;
   if (userType && route.roles.includes(userType)) return true;
   return false;
@@ -83,7 +86,8 @@ const SidebarGroup: React.FC<Props> = ({ group, userType, globalDevice }) => {
   const { t } = useTranslation();
   const location = useLocation();
 
-  const visibleRoutes = group.routes.filter((r) => isRoleVisible(r, userType));
+  const member = useSelector((state: RootState) => Boolean(state.tracking.membership));
+  const visibleRoutes = group.routes.filter((r) => isRoleVisible(r, userType, member));
 
   const hasActiveChild = visibleRoutes.some((r) =>
     location.pathname.startsWith(r.path),

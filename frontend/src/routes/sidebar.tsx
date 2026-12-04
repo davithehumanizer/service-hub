@@ -18,6 +18,8 @@ export interface IRoute {
   exact?: boolean;
   roles?: UserRole[];
   color?: string;
+  /** Shown to an organization's members only. */
+  organizationOnly?: boolean;
 }
 
 export interface IRouteGroup {
@@ -99,6 +101,7 @@ const routes: ISidebarEntry[] = [
     routes: [
       { path: '/app/tracking/devices', icon: 'devices', name: 'My devices', translationKey: 'nav.trackingDevices', roles: ['customer', 'repairer', 'admin'], color: 'blue' },
       { path: '/app/tracking/new', icon: 'add_circle', name: 'Register a device', translationKey: 'nav.trackingRegister', roles: ['customer', 'repairer', 'admin'], color: 'blue' },
+      { path: '/app/tracking/organization', icon: 'apartment', name: 'My organization', translationKey: 'nav.trackingOrganization', roles: ['customer', 'repairer', 'admin'], color: 'blue', organizationOnly: true },
     ],
   },
   {
@@ -136,6 +139,7 @@ const routes: ISidebarEntry[] = [
       { path: '/app/admin/repairer-proposals', icon: 'pending_actions', name: 'Repairer Proposals', translationKey: 'nav.adminRepairerProposals', roles: ['admin'], color: 'red' },
       { path: '/app/admin/repairer-reports', icon: 'flag', name: 'Repairer Reports', translationKey: 'nav.adminRepairerReports', roles: ['admin'], color: 'red' },
       { path: '/app/admin/contributors', icon: 'group_add', name: 'Contributor Accounts', translationKey: 'nav.adminContributors', roles: ['admin'], color: 'red' },
+      { path: '/app/admin/organizations', icon: 'apartment', name: 'Organizations', translationKey: 'nav.adminOrganizations', roles: ['admin'], color: 'red' },
       { path: '/app/admin/api-catalog', icon: 'hub', name: 'API Catalog', translationKey: 'nav.adminApiCatalog', roles: ['admin'], color: 'red' },
       { path: '/app/admin/demo-data', icon: 'delete_sweep', name: 'Demo Data', translationKey: 'nav.adminDemoData', roles: ['admin'], color: 'red' },
     ],

@@ -52,6 +52,9 @@ const MyRepairs = lazy(() => import("../pages/MyRepairs"));
 const TrackingDevices = lazy(() => import("../pages/TrackingDevices"));
 const TrackingDevice = lazy(() => import("../pages/TrackingDevice"));
 const TrackingRegister = lazy(() => import("../pages/TrackingRegister"));
+const TrackingOrganization = lazy(() => import("../pages/TrackingOrganization"));
+const TrackingInvitation = lazy(() => import("../pages/TrackingInvitation"));
+const AdminOrganizationsPage = lazy(() => import("../pages/AdminOrganizationsPage"));
 const AssistantPage = lazy(() => import("../pages/AssistantPage"));
 // const Forms = lazy(() => import("../pages/Forms"));
 // const Cards = lazy(() => import("../pages/Cards"));
@@ -245,6 +248,18 @@ const routes = [
   {
     path: "/tracking/new",
     component: TrackingRegister,
+  },
+  {
+    path: "/tracking/organization",
+    component: TrackingOrganization,
+  },
+  {
+    path: "/tracking/invitation",
+    component: TrackingInvitation,
+  },
+  {
+    path: "/admin/organizations",
+    component: AdminOrganizationsPage,
   },
   ...(ASSISTANT_ENABLED
     ? [

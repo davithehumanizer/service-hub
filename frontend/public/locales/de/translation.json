@@ -30,7 +30,9 @@
     "impact": "Wirkung",
     "myDevicesGroup": "Meine Geräte",
     "trackingDevices": "Meine Geräte",
-    "trackingRegister": "Ein Gerät registrieren"
+    "trackingRegister": "Ein Gerät registrieren",
+    "trackingOrganization": "Meine Organisation",
+    "adminOrganizations": "Organisationen"
   },
   "header": {
     "menu": "Menü",
@@ -44,7 +46,8 @@
     "logOut": "Abmelden",
     "language": "Sprache",
     "messages": "Nachrichten",
-    "notifications": "Benachrichtigungen"
+    "notifications": "Benachrichtigungen",
+    "organization": "Ihre Organisation"
   },
   "omnisearch": {
     "placeholder": "Nach einem Gerät, Reparateur oder Ersatzteil suchen...",
@@ -2315,6 +2318,130 @@
       "removeAction": "Entfernen",
       "removed": "Datei entfernt.",
       "removeFailed": "Die Datei konnte nicht entfernt werden."
+    },
+    "space": {
+      "label": "Bereich",
+      "personal": "Persönlich",
+      "organization": "Organisation"
+    },
+    "organization": {
+      "none": {
+        "title": "Sie sind in keiner Organisation",
+        "text": "Eine Organisation fügt Sie per E-Mail hinzu: Öffnen Sie den Link ihrer Einladung, um beizutreten."
+      },
+      "youAre": "Ihre Rolle: {{role}}",
+      "codePrefix": "die Codes ihrer Geräte beginnen mit {{code}}",
+      "members": "Mitglieder",
+      "loadFailed": "Laden fehlgeschlagen. Versuchen Sie es gleich noch einmal.",
+      "you": "(Sie)",
+      "since": "seit {{date}}",
+      "roles": {
+        "manager": "Verantwortliche Person",
+        "member": "Mitglied"
+      },
+      "memberActions": "Aktionen für {{name}}",
+      "makeRole": {
+        "manager": "Zur verantwortlichen Person machen",
+        "member": "Zum Mitglied machen"
+      },
+      "roleChanged": "Rolle geändert",
+      "remove": "Aus der Organisation entfernen",
+      "removeTitle": "Dieses Mitglied entfernen?",
+      "removeText": "{{name}} hat dann keinen Zugriff mehr auf die Geräte von {{organization}}. Was diese Person eingetragen hat, bleibt bei der Organisation.",
+      "removed": "{{name}} entfernt",
+      "close": "Schließen",
+      "dismiss": "Abbrechen",
+      "invite": {
+        "title": "Jemanden einladen",
+        "email": "E-Mail-Adresse",
+        "role": "Rolle",
+        "send": "Einladung senden",
+        "terms": "Der Link ist 7 Tage gültig. Nur ein Konto mit dieser Adresse kann ihn annehmen.",
+        "sent": "Einladung an {{email}} gesendet",
+        "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein"
+      },
+      "pending": "Offene Einladungen",
+      "expired": "Abgelaufen",
+      "expires": "gültig bis {{date}}",
+      "invitationActions": "Aktionen für die Einladung an {{email}}",
+      "resend": "Erneut per E-Mail senden",
+      "copyLink": "Einen Link zum Kopieren erhalten",
+      "cancel": "Einladung zurückziehen",
+      "cancelled": "Einladung zurückgezogen",
+      "link": {
+        "title": "Einladungslink",
+        "notSent": "Die E-Mail an {{email}} wurde nicht versendet. Kopieren Sie diesen Link und senden Sie ihn selbst.",
+        "explain": "Nur {{email}} kann ihn annehmen, angemeldet mit dieser Adresse. Frühere Links zu dieser Einladung funktionieren nicht mehr.",
+        "copy": "Link kopieren"
+      },
+      "errors": {
+        "generic": "Das hat nicht geklappt. Versuchen Sie es gleich noch einmal.",
+        "LAST_MANAGER": "Eine Organisation behält mindestens eine verantwortliche Person: Machen Sie zuerst jemand anderen dazu.",
+        "MANAGERS_ONLY": "Nur eine verantwortliche Person der Organisation kann das tun.",
+        "MEMBER_NOT_FOUND": "Diese Person ist kein Mitglied mehr.",
+        "ALREADY_MEMBER": "Diese Person ist bereits Mitglied.",
+        "ALREADY_IN_AN_ORGANIZATION": "Sie sind bereits in einer Organisation: Ein Konto gehört vorerst zu einer einzigen Organisation.",
+        "INVITATION_NOT_FOUND": "Dieser Link führt zu keiner Einladung mehr. Bitten Sie um eine neue.",
+        "INVITATION_EXPIRED": "Diese Einladung ist abgelaufen. Bitten Sie um eine neue.",
+        "INVITATION_CLOSED": "Diese Einladung wurde bereits beantwortet oder zurückgezogen.",
+        "INVITATION_FOR_ANOTHER_EMAIL": "Diese Einladung gilt für eine andere E-Mail-Adresse.",
+        "ORGANIZATION_CODE_TAKEN": "Dieser Code gehört bereits einer anderen Organisation.",
+        "ORGANIZATION_CODE_INVALID": "2 bis 6 Buchstaben oder Ziffern, außer SH."
+      }
+    },
+    "invitation": {
+      "noLink": {
+        "title": "Hier ist keine Einladung",
+        "text": "Diese Seite öffnet sich über den Link in einer Einladungs-E-Mail."
+      },
+      "signIn": {
+        "title": "Sie sind in eine Organisation eingeladen",
+        "text": "Melden Sie sich an oder erstellen Sie Ihr Konto, mit der Adresse, an die die Einladung ging. Danach kommen Sie hierher zurück.",
+        "login": "Anmelden",
+        "create": "Konto erstellen"
+      },
+      "unusable": "Diese Einladung kann nicht mehr verwendet werden",
+      "declined": {
+        "title": "Einladung abgelehnt",
+        "text": "Sie treten {{name}} nicht bei. Die verantwortlichen Personen können Sie erneut einladen."
+      },
+      "expired": "Sie ist abgelaufen. Bitten Sie {{name}} um eine neue.",
+      "closed": "Sie wurde bereits beantwortet oder zurückgezogen.",
+      "alreadyHere": "Sie sind bereits Mitglied von {{name}}.",
+      "toDevices": "Zu den Geräten",
+      "title": "{{name}} beitreten",
+      "alreadyElsewhere": "Sie sind bereits in {{name}}: Ein Konto gehört vorerst zu einer einzigen Organisation.",
+      "otherAccount": "Diese Einladung ging an {{email}}. Melden Sie sich mit dieser Adresse an, um zu antworten.",
+      "text": "{{name}} lädt Sie zum Beitritt ein. Rolle: {{role}}.",
+      "consequence": "Sie sehen und pflegen die Geräte von {{name}}. Ihre eigenen Geräte bleiben Ihre.",
+      "accept": "Annehmen",
+      "decline": "Ablehnen",
+      "welcome": "Willkommen bei {{name}}"
+    },
+    "adminOrganizations": {
+      "title": "Organisationen",
+      "subtitle": "Legen Sie eine Organisation an und laden Sie ihre erste verantwortliche Person ein. Ihre Geräte sehen Sie nicht.",
+      "create": "Neue Organisation",
+      "name": "Name",
+      "code": "Kürzel",
+      "managerEmail": "E-Mail der verantwortlichen Person",
+      "codeHelp": "2 bis 6 Buchstaben oder Ziffern, außer SH. Es steht am Anfang der Codes der Geräte der Organisation und ändert sich nie.",
+      "createAndInvite": "Anlegen und einladen",
+      "created": "{{name}} angelegt",
+      "nameRequired": "Geben Sie einen Namen ein",
+      "list": "Alle Organisationen",
+      "empty": "Noch keine Organisation.",
+      "members_one": "{{count}} Mitglied",
+      "members_other": "{{count}} Mitglieder",
+      "rename": "Umbenennen",
+      "inviteManager": "Verantwortliche Person einladen",
+      "managers": "Verantwortlich: {{emails}}",
+      "noManager": "Noch keine verantwortliche Person",
+      "invited": "Eingeladen: {{email}} ({{role}})",
+      "renameTitle": "Organisation umbenennen",
+      "inviteTitle": "Verantwortliche Person für {{name}} einladen",
+      "codeStays": "Ihr Kürzel, {{code}}, bleibt.",
+      "save": "Speichern"
     }
   }
 }

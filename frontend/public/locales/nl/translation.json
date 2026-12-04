@@ -30,7 +30,9 @@
     "impact": "Impact",
     "myDevicesGroup": "Mijn apparaten",
     "trackingDevices": "Mijn apparaten",
-    "trackingRegister": "Een apparaat registreren"
+    "trackingRegister": "Een apparaat registreren",
+    "trackingOrganization": "Mijn organisatie",
+    "adminOrganizations": "Organisaties"
   },
   "header": {
     "menu": "Menu",
@@ -44,7 +46,8 @@
     "logOut": "Uitloggen",
     "language": "Taal",
     "messages": "Berichten",
-    "notifications": "Meldingen"
+    "notifications": "Meldingen",
+    "organization": "Uw organisatie"
   },
   "omnisearch": {
     "placeholder": "Zoek naar een apparaat, een reparateur of een reserveonderdeel...",
@@ -2315,6 +2318,130 @@
       "removeAction": "Verwijderen",
       "removed": "Bestand verwijderd.",
       "removeFailed": "Het bestand kon niet worden verwijderd."
+    },
+    "space": {
+      "label": "Ruimte",
+      "personal": "Persoonlijk",
+      "organization": "Organisatie"
+    },
+    "organization": {
+      "none": {
+        "title": "U bent geen lid van een organisatie",
+        "text": "Een organisatie voegt u toe per e-mail: open de link in haar uitnodiging om lid te worden."
+      },
+      "youAre": "Uw rol: {{role}}",
+      "codePrefix": "de codes van haar apparaten beginnen met {{code}}",
+      "members": "Leden",
+      "loadFailed": "Laden mislukt. Probeer het zo opnieuw.",
+      "you": "(u)",
+      "since": "sinds {{date}}",
+      "roles": {
+        "manager": "Beheerder",
+        "member": "Lid"
+      },
+      "memberActions": "Acties voor {{name}}",
+      "makeRole": {
+        "manager": "Beheerder maken",
+        "member": "Lid maken"
+      },
+      "roleChanged": "Rol gewijzigd",
+      "remove": "Uit de organisatie verwijderen",
+      "removeTitle": "Dit lid verwijderen?",
+      "removeText": "{{name}} heeft dan geen toegang meer tot de apparaten van {{organization}}. Wat deze persoon invoerde, blijft bij de organisatie.",
+      "removed": "{{name}} verwijderd",
+      "close": "Sluiten",
+      "dismiss": "Annuleren",
+      "invite": {
+        "title": "Iemand uitnodigen",
+        "email": "E-mailadres",
+        "role": "Rol",
+        "send": "Uitnodiging versturen",
+        "terms": "De link is 7 dagen geldig. Alleen een account met dit adres kan hem aanvaarden.",
+        "sent": "Uitnodiging verstuurd naar {{email}}",
+        "invalidEmail": "Voer een geldig e-mailadres in"
+      },
+      "pending": "Openstaande uitnodigingen",
+      "expired": "Verlopen",
+      "expires": "geldig tot {{date}}",
+      "invitationActions": "Acties voor de uitnodiging aan {{email}}",
+      "resend": "Opnieuw per e-mail versturen",
+      "copyLink": "Een link om te kopiëren",
+      "cancel": "Uitnodiging annuleren",
+      "cancelled": "Uitnodiging geannuleerd",
+      "link": {
+        "title": "Uitnodigingslink",
+        "notSent": "De e-mail aan {{email}} is niet vertrokken. Kopieer deze link en stuur hem zelf door.",
+        "explain": "Alleen {{email}} kan hem aanvaarden, aangemeld met dat adres. Eerdere links voor deze uitnodiging werken niet meer.",
+        "copy": "Link kopiëren"
+      },
+      "errors": {
+        "generic": "Dat is niet gelukt. Probeer het zo opnieuw.",
+        "LAST_MANAGER": "Een organisatie houdt minstens één beheerder: maak eerst iemand anders beheerder.",
+        "MANAGERS_ONLY": "Alleen een beheerder van de organisatie kan dit doen.",
+        "MEMBER_NOT_FOUND": "Deze persoon is geen lid meer.",
+        "ALREADY_MEMBER": "Deze persoon is al lid.",
+        "ALREADY_IN_AN_ORGANIZATION": "U bent al lid van een organisatie: een account hoort voorlopig bij één organisatie.",
+        "INVITATION_NOT_FOUND": "Deze link leidt niet meer naar een uitnodiging. Vraag een nieuwe aan.",
+        "INVITATION_EXPIRED": "Deze uitnodiging is verlopen. Vraag een nieuwe aan.",
+        "INVITATION_CLOSED": "Deze uitnodiging is al beantwoord of geannuleerd.",
+        "INVITATION_FOR_ANOTHER_EMAIL": "Deze uitnodiging is voor een ander e-mailadres.",
+        "ORGANIZATION_CODE_TAKEN": "Deze code is al van een andere organisatie.",
+        "ORGANIZATION_CODE_INVALID": "2 tot 6 letters of cijfers, behalve SH."
+      }
+    },
+    "invitation": {
+      "noLink": {
+        "title": "Geen uitnodiging hier",
+        "text": "Deze pagina opent via de link in een uitnodigingsmail."
+      },
+      "signIn": {
+        "title": "U bent uitgenodigd in een organisatie",
+        "text": "Meld u aan, of maak uw account aan, met het adres waarnaar de uitnodiging is gestuurd. U komt daarna hier terug.",
+        "login": "Aanmelden",
+        "create": "Account aanmaken"
+      },
+      "unusable": "Deze uitnodiging kan niet meer gebruikt worden",
+      "declined": {
+        "title": "Uitnodiging geweigerd",
+        "text": "U wordt geen lid van {{name}}. De beheerders kunnen u opnieuw uitnodigen."
+      },
+      "expired": "Ze is verlopen. Vraag {{name}} om een nieuwe.",
+      "closed": "Ze is al beantwoord of geannuleerd.",
+      "alreadyHere": "U bent al lid van {{name}}.",
+      "toDevices": "Naar de apparaten",
+      "title": "Lid worden van {{name}}",
+      "alreadyElsewhere": "U bent al lid van {{name}}: een account hoort voorlopig bij één organisatie.",
+      "otherAccount": "Deze uitnodiging is gestuurd naar {{email}}. Meld u aan met dat adres om te antwoorden.",
+      "text": "{{name}} nodigt u uit om lid te worden. Rol: {{role}}.",
+      "consequence": "U ziet en werkt de apparaten van {{name}} bij. Uw eigen apparaten blijven van u.",
+      "accept": "Aanvaarden",
+      "decline": "Weigeren",
+      "welcome": "Welkom bij {{name}}"
+    },
+    "adminOrganizations": {
+      "title": "Organisaties",
+      "subtitle": "Maak een organisatie aan en nodig haar eerste beheerder uit. U ziet haar apparaten niet.",
+      "create": "Nieuwe organisatie",
+      "name": "Naam",
+      "code": "Code",
+      "managerEmail": "E-mail van de beheerder",
+      "codeHelp": "2 tot 6 letters of cijfers, behalve SH. Hij staat vooraan in de codes van de apparaten van de organisatie en verandert nooit.",
+      "createAndInvite": "Aanmaken en uitnodigen",
+      "created": "{{name}} aangemaakt",
+      "nameRequired": "Voer een naam in",
+      "list": "Alle organisaties",
+      "empty": "Nog geen organisatie.",
+      "members_one": "{{count}} lid",
+      "members_other": "{{count}} leden",
+      "rename": "Hernoemen",
+      "inviteManager": "Een beheerder uitnodigen",
+      "managers": "Beheerders: {{emails}}",
+      "noManager": "Nog geen beheerder",
+      "invited": "Uitgenodigd: {{email}} ({{role}})",
+      "renameTitle": "De organisatie hernoemen",
+      "inviteTitle": "Een beheerder uitnodigen bij {{name}}",
+      "codeStays": "Haar code, {{code}}, blijft.",
+      "save": "Opslaan"
     }
   }
 }

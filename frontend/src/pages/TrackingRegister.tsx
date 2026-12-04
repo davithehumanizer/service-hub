@@ -15,6 +15,8 @@ import CatalogueSearch from "../components/Tracking/CatalogueSearch";
 import DevicePicture from "../components/Tracking/DevicePicture";
 import TrackedDeviceFields, { TrackedDeviceValues } from "../components/Tracking/TrackedDeviceFields";
 import { CARD, modelName } from "../components/Tracking/trackingLabels";
+import SpaceSelector from "../components/Tracking/SpaceSelector";
+import { selectSpace } from "../stores/trackingSlice";
 
 type Method = "photo" | "catalogue";
 
@@ -55,6 +57,7 @@ const TrackingRegister = () => {
   const { showNotification } = useNotification();
   const user = useSelector((state: RootState) => state.auth.user);
   const userType = useSelector(selectUserType);
+  const space = useSelector(selectSpace);
   const [method, setMethod] = useState<Method | null>(null);
   const [query, setQuery] = useState("");
   const [manual, setManual] = useState<{ brand: string; name: string } | null>(null);
@@ -95,6 +98,7 @@ const TrackingRegister = () => {
     if (values.acquired) body.acquiredAt = `${values.acquired}-01`;
     if (values.visualCondition !== "unknown") body.visualCondition = values.visualCondition;
     if (values.usageIntensity !== "unknown") body.usageIntensity = values.usageIntensity;
+    if (space === "organization") body.space = space;
     setSaving(true);
     setError(null);
     try {
@@ -155,6 +159,8 @@ const TrackingRegister = () => {
             <p className="text-sm text-gray-600 dark:text-gray-400">{t("tracking.register.subtitle")}</p>
           </div>
         </div>
+        {/* The space of the selector, changeable here (§6.1). */}
+        {step < 3 && <SpaceSelector className="mt-4" />}
         <ol className="mt-5 pt-4 border-t border-gray-200 dark:border-gray-700 flex items-center gap-2 sm:gap-3">
           {STEPS.map((name, i) => {
             const n = i + 1;

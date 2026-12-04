@@ -3,6 +3,7 @@ import { HttpStatus } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { of, throwError } from 'rxjs';
+import { ActorResolver } from 'src/organizations/actor';
 import { TrackingEventsController } from '../tracking-events.controller';
 import { TrackingDevicesController } from '../tracking-devices.controller';
 import { DeviceModelResolver } from 'src/devices/device-model-resolver.service';
@@ -20,6 +21,9 @@ describe('TrackingEventsController', () => {
   let controller: TrackingEventsController;
   let devices: TrackingDevicesController;
   const ownership = { send: jest.fn() };
+  // Someone in no organization: user-management answers null.
+  const users = { send: jest.fn(() => of(null as unknown)) };
+  const actor = { userId: 42, organizationId: null, organizationCode: null, orgRole: null };
   const storage = { deleteFile: jest.fn() };
   const resolver = { resolve: jest.fn(), models: jest.fn(), variants: jest.fn() };
   const user = { user: { id: 42 } };
@@ -32,6 +36,8 @@ describe('TrackingEventsController', () => {
       controllers: [TrackingEventsController, TrackingDevicesController],
       providers: [
         { provide: 'OWNERSHIP_SERVICE', useValue: ownership },
+        ActorResolver,
+        { provide: 'USER_SERVICE', useValue: users },
         { provide: 'DEVICES_SERVICE', useValue: { send: jest.fn() } },
         { provide: StorageService, useValue: storage },
         { provide: DeviceModelResolver, useValue: resolver },
@@ -49,7 +55,7 @@ describe('TrackingEventsController', () => {
     expect(await controller.add(user, 'SH-7K3F9Q', body)).toEqual({ id: 'e1' });
     expect(ownership.send).toHaveBeenCalledWith(
       { cmd: 'tracking_add_event' },
-      { code: 'SH-7K3F9Q', userId: 42, event: body },
+      { code: 'SH-7K3F9Q', actor, event: body },
     );
   });
 
@@ -58,7 +64,7 @@ describe('TrackingEventsController', () => {
     await controller.timeline({ user: { sub: '42' } }, 'SH-7K3F9Q', { type: 'repair', offset: 20 });
     expect(ownership.send).toHaveBeenCalledWith(
       { cmd: 'tracking_timeline' },
-      { code: 'SH-7K3F9Q', userId: 42, query: { type: 'repair', source: undefined, offset: 20 } },
+      { code: 'SH-7K3F9Q', actor, query: { type: 'repair', source: undefined, offset: 20 } },
     );
   });
 
@@ -67,7 +73,7 @@ describe('TrackingEventsController', () => {
     await controller.update(user, 'c1d2e3f4-0000-4000-8000-000000000001', { notes: null });
     expect(ownership.send).toHaveBeenLastCalledWith(
       { cmd: 'tracking_update_event' },
-      { id: 'c1d2e3f4-0000-4000-8000-000000000001', userId: 42, changes: { notes: null } },
+      { id: 'c1d2e3f4-0000-4000-8000-000000000001', actor, changes: { notes: null } },
     );
     expect(await controller.remove(user, 'c1d2e3f4-0000-4000-8000-000000000001')).toEqual({ success: true });
     expect(storage.deleteFile).not.toHaveBeenCalled();
@@ -100,7 +106,7 @@ describe('TrackingEventsController', () => {
     const device = await devices.changeStatus(user, 'SH-7K3F9Q', { status: 'broken' }, 'fr');
     expect(ownership.send).toHaveBeenCalledWith(
       { cmd: 'tracking_change_status' },
-      { code: 'SH-7K3F9Q', userId: 42, status: 'broken' },
+      { code: 'SH-7K3F9Q', actor, status: 'broken' },
     );
     expect(device).toMatchObject({ status: 'broken', model: { brand: 'Apple' } });
     expect(device).not.toHaveProperty('userId');
