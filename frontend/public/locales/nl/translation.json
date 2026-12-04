@@ -2070,6 +2070,7 @@
     "copyCode": "Code kopiëren",
     "copied": "Gekopieerd",
     "back": "Terug",
+    "forDays_zero": "sinds vandaag",
     "forDays_one": "sinds {{count}} dag",
     "forDays_other": "sinds {{count}} dagen",
     "status": {

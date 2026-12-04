@@ -2070,6 +2070,7 @@
     "copyCode": "Code kopieren",
     "copied": "Kopiert",
     "back": "Zurück",
+    "forDays_zero": "seit heute",
     "forDays_one": "seit {{count}} Tag",
     "forDays_other": "seit {{count}} Tagen",
     "status": {
