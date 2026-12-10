@@ -187,6 +187,64 @@ export type TrackedDeviceQuery = {
   limit?: number;
 };
 
+/** An entry of a space's dashboard, the device named. */
+export type DashboardEntry = {
+  code: string;
+  /** Brand and model; null if the model no longer exists. */
+  device: string | null;
+  nickname: string | null;
+  type: DeviceEventType;
+  /** A day, "2024-03-18". */
+  occurredAt: string;
+  createdAt: string;
+  description: string | null;
+  status: { from: DeviceStatus | null; to: DeviceStatus } | null;
+  /** Who entered it, in an organization's space. */
+  author: string | null;
+};
+
+export type StaleDevice = {
+  code: string;
+  device: string | null;
+  nickname: string | null;
+  status: DeviceStatus;
+  since: string;
+};
+
+/** What an organization sees more than a person (docs/device-tracking.md §6.7). */
+export type OrganizationDashboard = {
+  /** The last 30 days; `active`, now. */
+  month: {
+    active: number;
+    received: number;
+    released: number;
+    interventions: number;
+    minutesSpent: number;
+    cost: number;
+  };
+  /** Over 90 days. */
+  timeToSale: { averageDays: number | null; devices: number };
+  /** Waiting more than 14 days, the oldest first. */
+  stale: { items: StaleDevice[]; total: number };
+  impact: {
+    since: string;
+    repaired: number;
+    /** Null when no repaired device's category has a factor. */
+    co2Kg: number | null;
+    /** The repaired devices the CO2e rests on. */
+    estimatedOn: number;
+    partsReused: number;
+  };
+};
+
+export type Dashboard = {
+  space: Space;
+  byStatus: Partial<Record<DeviceStatus, number>>;
+  /** A person's 5 latest interventions, or an organization's 10 latest entries. */
+  recent: DashboardEntry[];
+  organization: OrganizationDashboard | null;
+};
+
 // The model's categories in the reader's language.
 const locale = () => ({ "Accept-Language": i18n.language?.slice(0, 2) || "en" });
 
@@ -205,6 +263,19 @@ export const trackingService = {
       return response.data;
     } catch (error: any) {
       throw failure(error, "Failed to register the device");
+    }
+  },
+
+  /** A space at a glance; an organization's impact since `since`, 30 days ago by default. */
+  dashboard: async (space: Space, since?: string): Promise<Dashboard> => {
+    try {
+      const response = await api.get(`${API_URL}/v1/tracking/dashboard`, {
+        params: { space, since },
+        headers: locale(),
+      });
+      return response.data;
+    } catch (error: any) {
+      throw failure(error, "Failed to read the dashboard");
     }
   },
 

@@ -74,7 +74,7 @@ export const eventTile = (type: DeviceEventType) =>
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /** "Screen replaced", or the kind of entry; a status change says which. */
-export const eventTitle = (event: DeviceEvent, t: Translate) => {
+export const eventTitle = (event: Pick<DeviceEvent, "type" | "description" | "data">, t: Translate) => {
   if (event.type === "status_changed" && event.data?.to) {
     return t("tracking.events.statusChanged", {
       from: event.data.from ? t(`tracking.status.${event.data.from}`) : "?",
@@ -101,6 +101,25 @@ export const formatDay = (day: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
     new Date(day),
   );
+
+/** "à l'instant", "il y a 3 h", "hier"; past a week, the day. */
+export const timeAgo = (date: string, locale: string, t: Translate) => {
+  const seconds = (Date.now() - new Date(date).getTime()) / 1000;
+  if (seconds < 60) return t("tracking.dashboard.justNow");
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" });
+  if (seconds < 3600) return relative.format(-Math.floor(seconds / 60), "minute");
+  if (seconds < 86_400) return relative.format(-Math.floor(seconds / 3600), "hour");
+  if (seconds < 7 * 86_400) return relative.format(-Math.floor(seconds / 86_400), "day");
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(new Date(date));
+};
+
+/** 412.6 → "413 kg", 8.25 → "8,3 kg". */
+export const formatKg = (kg: number, locale: string) =>
+  new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: "kilogram",
+    maximumFractionDigits: kg < 100 ? 1 : 0,
+  }).format(kg);
 
 /** The user's today, "2024-03-18". */
 export const todayLocal = () => {

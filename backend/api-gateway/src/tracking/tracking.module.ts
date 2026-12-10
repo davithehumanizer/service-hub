@@ -8,6 +8,8 @@ import { TrackingDevicesController } from './tracking-devices.controller';
 import { TrackingEventsController } from './tracking-events.controller';
 import { TrackingAttachmentsController } from './tracking-attachments.controller';
 import { PassportsController } from './passports.controller';
+import { TrackingDashboardController } from './tracking-dashboard.controller';
+import { ExternalAdaptersModule } from 'src/external-adapters/external-adapters.module';
 
 /** Device tracking: the devices live in ownership-service. */
 @Module({
@@ -17,12 +19,14 @@ import { PassportsController } from './passports.controller';
     DevicesModule,
     OwnershipModule,
     OrganizationsModule,
+    ExternalAdaptersModule,
   ],
   controllers: [
     TrackingDevicesController,
     TrackingEventsController,
     TrackingAttachmentsController,
     PassportsController,
+    TrackingDashboardController,
   ],
 })
 export class TrackingModule {}

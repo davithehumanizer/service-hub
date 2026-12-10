@@ -99,6 +99,7 @@ const routes: ISidebarEntry[] = [
     icon: 'inventory_2',
     color: 'blue',
     routes: [
+      { path: '/app/tracking', exact: true, icon: 'space_dashboard', name: 'Dashboard', translationKey: 'nav.trackingDashboard', roles: ['customer', 'repairer', 'admin'], color: 'blue' },
       { path: '/app/tracking/devices', icon: 'devices', name: 'My devices', translationKey: 'nav.trackingDevices', roles: ['customer', 'repairer', 'admin'], color: 'blue' },
       { path: '/app/tracking/new', icon: 'add_circle', name: 'Register a device', translationKey: 'nav.trackingRegister', roles: ['customer', 'repairer', 'admin'], color: 'blue' },
       { path: '/app/tracking/organization', icon: 'apartment', name: 'My organization', translationKey: 'nav.trackingOrganization', roles: ['customer', 'repairer', 'admin'], color: 'blue', organizationOnly: true },

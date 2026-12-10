@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { Link, Redirect, useHistory } from "react-router-dom";
+import { Link, Redirect, useHistory, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Badge, Button, Loader, Pagination, SegmentedControl, Select, Text, TextInput } from "@mantine/core";
 import { RootState } from "../stores/globalStore";
@@ -19,22 +19,36 @@ import { CARD, STATUS_COLORS, daysSince, formatDay, modelName } from "../compone
 const DEBOUNCE_MS = 400;
 const PAGE_SIZES = ["10", "25", "50"];
 type Activity = "active" | "inactive" | "all";
+const INACTIVE: DeviceStatus[] = ["left", "recycled"];
 
 /**
  * One's devices, or one's organization's (docs/device-tracking.md §6.2):
  * searched by code, brand, model, name or serial number, filtered, a page at
- * a time. A whole code opens its device, in either space.
+ * a time. A whole code opens its device, in either space. The dashboard
+ * opens it searched (`?q=`) or on a status (`?status=`).
  */
 const TrackingDevices = () => {
   const { t, i18n } = useTranslation();
   const history = useHistory();
+  const location = useLocation();
   const user = useSelector((state: RootState) => state.auth.user);
   const userType = useSelector(selectUserType);
   const space = useSelector(selectSpace);
-  const [typed, setTyped] = useState("");
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState<DeviceStatus | null>(null);
-  const [activity, setActivity] = useState<Activity>("active");
+  const [asked] = useState(() => {
+    const params = new URLSearchParams(location.search);
+    const status = params.get("status") as DeviceStatus | null;
+    return {
+      q: params.get("q")?.trim() ?? "",
+      status: status && DEVICE_STATUSES.includes(status) ? status : null,
+    };
+  });
+  const [typed, setTyped] = useState(asked.q);
+  const [q, setQ] = useState(asked.q);
+  const [status, setStatus] = useState<DeviceStatus | null>(asked.status);
+  // A device that left is not among the active ones.
+  const [activity, setActivity] = useState<Activity>(
+    asked.status && INACTIVE.includes(asked.status) ? "all" : "active",
+  );
   const [brand, setBrand] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState("25");

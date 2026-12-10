@@ -506,7 +506,7 @@ Il suit l'espace choisi dans le sélecteur.
 | Bloc | Contenu |
 |---|---|
 | Chiffres clés, 30 derniers jours | Appareils actifs · reçus · sortis · interventions · **temps passé** (somme de `durationMinutes`) · coût saisi |
-| Répartition par statut | Graphique en anneau, sur le modèle d'`OutcomeDonutChart`. Un clic ouvre la liste filtrée sur ce statut. |
+| Répartition par statut | Graphique en anneau, avec une légende qui donne le nombre et la part de chaque statut. Un clic sur une part ou une ligne de légende ouvre la liste filtrée sur ce statut. |
 | Délai moyen jusqu'à la vente | Sur 90 jours : de l'enregistrement au premier passage en « Prêt à la vente » |
 | À traiter | Appareils en Reçu, En panne, En réparation ou Prêt à la vente depuis plus de 14 jours, du plus ancien au plus récent |
 | Activité récente | Les 10 derniers événements : appareil, type, auteur, date |
@@ -871,6 +871,34 @@ et 7.
   le dit ;
 - le PNG fait 732 × 343 px, soit 300 dpi à 62 × 29 mm. Le fichier ne déclare
   pas sa résolution : on choisit le format 62 × 29 mm à l'impression.
+
+**Lot 6, choix faits en codant (10/12)** :
+- un appareil archivé ne compte plus nulle part ;
+- « appareils actifs » est un compte du moment : ni sortis ni recyclés. Les
+  autres chiffres clés portent sur les 30 derniers jours ;
+- le temps passé et le coût ne comptent que les saisies de l'organisation,
+  les seules qu'elle voit ;
+- « sortis » compte les appareils passés à Sorti ou Recyclé ; le délai
+  jusqu'à la vente va de l'enregistrement au premier passage à Prêt à la
+  vente, pour les appareils dont ce passage date de moins de 90 jours ;
+- « À traiter » montre les 8 plus anciens et dit combien il y en a en tout ;
+- l'activité de l'organisation suit l'ordre de saisie ; les interventions
+  d'une personne, leur date, sans les entrées du système ;
+- l'auteur d'une entrée est nommé comme sur la page des membres : son nom,
+  sinon son e-mail. « Ancien membre » ne vaut que pour qui a quitté
+  l'organisation ;
+- le CO₂ d'un appareil vient de la première catégorie de son modèle qui a un
+  facteur. La gateway garde les facteurs en mémoire, pas un échec ;
+- l'anneau reprend les teintes des pastilles de statut, ajustées pour que deux
+  parts voisines se distinguent en clair, en sombre et pour un daltonien.
+  « Sorti » et « Recyclé » y sont deux gris différents ;
+- « 7 jours » part d'il y a 7 jours ; « depuis… » prend une date passée ;
+- les invitations en attente ne sont montrées qu'au responsable, avec un lien
+  vers la gestion des membres ;
+- le mode affichage reprend la période du tableau de bord (`?since=`). Il
+  montre le type d'entrée et le modèle, sans la description saisie, le
+  surnom, le code ni l'auteur. S'il perd la connexion, il garde les derniers
+  chiffres et le dit ; c'est le serveur qui refuse un non-membre.
 
 Chaque lot fait l'objet de ses propres commits (conventional commits, corps qui
 explique pourquoi) et n'est commité qu'après relecture.

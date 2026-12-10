@@ -49,6 +49,7 @@ const MyRepairersPage = lazy(() => import("../pages/MyRepairersPage"));
 const MyContributionsPage = lazy(() => import("../pages/MyContributionsPage"));
 const RepairMonitorPage = lazy(() => import("../pages/RepairMonitorPage"));
 const MyRepairs = lazy(() => import("../pages/MyRepairs"));
+const TrackingDashboard = lazy(() => import("../pages/TrackingDashboard"));
 const TrackingDevices = lazy(() => import("../pages/TrackingDevices"));
 const TrackingDevice = lazy(() => import("../pages/TrackingDevice"));
 const TrackingRegister = lazy(() => import("../pages/TrackingRegister"));
@@ -236,6 +237,10 @@ const routes = [
   {
     path: "/my-repairs",
     component: MyRepairs,
+  },
+  {
+    path: "/tracking",
+    component: TrackingDashboard,
   },
   {
     path: "/tracking/devices",
