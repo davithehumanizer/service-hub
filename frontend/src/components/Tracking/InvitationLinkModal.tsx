@@ -2,35 +2,39 @@ import { useTranslation } from "react-i18next";
 import { Alert, Button, CopyButton, Modal, TextInput } from "@mantine/core";
 
 /**
- * An invitation's link, to pass on by hand: when its e-mail did not leave,
- * or when asked for. Only the invited address can accept it (§6.8).
+ * An invitation's or a transfer's link, to pass on by hand: when its e-mail
+ * did not leave, or when asked for. Only the address it was sent to can
+ * accept it (§6.8, §6.9).
  */
 const InvitationLinkModal = ({
   link,
   emailSent,
   onClose,
+  kind = "organization",
 }: {
   link: { email: string; url: string } | null;
   emailSent: boolean;
   onClose: () => void;
+  kind?: "organization" | "transfer";
 }) => {
   const { t } = useTranslation();
+  const words = `tracking.${kind}.link`;
   return (
-    <Modal opened={link !== null} onClose={onClose} title={t("tracking.organization.link.title")} centered>
+    <Modal opened={link !== null} onClose={onClose} title={t(`${words}.title`)} centered>
       {link && (
         <div className="space-y-4">
           {!emailSent && (
             <Alert color="orange" variant="light">
-              {t("tracking.organization.link.notSent", { email: link.email })}
+              {t(`${words}.notSent`, { email: link.email })}
             </Alert>
           )}
           <p className="text-sm text-gray-700 dark:text-gray-300">
-            {t("tracking.organization.link.explain", { email: link.email })}
+            {t(`${words}.explain`, { email: link.email })}
           </p>
           <TextInput
             readOnly
             value={link.url}
-            aria-label={t("tracking.organization.link.title")}
+            aria-label={t(`${words}.title`)}
             onFocus={(e) => e.currentTarget.select()}
           />
           <div className="flex justify-end gap-2">
@@ -47,7 +51,7 @@ const InvitationLinkModal = ({
                     </span>
                   }
                 >
-                  {copied ? t("tracking.copied") : t("tracking.organization.link.copy")}
+                  {copied ? t("tracking.copied") : t(`${words}.copy`)}
                 </Button>
               )}
             </CopyButton>

@@ -2206,6 +2206,7 @@
       "source": "Quelle",
       "purchase": "Kauf",
       "statusChanged": "Status: {{from}} → {{to}}",
+      "transferred": "Übertragung: {{from}} → {{to}}",
       "duration": {
         "minutes": "{{m}} Min.",
         "hours": "{{h}} Std.",
@@ -2421,6 +2422,89 @@
       "decline": "Ablehnen",
       "welcome": "Willkommen bei {{name}}"
     },
+    "transfer": {
+      "open": "Übertragen",
+      "title": "Dieses Gerät übertragen",
+      "points": {
+        "link": "Die empfangende Person erhält per E-Mail einen Link, 14 Tage gültig. Nur das Konto mit dieser Adresse kann das Angebot annehmen.",
+        "stays": "Bis zur Antwort bleibt das Gerät hier und Sie können abbrechen.",
+        "leaves": "Nach der Annahme verlässt es Ihren Bereich mit seinem Verlauf, ohne Ihre Kosten, Notizen, Zeiten oder PDF-Dokumente. Sie sehen es danach nicht mehr.",
+        "passport": "Sein öffentlicher Pass wird geschlossen; der neue Besitzer kann ihn wieder öffnen."
+      },
+      "email": "E-Mail der empfangenden Person",
+      "emailPlaceholder": "name@beispiel.org",
+      "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
+      "back": "Abbrechen",
+      "send": "Angebot senden",
+      "sent": "Angebot an {{email}} gesendet.",
+      "notSentNoLink": "Das Angebot ist gespeichert, aber die E-Mail wurde nicht versendet. Fordern Sie gleich einen neuen Link an.",
+      "pending": {
+        "title": "Übertragung ausstehend",
+        "text": "Angeboten an {{email}}, bis {{date}}."
+      },
+      "expired": {
+        "title": "Übertragungsangebot abgelaufen",
+        "text": "Das Angebot an {{email}} ist am {{date}} abgelaufen. Senden Sie es erneut oder brechen Sie es ab."
+      },
+      "resend": "E-Mail erneut senden",
+      "newLink": "Neuer Link",
+      "cancel": "Übertragung abbrechen",
+      "cancelled": "Übertragung abgebrochen.",
+      "link": {
+        "title": "Übertragungslink",
+        "notSent": "Die E-Mail an {{email}} wurde nicht versendet. Kopieren Sie diesen Link und senden Sie ihn selbst.",
+        "explain": "Nur {{email}} kann es annehmen, angemeldet mit dieser Adresse, 14 Tage lang. Frühere Links dieser Übertragung funktionieren nicht mehr.",
+        "copy": "Link kopieren"
+      },
+      "parties": {
+        "organization": "eine Organisation",
+        "you": "Sie",
+        "person": "eine Privatperson"
+      },
+      "errors": {
+        "generic": "Das hat nicht geklappt. Versuchen Sie es gleich noch einmal.",
+        "TRANSFER_NOT_FOUND": "Dieses Angebot gibt es nicht, oder es wurde an eine andere Adresse gesendet.",
+        "TRANSFER_PENDING": "Ein Angebot für dieses Gerät wartet bereits auf Antwort: Brechen Sie es zuerst ab.",
+        "TRANSFER_FOR_ANOTHER_EMAIL": "Dieses Angebot wurde an eine andere Adresse als die Ihres Kontos gesendet.",
+        "TRANSFER_CLOSED": "Dieses Angebot wurde bereits beantwortet oder abgebrochen.",
+        "TRANSFER_EXPIRED": "Dieses Angebot ist abgelaufen. Bitten Sie den Absender, es erneut zu senden.",
+        "ALREADY_HOLDER": "Dieser Bereich besitzt das Gerät bereits.",
+        "NOT_IN_AN_ORGANIZATION": "Sie gehören keiner Organisation mehr an."
+      },
+      "page": {
+        "noLink": {
+          "title": "Unvollständiger Link",
+          "text": "Öffnen Sie den vollständigen Link aus der E-Mail, oder finden Sie das Angebot in Ihrem Dashboard."
+        },
+        "signIn": {
+          "title": "Ihnen wird ein Gerät übertragen",
+          "text": "Melden Sie sich an oder erstellen Sie Ihr Konto, mit der Adresse, an die das Angebot ging. Danach kommen Sie hierher zurück.",
+          "login": "Anmelden",
+          "create": "Konto erstellen"
+        },
+        "unusable": "Angebot nicht verfügbar",
+        "title": "{{from}} überträgt Ihnen ein Gerät",
+        "titleAnonymous": "Ihnen wird ein Gerät übertragen",
+        "otherAccount": "Dieses Angebot wurde an {{email}} gesendet. Melden Sie sich mit dieser Adresse an, um es zu sehen.",
+        "closed": "Dieses Angebot wurde bereits beantwortet oder abgebrochen.",
+        "expired": "Dieses Angebot ist abgelaufen. Bitten Sie den Absender, es erneut zu senden.",
+        "declined": {
+          "title": "Angebot abgelehnt",
+          "text": "Das Gerät bleibt beim aktuellen Besitzer."
+        },
+        "latest": "Letzte Eingriffe",
+        "noLatest": "Noch keine Eingriffe.",
+        "privacy": "Sie sehen den gesamten Verlauf, ohne Kosten, Notizen, Zeiten oder PDF-Dokumente früherer Besitzer.",
+        "into": "Wo möchten Sie es empfangen?",
+        "personal": "Mein persönlicher Bereich",
+        "consequencePersonal": "Es kommt in Ihren persönlichen Bereich mit dem Status „{{status}}“.",
+        "consequenceOrganization": "Es kommt zu {{name}} mit dem Status „{{status}}“.",
+        "accept": "Gerät annehmen",
+        "decline": "Ablehnen",
+        "accepted": "Gerät erhalten.",
+        "toDashboard": "Zurück zum Dashboard"
+      }
+    },
     "adminOrganizations": {
       "title": "Organisationen",
       "subtitle": "Legen Sie eine Organisation an und laden Sie ihre erste verantwortliche Person ein. Ihre Geräte sehen Sie nicht.",
@@ -2500,6 +2584,17 @@
       "findSubmit": "Suchen",
       "pendingInvitations_one": "{{count}} Einladung wartet auf Antwort.",
       "pendingInvitations_other": "{{count}} Einladungen warten auf Antwort.",
+      "transfers": {
+        "incoming_one": "{{count}} Gerät anzunehmen",
+        "incoming_other": "{{count}} Geräte anzunehmen",
+        "outgoing_one": "{{count}} gesendete Übertragung ausstehend",
+        "outgoing_other": "{{count}} gesendete Übertragungen ausstehend",
+        "from": "von {{from}}",
+        "fromSomeone": "unbekannter Absender",
+        "to": "an {{email}}",
+        "until": "bis {{date}}",
+        "expired": "Abgelaufen"
+      },
       "manage": "Mitglieder verwalten",
       "loadFailed": "Das Dashboard konnte nicht geladen werden.",
       "retry": "Erneut versuchen",

@@ -21,6 +21,7 @@ import DeviceTimeline from "../components/Tracking/DeviceTimeline";
 import EventForm from "../components/Tracking/EventForm";
 import DeviceAttachments from "../components/Tracking/DeviceAttachments";
 import DeviceLabel from "../components/Tracking/DeviceLabel";
+import DeviceTransfer from "../components/Tracking/DeviceTransfer";
 import { passportAddress } from "../services/passportService";
 import {
   CARD,
@@ -56,6 +57,7 @@ const TrackingDevice = () => {
   const [adding, setAdding] = useState(false);
   const [changingStatus, setChangingStatus] = useState(false);
   const [labelling, setLabelling] = useState(false);
+  const [transferring, setTransferring] = useState(false);
   // "Ready for sale" offers to make the passport public (§2.5).
   const [offering, setOffering] = useState(false);
   const [publishOnSale, setPublishOnSale] = useState(false);
@@ -134,8 +136,8 @@ const TrackingDevice = () => {
           return changed;
         });
       }
-      // The figures come with the device's own page only.
-      setDevice((was) => ({ ...saved, indicators: was?.indicators }));
+      // The figures and the pending transfer come with the device's own page only.
+      setDevice((was) => ({ ...saved, indicators: was?.indicators, transfer: was?.transfer }));
     } catch {
       showNotification(t("tracking.device.statusFailed"), "error");
     } finally {
@@ -159,7 +161,7 @@ const TrackingDevice = () => {
     setSavingPassport(true);
     try {
       const saved = await trackingService.update(device.code, { passportPublic: on });
-      setDevice((was) => ({ ...saved, indicators: was?.indicators }));
+      setDevice((was) => ({ ...saved, indicators: was?.indicators, transfer: was?.transfer }));
       showNotification(t(on ? "tracking.passport.madePublic" : "tracking.passport.madePrivate"), "success");
     } catch {
       showNotification(t("tracking.passport.toggleFailed"), "error");
@@ -340,15 +342,31 @@ const TrackingDevice = () => {
             {t("tracking.label.open")}
           </Button>
           <Button
+            variant="default"
+            className="w-full sm:w-auto"
+            disabled={Boolean(device.transfer && !device.transfer.expired)}
+            leftSection={<span className="material-symbols-outlined text-base">move_up</span>}
+            onClick={() => setTransferring(true)}
+          >
+            {t("tracking.transfer.open")}
+          </Button>
+          <Button
             variant="subtle"
             color="gray"
-            className="col-span-2 w-full sm:w-auto sm:ml-auto"
+            className="w-full sm:w-auto sm:ml-auto"
             leftSection={<span className="material-symbols-outlined text-base">inventory_2</span>}
             onClick={() => setArchiving(true)}
           >
             {t("tracking.device.archive")}
           </Button>
         </div>
+
+        <DeviceTransfer
+          device={device}
+          offering={transferring}
+          onClose={() => setTransferring(false)}
+          onChange={(transfer) => setDevice((was) => was && { ...was, transfer })}
+        />
 
         <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center gap-3">
           <Switch
@@ -519,8 +537,8 @@ const TrackingDevice = () => {
           device={device}
           onClose={() => setEditing(false)}
           onSaved={(saved) => {
-            // The figures come with the device's own page only.
-            setDevice((was) => ({ ...saved, indicators: was?.indicators }));
+            // The figures and the pending transfer come with the device's own page only.
+            setDevice((was) => ({ ...saved, indicators: was?.indicators, transfer: was?.transfer }));
             setEditing(false);
           }}
         />

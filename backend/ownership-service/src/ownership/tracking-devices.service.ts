@@ -5,6 +5,7 @@ import { Ownership } from './ownership.entity';
 import { normalizeCode, saveWithNewCode } from './device-code';
 import { DeviceStatus, INACTIVE_STATUSES } from './enums/device-status.enum';
 import { Actor, heldBy, holderOf, Space } from './actor';
+import { DeviceTransfer, TransferStatus } from './device-transfer.entity';
 
 /** What a holder may set on a tracked device. */
 export interface TrackedDeviceChanges {
@@ -168,10 +169,18 @@ export class TrackingDevicesService {
     return this.ownerships.save(device);
   }
 
+  /** An offer of it still pending is withdrawn. */
   async archive(code: string, actor: Actor): Promise<{ success: true }> {
     const device = await this.get(code, actor);
     device.archivedAt = new Date();
-    await this.ownerships.save(device);
+    await this.ownerships.manager.transaction(async (manager) => {
+      await manager.save(device);
+      await manager.update(
+        DeviceTransfer,
+        { ownershipId: device.id, status: TransferStatus.Pending },
+        { status: TransferStatus.Cancelled, resolvedAt: new Date() },
+      );
+    });
     return { success: true };
   }
 

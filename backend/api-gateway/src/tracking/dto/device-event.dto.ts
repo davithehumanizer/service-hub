@@ -295,7 +295,8 @@ export class DeviceEventDto {
   @ApiProperty({
     nullable: true,
     type: Object,
-    description: 'System entries: `{from, to}` for a status change',
+    description:
+      'System entries: `{from, to}` for a status change. For a transfer, `{from, to, status}`, each holder as `{kind, name}`: an organization by its name, `you` for the reader, `person` for anyone else.',
     example: { from: 'in_use', to: 'broken' },
   })
   data: Record<string, unknown> | null;

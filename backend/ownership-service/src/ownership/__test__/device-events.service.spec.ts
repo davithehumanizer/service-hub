@@ -247,6 +247,46 @@ describe('DeviceEventsService', () => {
     devices.get.mockResolvedValue(device);
   });
 
+  it("keeps another space's cost, notes and time from the device's new holder", async () => {
+    devices.get.mockResolvedValueOnce(orgDevice);
+    const entry = (id: string, authorUserId: number, authorOrganizationId: string | null) => ({
+      id,
+      type: 'repair',
+      occurredAt: '2026-11-30',
+      description: 'Screen replaced',
+      notes: 'Paid cash',
+      cost: 45,
+      durationMinutes: 30,
+      source: 'user_reported',
+      authorUserId,
+      authorOrganizationId,
+      createdAt: created,
+      updatedAt: created,
+    });
+    events.createQueryBuilder.mockReturnValue(
+      builder({ many: [entry('mine', 7, ORG), entry('before', 42, null)] }).qb,
+    );
+    const page = await service.timeline('RC-7K3F9Q', member(7));
+    expect(page.items[0]).toMatchObject({ notes: 'Paid cash', cost: 45, durationMinutes: 30 });
+    expect(page.items[1]).toMatchObject({
+      description: 'Screen replaced',
+      notes: null,
+      cost: null,
+      durationMinutes: null,
+    });
+  });
+
+  it("previews a device's latest interventions without figures or notes", async () => {
+    const { qb, calls } = builder({
+      many: [{ type: 'repair', occurredAt: '2026-11-30', description: 'Hinge', notes: 'x', cost: 9 }],
+    });
+    events.createQueryBuilder.mockReturnValue(qb);
+    expect(await service.preview(device)).toEqual([
+      { type: 'repair', occurredAt: '2026-11-30', description: 'Hinge' },
+    ]);
+    expect(calls).toContainEqual({ method: 'take', args: [5] });
+  });
+
   it('has no next page at the end, and reads no parts for an empty one', async () => {
     const { qb } = builder({ many: [] });
     events.createQueryBuilder.mockReturnValue(qb);

@@ -55,6 +55,7 @@ const TrackingDevice = lazy(() => import("../pages/TrackingDevice"));
 const TrackingRegister = lazy(() => import("../pages/TrackingRegister"));
 const TrackingOrganization = lazy(() => import("../pages/TrackingOrganization"));
 const TrackingInvitation = lazy(() => import("../pages/TrackingInvitation"));
+const TrackingTransfer = lazy(() => import("../pages/TrackingTransfer"));
 const AdminOrganizationsPage = lazy(() => import("../pages/AdminOrganizationsPage"));
 const AssistantPage = lazy(() => import("../pages/AssistantPage"));
 // const Forms = lazy(() => import("../pages/Forms"));
@@ -261,6 +262,10 @@ const routes = [
   {
     path: "/tracking/invitation",
     component: TrackingInvitation,
+  },
+  {
+    path: "/tracking/transfer",
+    component: TrackingTransfer,
   },
   {
     path: "/admin/organizations",

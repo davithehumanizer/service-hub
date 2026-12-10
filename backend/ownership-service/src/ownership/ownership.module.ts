@@ -19,6 +19,9 @@ import { PassportsService } from './passports.service';
 import { PassportsController } from './passports.controller';
 import { TrackingDashboardService } from './tracking-dashboard.service';
 import { TrackingDashboardController } from './tracking-dashboard.controller';
+import { DeviceTransfer } from './device-transfer.entity';
+import { DeviceTransfersService } from './device-transfers.service';
+import { DeviceTransfersController } from './device-transfers.controller';
 
 @Module({
   imports: [
@@ -27,6 +30,7 @@ import { TrackingDashboardController } from './tracking-dashboard.controller';
       DeviceEvent,
       DeviceEventPart,
       DeviceAttachment,
+      DeviceTransfer,
     ]),
   ],
   providers: [
@@ -37,6 +41,7 @@ import { TrackingDashboardController } from './tracking-dashboard.controller';
     DeviceAttachmentsService,
     PassportsService,
     TrackingDashboardService,
+    DeviceTransfersService,
     OwnershipSubscriber,
   ],
   controllers: [
@@ -47,6 +52,7 @@ import { TrackingDashboardController } from './tracking-dashboard.controller';
     DeviceAttachmentsController,
     PassportsController,
     TrackingDashboardController,
+    DeviceTransfersController,
   ],
   exports: [OwnershipService, TypeOrmModule],
 })

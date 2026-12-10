@@ -9,6 +9,7 @@ import { TrackingEventsController } from './tracking-events.controller';
 import { TrackingAttachmentsController } from './tracking-attachments.controller';
 import { PassportsController } from './passports.controller';
 import { TrackingDashboardController } from './tracking-dashboard.controller';
+import { TrackingTransfersController } from './tracking-transfers.controller';
 import { ExternalAdaptersModule } from 'src/external-adapters/external-adapters.module';
 
 /** Device tracking: the devices live in ownership-service. */
@@ -27,6 +28,7 @@ import { ExternalAdaptersModule } from 'src/external-adapters/external-adapters.
     TrackingAttachmentsController,
     PassportsController,
     TrackingDashboardController,
+    TrackingTransfersController,
   ],
 })
 export class TrackingModule {}

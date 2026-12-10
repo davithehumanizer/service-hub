@@ -14,10 +14,12 @@ import {
   DeviceStatus,
   OrganizationDashboard,
   StaleDevice,
+  Transfer,
   trackingService,
 } from "../services/trackingService";
 import { organizationService } from "../services/organizationService";
 import SpaceSelector from "../components/Tracking/SpaceSelector";
+import DevicePicture from "../components/Tracking/DevicePicture";
 import {
   CARD,
   EVENT_ICONS,
@@ -29,6 +31,7 @@ import {
   formatDay,
   formatDuration,
   formatKg,
+  modelName,
   timeAgo,
   todayLocal,
 } from "../components/Tracking/trackingLabels";
@@ -71,6 +74,8 @@ const TrackingDashboard = () => {
   const [period, setPeriod] = useState<Period>("30");
   const [chosen, setChosen] = useState(() => daysBefore(todayLocal(), 30));
   const [pending, setPending] = useState(0);
+  const [incoming, setIncoming] = useState<Transfer[]>([]);
+  const [outgoing, setOutgoing] = useState<Transfer[]>([]);
   const [typed, setTyped] = useState("");
   const since = sinceOf(period, chosen);
   const sinceValid = DAY.test(since) && since <= todayLocal();
@@ -104,6 +109,24 @@ const TrackingDashboard = () => {
       current = false;
     };
   }, [manager, membership]);
+
+  // Offers to the account, whatever the space; and this space's own, still pending.
+  useEffect(() => {
+    setOutgoing([]);
+    if (!allowed) return;
+    let current = true;
+    trackingService
+      .transfers("incoming")
+      .then((list) => current && setIncoming(list))
+      .catch(() => undefined);
+    trackingService
+      .transfers("outgoing", space)
+      .then((list) => current && setOutgoing(list))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [allowed, space]);
 
   if (!user) return <Redirect to="/login" />;
   if (!allowed) return <Redirect to="/app/home" />;
@@ -179,6 +202,9 @@ const TrackingDashboard = () => {
           </Link>
         </div>
       )}
+
+      {incoming.length > 0 && <Transfers transfers={incoming} incoming />}
+      {outgoing.length > 0 && <Transfers transfers={outgoing} />}
 
       {failed && !shown && (
         <div className={`${CARD} p-6 text-center space-y-3`}>
@@ -660,6 +686,61 @@ const ImpactFigure = ({ label, value, note }: { label: string; value: string; no
 );
 
 /* ---------- Shared pieces ---------- */
+
+/** Devices offered to the account, to answer; or offered by this space, still pending. */
+const Transfers = ({ transfers, incoming = false }: { transfers: Transfer[]; incoming?: boolean }) => {
+  const { t, i18n } = useTranslation();
+  return (
+    <section className={`${CARD} p-4 sm:p-6`}>
+      <h2 className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
+        <span className="material-symbols-outlined text-xl text-blue-600 dark:text-blue-300" aria-hidden="true">
+          {incoming ? "move_down" : "move_up"}
+        </span>
+        {t(incoming ? "tracking.dashboard.transfers.incoming" : "tracking.dashboard.transfers.outgoing", {
+          count: transfers.length,
+        })}
+      </h2>
+      <ul className="mt-2">
+        {transfers.map((transfer) => (
+          <li key={transfer.id}>
+            <Link
+              to={incoming ? `/app/tracking/transfer?id=${transfer.id}` : `/app/tracking/devices/${transfer.code}`}
+              className="-mx-2 px-2 py-3 flex items-center gap-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-customgreen-500"
+            >
+              <DevicePicture model={transfer.model} className="w-10 h-10" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                  {transfer.nickname || modelName(transfer) || t("personalDevices.modelGone")}
+                </p>
+                <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400 truncate">
+                  <span className="font-mono">{transfer.code}</span>
+                  {" · "}
+                  {incoming
+                    ? transfer.from
+                      ? t("tracking.dashboard.transfers.from", { from: transfer.from })
+                      : t("tracking.dashboard.transfers.fromSomeone")
+                    : t("tracking.dashboard.transfers.to", { email: transfer.toEmail })}
+                </p>
+              </div>
+              <div className="flex-shrink-0 text-right text-xs text-gray-500 dark:text-gray-400">
+                {transfer.expired ? (
+                  <Badge color="orange" variant="light" style={{ textTransform: "none" }}>
+                    {t("tracking.dashboard.transfers.expired")}
+                  </Badge>
+                ) : (
+                  t("tracking.dashboard.transfers.until", { date: formatDay(transfer.expiresAt, i18n.language) })
+                )}
+              </div>
+              <span className="material-symbols-outlined text-base text-gray-400" aria-hidden="true">
+                chevron_right
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
 
 /** An entry of the history, on its device's page. */
 const Entry = ({ entry, organization }: { entry: DashboardEntry; organization?: boolean }) => {

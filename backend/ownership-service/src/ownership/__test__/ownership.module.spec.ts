@@ -10,6 +10,8 @@ import { DeviceEvent } from '../device-event.entity';
 import { DeviceEventPart } from '../device-event-part.entity';
 import { DeviceEventsService } from '../device-events.service';
 import { DeviceAttachment } from '../device-attachment.entity';
+import { DeviceTransfer } from '../device-transfer.entity';
+import { DeviceTransfersService } from '../device-transfers.service';
 
 // What TypeOrmModule.forRoot provides the whole application.
 const dataSource = { subscribers: [] as unknown[] };
@@ -27,7 +29,7 @@ describe('OwnershipModule', () => {
     module = await Test.createTestingModule({
       imports: [
         DatabaseModule,
-        TypeOrmModule.forFeature([Ownership, DeviceEvent, DeviceEventPart, DeviceAttachment]),
+        TypeOrmModule.forFeature([Ownership, DeviceEvent, DeviceEventPart, DeviceAttachment, DeviceTransfer]),
         OwnershipModule,
       ],
     })
@@ -39,6 +41,8 @@ describe('OwnershipModule', () => {
       .useValue({})
       .overrideProvider(getRepositoryToken(DeviceAttachment))
       .useValue({})
+      .overrideProvider(getRepositoryToken(DeviceTransfer))
+      .useValue({})
       .compile();
   });
 
@@ -47,6 +51,7 @@ describe('OwnershipModule', () => {
     expect(module.get(OwnershipService)).toBeDefined();
     expect(module.get(OwnershipController)).toBeDefined();
     expect(module.get(DeviceEventsService)).toBeDefined();
+    expect(module.get(DeviceTransfersService)).toBeDefined();
     // The registered event of every new device.
     expect(dataSource.subscribers).toHaveLength(1);
   });

@@ -23,6 +23,7 @@ import {
   OrganizationInvitation,
 } from './organization-invitation.entity';
 import { invitationEmail } from './invitation-email';
+import { transferEmail } from './transfer-email';
 
 /** A person's own devices carry it; no organization may. */
 export const PERSONAL_CODE = 'SH';
@@ -57,6 +58,19 @@ export interface SentInvitation {
 const hashOf = (token: string) =>
   createHash('sha256').update(token).digest('hex');
 const normalEmail = (email: string) => email.trim().toLowerCase();
+
+/** A device offered to someone (docs/device-tracking.md §6.9), as ownership-service issued it. */
+export interface TransferToSend {
+  token: string;
+  toEmail: string;
+  locale?: string;
+  /** "Apple iPhone 14", or null when its model is unknown. */
+  device: string | null;
+  code: string;
+  fromUserId: number | null;
+  fromOrganizationId: string | null;
+  sendEmail?: boolean;
+}
 
 /** A unique index the database refused, by name. */
 const clashOn = (error: unknown, index: string) =>
@@ -382,6 +396,53 @@ export class OrganizationsService {
       status: 'pending',
     });
     return this.issue(organization, invitation, locale, true);
+  }
+
+  /**
+   * The email offering a device, and its link, which goes back to the sender
+   * when the email does not leave.
+   */
+  async sendTransfer(
+    transfer: TransferToSend,
+  ): Promise<{ emailSent: boolean; link: string }> {
+    const frontendUrl =
+      this.config.get<string>('FRONTEND_URL') || 'http://localhost:3010';
+    // After the #: the token never reaches a server in an address.
+    const link = `${frontendUrl}/app/tracking/transfer#${transfer.token}`;
+    if (transfer.sendEmail === false) return { emailSent: false, link };
+    const emailSent = await this.userService.sendAwaited({
+      to: transfer.toEmail,
+      ...transferEmail(transfer.locale, {
+        from: await this.senderOf(transfer),
+        device: transfer.device,
+        code: transfer.code,
+        url: link,
+      }),
+    });
+    return { emailSent, link };
+  }
+
+  /** An organization by its name; a person by theirs, or by their address. */
+  private async senderOf(
+    from: Pick<TransferToSend, 'fromUserId' | 'fromOrganizationId'>,
+  ): Promise<string> {
+    if (from.fromOrganizationId) {
+      const organization = await this.organizations.findOne({
+        where: { id: from.fromOrganizationId },
+        select: { id: true, name: true },
+      });
+      if (organization) return organization.name;
+    }
+    const user = from.fromUserId
+      ? await this.users.findOne({
+          where: { id: from.fromUserId },
+          relations: { profile: true },
+        })
+      : null;
+    const name = [user?.profile?.firstName, user?.profile?.lastName]
+      .filter(Boolean)
+      .join(' ');
+    return name || user?.email || 'Service Hub';
   }
 
   private async issue(

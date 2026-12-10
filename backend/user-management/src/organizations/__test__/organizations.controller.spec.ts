@@ -20,6 +20,7 @@ describe('OrganizationsController', () => {
     lookup: jest.fn(async () => ({})),
     accept: jest.fn(async () => ({})),
     decline: jest.fn(async () => ({ success: true })),
+    sendTransfer: jest.fn(async () => ({ emailSent: true, link: 'l' })),
   };
   const controller = new OrganizationsController(service as never);
   const inOrg = { organizationId: 'org-1', userId: 7 };
@@ -42,6 +43,8 @@ describe('OrganizationsController', () => {
     await controller.lookup({ token: 't', userId: 7 });
     await controller.accept({ token: 't', userId: 7 });
     await controller.decline({ token: 't', userId: 7 });
+    const transfer = { token: 't', toEmail: 'a@b.c', device: null, code: 'SH-1', fromUserId: 7, fromOrganizationId: null };
+    await controller.transferEmail(transfer);
 
     expect(service.create).toHaveBeenCalledWith(
       expect.objectContaining({ code: 'AB' }),
@@ -53,6 +56,7 @@ describe('OrganizationsController', () => {
     expect(service.resend).toHaveBeenNthCalledWith(1, 'org-1', 7, 'i', undefined, true);
     expect(service.resend).toHaveBeenNthCalledWith(2, 'org-1', 7, 'i', undefined, false);
     expect(service.accept).toHaveBeenCalledWith('t', 7);
+    expect(service.sendTransfer).toHaveBeenCalledWith(transfer);
   });
 
   it('passes a failure on with its message and status', async () => {

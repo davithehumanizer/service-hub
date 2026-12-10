@@ -49,6 +49,18 @@ export const holderOf = (
 };
 
 /**
+ * Whether an entry was made by the space holding the device now. After a
+ * transfer, another space's costs, notes, durations and PDFs stay its own.
+ */
+export const ofHoldingSpace = (
+  device: Pick<Ownership, 'userId' | 'organizationId'>,
+  entry: { authorUserId: number | null; authorOrganizationId: string | null },
+): boolean =>
+  device.organizationId
+    ? entry.authorOrganizationId === device.organizationId
+    : !entry.authorOrganizationId && entry.authorUserId === device.userId;
+
+/**
  * Whether this actor may change an entry of a device: its author, or a
  * manager of the organization holding the device. An entry of a former
  * holder's space stays as it was.

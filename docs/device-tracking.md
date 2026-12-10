@@ -717,10 +717,11 @@ un champ absent du DTO est supprimé sans erreur.
 | GET, DELETE | `tracking/attachments/:id` | `tracking.use` | Lire, retirer |
 | GET | `tracking/dashboard?space=&since=` | `tracking.use` | Tableau de bord, impact depuis `since`, mode affichage |
 | GET | `passports/:code`, `passports/:code/photos/:id` | aucune | Passeport public |
-| POST | `tracking/devices/:code/transfers` | `tracking.use` | Lancer un transfert |
+| POST | `tracking/devices/:code/transfers` | `tracking.use` | Lancer un transfert, lien renvoyé |
+| POST | `tracking/transfers/:id/resend` (`sendEmail`) | `tracking.use` | Renouveler le lien, avec ou sans e-mail |
 | DELETE | `tracking/transfers/:id` | `tracking.use` | Annuler |
-| GET | `tracking/transfers?direction=incoming\|outgoing` | `tracking.use` | Transferts en attente |
-| POST | `tracking/transfers/lookup`, `…/accept`, `…/decline` (jeton dans le corps) | `tracking.use` | Côté destinataire |
+| GET | `tracking/transfers?direction=incoming\|outgoing&space=` | `tracking.use` | Transferts en attente |
+| POST | `tracking/transfers/lookup`, `…/accept`, `…/decline` (jeton ou id dans le corps) | `tracking.use` | Côté destinataire |
 | GET | `organizations/me` | `tracking.use` | Mon organisation et mon rôle |
 | GET, PATCH, DELETE | `organizations/:id/members[/:userId]` | `tracking.use` + responsable | Membres |
 | POST, DELETE | `organizations/:id/invitations[/:invitationId]`, POST `…/resend` | `tracking.use` + responsable | Invitations |
@@ -899,6 +900,34 @@ et 7.
   montre le type d'entrée et le modèle, sans la description saisie, le
   surnom, le code ni l'auteur. S'il perd la connexion, il garde les derniers
   chiffres et le dit ; c'est le serveur qui refuse un non-membre.
+
+**Lot 5, choix faits en codant (10/12)** :
+- l'offre part par e-mail avec un lien `/app/tracking/transfer#<jeton>`,
+  valable 14 jours. La réponse renvoie aussi le lien, à copier quand l'e-mail
+  ne part pas, comme pour les invitations. Renouveler le lien rend l'ancien
+  inutilisable ;
+- une offre listée au tableau de bord s'ouvre par son id, sans le jeton :
+  l'adresse vérifiée du compte prouve qu'elle lui est destinée. Un autre
+  compte qui tient le lien apprend seulement qu'elle n'est pas pour lui, sans
+  voir l'appareil ;
+- une offre expirée reste affichée à son expéditeur, qui la renvoie ou
+  l'annule ; une nouvelle offre la remplace. Archiver un appareil retire son
+  offre ;
+- l'expéditeur est nommé dans l'e-mail et sur la page de l'offre :
+  l'organisation par son nom, une personne par son nom, sinon son adresse.
+  Le surnom de l'appareil ne part jamais ;
+- à l'acceptation, l'appareil passe à Reçu dans une organisation, à En service
+  chez une personne, et son passeport se ferme. Qui a deux espaces choisit
+  le sien, sans valeur par défaut ;
+- l'entrée de transfert nomme une organisation, « vous » pour le lecteur,
+  « un particulier » pour toute autre personne. Le passeport public n'en
+  montre aucun nom ;
+- les coûts, notes, durées et PDF d'un autre espace sont masqués, ses photos
+  restent visibles ; un PDF masqué répond 404 ;
+- les chiffres d'une organisation ne comptent que ses propres entrées
+  (activité, interventions, sortis, impact), pas celles avec lesquelles un
+  appareil est arrivé. « Reçus » compte aussi les appareils transférés dans
+  les 30 jours, et le délai jusqu'à la vente part de l'arrivée dans l'espace.
 
 Chaque lot fait l'objet de ses propres commits (conventional commits, corps qui
 explique pourquoi) et n'est commité qu'après relecture.

@@ -11,7 +11,7 @@ import { DeviceEvent } from './device-event.entity';
 import { Ownership } from './ownership.entity';
 import { SYSTEM_EVENT_TYPES } from './enums/device-event.enum';
 import { TrackingDevicesService } from './tracking-devices.service';
-import { Actor, heldBy, mayChange } from './actor';
+import { Actor, heldBy, mayChange, ofHoldingSpace } from './actor';
 
 /** Ten per event (docs/device-tracking.md §2). */
 export const MAX_ATTACHMENTS_PER_EVENT = 10;
@@ -57,6 +57,10 @@ const authorship = (a: DeviceAttachment) => ({
   authorUserId: a.uploadedByUserId,
   authorOrganizationId: a.authorOrganizationId,
 });
+
+/** Photos pass on with the device; a PDF stays with the space that added it (§5). */
+const shown = (a: DeviceAttachment, device: Pick<Ownership, 'userId' | 'organizationId'>) =>
+  a.kind !== 'document' || ofHoldingSpace(device, authorship(a));
 
 /**
  * The photos and PDFs of a device and of its events. Every call goes through
@@ -131,7 +135,7 @@ export class DeviceAttachmentsService {
       relations: { event: true },
       order: { createdAt: 'DESC', id: 'DESC' },
     });
-    return found.map((a) => ({
+    return found.filter((a) => shown(a, device)).map((a) => ({
       ...this.view(a, actor, device),
       event: a.event
         ? {
@@ -156,6 +160,7 @@ export class DeviceAttachmentsService {
     });
     const byEvent: Record<string, AttachmentView[]> = {};
     for (const a of found) {
+      if (!shown(a, a.ownership as Ownership)) continue;
       const id = a.eventId as string;
       const view = this.view(a, actor, a.ownership as Ownership);
       byEvent[id] = [...(byEvent[id] ?? []), view];
@@ -173,7 +178,11 @@ export class DeviceAttachmentsService {
   }
 
   async file(id: string, actor: Actor): Promise<AttachmentFileRef> {
-    const { storageKey, mimeType, originalName } = await this.held(id, actor);
+    const attachment = await this.held(id, actor);
+    if (!shown(attachment, attachment.ownership as Ownership)) {
+      throw new NotFoundException(`Attachment ${id} not found`);
+    }
+    const { storageKey, mimeType, originalName } = attachment;
     return { storageKey, mimeType, originalName };
   }
 

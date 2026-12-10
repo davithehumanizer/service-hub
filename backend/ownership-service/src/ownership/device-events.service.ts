@@ -18,7 +18,7 @@ import {
 import { DeviceStatus } from './enums/device-status.enum';
 import { TrackingDevicesService } from './tracking-devices.service';
 import { isFuture, today } from './day';
-import { Actor, heldBy, mayChange } from './actor';
+import { Actor, heldBy, mayChange, ofHoldingSpace } from './actor';
 
 export interface PartInput {
   name: string;
@@ -265,6 +265,26 @@ export class DeviceEventsService {
     };
   }
 
+  /** What the recipient of a transfer sees before answering: the latest interventions, without figures or notes. */
+  async preview(
+    device: Ownership,
+    limit = 5,
+  ): Promise<Pick<EventView, 'type' | 'occurredAt' | 'description'>[]> {
+    const found = await this.events
+      .createQueryBuilder('e')
+      .where('e.ownershipId = :id', { id: device.id })
+      .andWhere('e.type NOT IN (:...system)', { system: SYSTEM_EVENT_TYPES })
+      .orderBy('e.occurredAt', 'DESC')
+      .addOrderBy('e.createdAt', 'DESC')
+      .take(limit)
+      .getMany();
+    return found.map((e) => ({
+      type: e.type,
+      occurredAt: dayOf(e.occurredAt) as string,
+      description: e.description ?? null,
+    }));
+  }
+
   /** The list's columns: how many interventions, and the latest. */
   async summaries(
     ownershipIds: string[],
@@ -370,16 +390,18 @@ export class DeviceEventsService {
   private view(
     event: DeviceEvent,
     actor: Actor,
-    device: Pick<Ownership, 'organizationId'>,
+    device: Pick<Ownership, 'userId' | 'organizationId'>,
   ): EventView {
+    // Another space's figures and notes stay its own (§5).
+    const own = ofHoldingSpace(device, event);
     return {
       id: event.id,
       type: event.type,
       occurredAt: dayOf(event.occurredAt) as string,
       description: event.description ?? null,
-      notes: event.notes ?? null,
-      cost: event.cost ?? null,
-      durationMinutes: event.durationMinutes ?? null,
+      notes: own ? (event.notes ?? null) : null,
+      cost: own ? (event.cost ?? null) : null,
+      durationMinutes: own ? (event.durationMinutes ?? null) : null,
       data: event.data ?? null,
       source: event.source,
       parts: (event.parts ?? []).map(({ name, partNumber, condition }) => ({

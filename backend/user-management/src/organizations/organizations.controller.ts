@@ -1,6 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload, RpcException } from '@nestjs/microservices';
-import { OrganizationsService } from './organizations.service';
+import { OrganizationsService, TransferToSend } from './organizations.service';
 import type { OrganizationRole } from './organization-member.entity';
 
 // An HttpException thrown here would reach the gateway as "Internal server
@@ -140,5 +140,11 @@ export class OrganizationsController {
   @MessagePattern({ cmd: 'invitation_decline' })
   decline(@Payload() { token, userId }: { token: string; userId: number }) {
     return rpc(() => this.organizations.decline(token, userId));
+  }
+
+  /** A device transfer's email: the device module lives in ownership-service, its emails here. */
+  @MessagePattern({ cmd: 'transfer_email' })
+  transferEmail(@Payload() transfer: TransferToSend) {
+    return rpc(() => this.organizations.sendTransfer(transfer));
   }
 }

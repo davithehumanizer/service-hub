@@ -311,6 +311,23 @@ export class TrackedDeviceIndicatorsDto {
   totalCost: number;
 }
 
+/** A device's offer still pending, on its page. */
+export class PendingTransferDto {
+  static name = 'DeviceTransfer.Pending';
+
+  @ApiProperty({ example: 'c1d2e3f4-0000-4000-8000-000000000001' })
+  id: string;
+
+  @ApiProperty({ example: 'sam@example.org' })
+  toEmail: string;
+
+  @ApiProperty({ example: '2026-12-24T10:00:00.000Z' })
+  expiresAt: string;
+
+  @ApiProperty({ description: 'Past its 14 days: renew or cancel it' })
+  expired: boolean;
+}
+
 export class TrackedDeviceDto {
   static name = 'TrackedDevice.Device';
 
@@ -388,6 +405,13 @@ export class TrackedDeviceDto {
     description: "The overview's figures, on the device's own page only",
   })
   indicators?: TrackedDeviceIndicatorsDto;
+
+  @ApiPropertyOptional({
+    type: PendingTransferDto,
+    nullable: true,
+    description: "On the device's own page: its offer to someone, still pending",
+  })
+  transfer?: PendingTransferDto | null;
 
   @ApiPropertyOptional({
     description: 'In the list: interventions so far',

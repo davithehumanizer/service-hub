@@ -2206,6 +2206,7 @@
       "source": "Bron",
       "purchase": "Aankoop",
       "statusChanged": "Status: {{from}} → {{to}}",
+      "transferred": "Overdracht: {{from}} → {{to}}",
       "duration": {
         "minutes": "{{m}} min",
         "hours": "{{h}} u",
@@ -2421,6 +2422,89 @@
       "decline": "Weigeren",
       "welcome": "Welkom bij {{name}}"
     },
+    "transfer": {
+      "open": "Overdragen",
+      "title": "Dit apparaat overdragen",
+      "points": {
+        "link": "De ontvanger krijgt een link per e-mail, 14 dagen geldig. Alleen het account met dat adres kan het aanbod accepteren.",
+        "stays": "Tot het antwoord blijft het apparaat hier en kunt u annuleren.",
+        "leaves": "Eenmaal geaccepteerd verlaat het uw ruimte met zijn geschiedenis, zonder uw kosten, notities, duur of pdf-documenten. U ziet het daarna niet meer.",
+        "passport": "Het openbare paspoort wordt gesloten; de nieuwe houder kan het weer openen."
+      },
+      "email": "E-mailadres van de ontvanger",
+      "emailPlaceholder": "naam@voorbeeld.org",
+      "invalidEmail": "Voer een geldig e-mailadres in.",
+      "back": "Annuleren",
+      "send": "Aanbod versturen",
+      "sent": "Aanbod verstuurd naar {{email}}.",
+      "notSentNoLink": "Het aanbod is opgeslagen, maar de e-mail is niet vertrokken. Vraag zo dadelijk een nieuwe link aan.",
+      "pending": {
+        "title": "Overdracht in afwachting",
+        "text": "Aangeboden aan {{email}}, tot {{date}}."
+      },
+      "expired": {
+        "title": "Overdrachtsaanbod verlopen",
+        "text": "Het aanbod aan {{email}} is verlopen op {{date}}. Verstuur het opnieuw of annuleer het."
+      },
+      "resend": "E-mail opnieuw versturen",
+      "newLink": "Nieuwe link",
+      "cancel": "Overdracht annuleren",
+      "cancelled": "Overdracht geannuleerd.",
+      "link": {
+        "title": "Overdrachtslink",
+        "notSent": "De e-mail aan {{email}} is niet vertrokken. Kopieer deze link en stuur hem zelf door.",
+        "explain": "Alleen {{email}} kan het accepteren, aangemeld met dat adres, gedurende 14 dagen. Eerdere links voor deze overdracht werken niet meer.",
+        "copy": "Link kopiëren"
+      },
+      "parties": {
+        "organization": "een organisatie",
+        "you": "u",
+        "person": "een particulier"
+      },
+      "errors": {
+        "generic": "Dat is niet gelukt. Probeer het zo opnieuw.",
+        "TRANSFER_NOT_FOUND": "Dit aanbod bestaat niet, of is naar een ander adres gestuurd.",
+        "TRANSFER_PENDING": "Er wacht al een aanbod voor dit apparaat op antwoord: annuleer dat eerst.",
+        "TRANSFER_FOR_ANOTHER_EMAIL": "Dit aanbod is naar een ander adres gestuurd dan dat van uw account.",
+        "TRANSFER_CLOSED": "Op dit aanbod is al geantwoord, of het is geannuleerd.",
+        "TRANSFER_EXPIRED": "Dit aanbod is verlopen. Vraag de afzender het opnieuw te versturen.",
+        "ALREADY_HOLDER": "Deze ruimte heeft het apparaat al.",
+        "NOT_IN_AN_ORGANIZATION": "U maakt geen deel meer uit van een organisatie."
+      },
+      "page": {
+        "noLink": {
+          "title": "Onvolledige link",
+          "text": "Open de volledige link uit de e-mail, of zoek het aanbod op uw dashboard."
+        },
+        "signIn": {
+          "title": "Er wordt een apparaat aan u overgedragen",
+          "text": "Meld u aan, of maak uw account aan, met het adres waarnaar het aanbod is gestuurd. U komt daarna hier terug.",
+          "login": "Aanmelden",
+          "create": "Account aanmaken"
+        },
+        "unusable": "Aanbod niet beschikbaar",
+        "title": "{{from}} draagt een apparaat aan u over",
+        "titleAnonymous": "Er wordt een apparaat aan u overgedragen",
+        "otherAccount": "Dit aanbod is gestuurd naar {{email}}. Meld u aan met dat adres om het te zien.",
+        "closed": "Op dit aanbod is al geantwoord, of het is geannuleerd.",
+        "expired": "Dit aanbod is verlopen. Vraag de afzender het opnieuw te versturen.",
+        "declined": {
+          "title": "Aanbod geweigerd",
+          "text": "Het apparaat blijft bij de huidige houder."
+        },
+        "latest": "Laatste ingrepen",
+        "noLatest": "Nog geen ingrepen.",
+        "privacy": "U ziet de volledige geschiedenis, zonder de kosten, notities, duur of pdf-documenten van vorige houders.",
+        "into": "Waar wilt u het ontvangen?",
+        "personal": "Mijn persoonlijke ruimte",
+        "consequencePersonal": "Het komt in uw persoonlijke ruimte met de status ‘{{status}}’.",
+        "consequenceOrganization": "Het komt bij {{name}} met de status ‘{{status}}’.",
+        "accept": "Apparaat accepteren",
+        "decline": "Weigeren",
+        "accepted": "Apparaat ontvangen.",
+        "toDashboard": "Terug naar het dashboard"
+      }
+    },
     "adminOrganizations": {
       "title": "Organisaties",
       "subtitle": "Maak een organisatie aan en nodig haar eerste beheerder uit. U ziet haar apparaten niet.",
@@ -2500,6 +2584,17 @@
       "findSubmit": "Zoeken",
       "pendingInvitations_one": "{{count}} uitnodiging wacht op antwoord.",
       "pendingInvitations_other": "{{count}} uitnodigingen wachten op antwoord.",
+      "transfers": {
+        "incoming_one": "{{count}} apparaat te accepteren",
+        "incoming_other": "{{count}} apparaten te accepteren",
+        "outgoing_one": "{{count}} verstuurde overdracht in afwachting",
+        "outgoing_other": "{{count}} verstuurde overdrachten in afwachting",
+        "from": "van {{from}}",
+        "fromSomeone": "onbekende afzender",
+        "to": "aan {{email}}",
+        "until": "tot {{date}}",
+        "expired": "Verlopen"
+      },
       "manage": "Leden beheren",
       "loadFailed": "Het dashboard kon niet worden geladen.",
       "retry": "Opnieuw proberen",

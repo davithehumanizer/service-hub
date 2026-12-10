@@ -5,6 +5,8 @@ import {
   DeviceStatus,
   SYSTEM_EVENT_TYPES,
   TrackedDevice,
+  TransferData,
+  TransferParty,
 } from "../../services/trackingService";
 
 /** A page block: flat at rest, drawn by its rule (DESIGN.md, Elevation). */
@@ -74,10 +76,25 @@ export const eventTile = (type: DeviceEventType) =>
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /** "Screen replaced", or the kind of entry; a status change says which. */
+/** An organization by its name; the reader as "you"; anyone else as a private owner. */
+export const partyName = (party: TransferParty, t: Translate) =>
+  party.kind === "organization"
+    ? party.name || t("tracking.transfer.parties.organization")
+    : t(`tracking.transfer.parties.${party.kind}`);
+
+export const transferData = (event: Pick<DeviceEvent, "type" | "data">): TransferData | null =>
+  event.type === "transferred" && event.data && typeof event.data.from === "object"
+    ? (event.data as TransferData)
+    : null;
+
 export const eventTitle = (event: Pick<DeviceEvent, "type" | "description" | "data">, t: Translate) => {
-  if (event.type === "status_changed" && event.data?.to) {
+  const transfer = transferData(event);
+  if (transfer) {
+    return t("tracking.events.transferred", { from: partyName(transfer.from, t), to: partyName(transfer.to, t) });
+  }
+  if (event.type === "status_changed" && event.data && typeof event.data.to === "string") {
     return t("tracking.events.statusChanged", {
-      from: event.data.from ? t(`tracking.status.${event.data.from}`) : "?",
+      from: typeof event.data.from === "string" ? t(`tracking.status.${event.data.from}`) : "?",
       to: t(`tracking.status.${event.data.to}`),
     });
   }
@@ -126,3 +143,19 @@ export const todayLocal = () => {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 };
+
+// A transfer's refusals, each worded in the four languages.
+const TRANSFER_CODES = [
+  "TRANSFER_NOT_FOUND",
+  "TRANSFER_PENDING",
+  "TRANSFER_FOR_ANOTHER_EMAIL",
+  "TRANSFER_CLOSED",
+  "TRANSFER_EXPIRED",
+  "ALREADY_HOLDER",
+  "NOT_IN_AN_ORGANIZATION",
+];
+
+export const transferError = (t: Translate, code: unknown) =>
+  TRANSFER_CODES.includes(String(code))
+    ? t(`tracking.transfer.errors.${code}`)
+    : t("tracking.transfer.errors.generic");

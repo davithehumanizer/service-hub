@@ -40,6 +40,9 @@ import {
 } from './tracking-rpc';
 import { ActorResolver } from 'src/organizations/actor';
 
+/** A holder, as ownership-service records a transfer: one of the two. */
+type Holder = { userId?: number; organizationId?: string };
+
 const NO_DEVICE = 'No such device within the signed-in user’s reach.';
 
 /**
@@ -55,6 +58,7 @@ export class TrackingEventsController {
 
   constructor(
     @Inject('OWNERSHIP_SERVICE') private readonly ownership: ClientProxy,
+    @Inject('USER_SERVICE') private readonly users: ClientProxy,
     private readonly storage: StorageService,
     private readonly actors: ActorResolver,
   ) {}
@@ -104,11 +108,56 @@ export class TrackingEventsController {
     @Param('code') code: string,
     @Query() query: TimelineQueryDto,
   ): Promise<TimelinePageDto> {
-    return this.call('tracking_timeline', {
+    const actor = await this.actors.of(req);
+    const page = await this.call<TimelinePageDto>('tracking_timeline', {
       code,
-      actor: await this.actors.of(req),
+      actor,
       query: { type: query.type, source: query.source, offset: query.offset },
     });
+    return { ...page, items: await this.withParties(page.items, actor.userId) };
+  }
+
+  /**
+   * A transfer's holders, as the reader may see them: an organization by its
+   * name, the reader as themself, anyone else as a private owner.
+   */
+  private async withParties(
+    items: DeviceEventDto[],
+    userId: number,
+  ): Promise<DeviceEventDto[]> {
+    const transfers = items.filter((e) => e.type === 'transferred' && e.data);
+    if (!transfers.length) return items;
+    const ids = [
+      ...new Set(
+        transfers.flatMap((e) =>
+          [e.data?.from, e.data?.to].map((h) => (h as Holder | undefined)?.organizationId),
+        ),
+      ),
+    ].filter((id): id is string => !!id);
+    const names = ids.length
+      ? await callService<Record<string, string>>(
+          this.logger,
+          this.users,
+          'organization_names',
+          { ids },
+        ).catch(() => ({}) as Record<string, string>)
+      : {};
+    const party = (holder?: Holder) =>
+      holder?.organizationId
+        ? { kind: 'organization', name: names[holder.organizationId] ?? null }
+        : { kind: holder?.userId === userId ? 'you' : 'person' };
+    return items.map((e) =>
+      e.type === 'transferred' && e.data
+        ? {
+            ...e,
+            data: {
+              from: party(e.data.from as Holder),
+              to: party(e.data.to as Holder),
+              status: e.data.status ?? null,
+            },
+          }
+        : e,
+    );
   }
 
   @Permissions('tracking.use')

@@ -2206,6 +2206,7 @@
       "source": "Source",
       "purchase": "Achat",
       "statusChanged": "Statut : {{from}} → {{to}}",
+      "transferred": "Transfert : {{from}} → {{to}}",
       "duration": {
         "minutes": "{{m}} min",
         "hours": "{{h}} h",
@@ -2421,6 +2422,89 @@
       "decline": "Refuser",
       "welcome": "Bienvenue dans {{name}}"
     },
+    "transfer": {
+      "open": "Transférer",
+      "title": "Transférer cet appareil",
+      "points": {
+        "link": "Le destinataire reçoit un lien par e-mail, valable 14 jours. Seul le compte à cette adresse peut l'accepter.",
+        "stays": "Jusqu'à sa réponse, l'appareil reste ici et vous pouvez annuler.",
+        "leaves": "Une fois accepté, il quitte votre espace avec son historique, sans vos coûts, notes, durées ni documents PDF. Vous ne le verrez plus.",
+        "passport": "Son passeport public se ferme ; le nouveau détenteur pourra le rouvrir."
+      },
+      "email": "E-mail du destinataire",
+      "emailPlaceholder": "nom@exemple.org",
+      "invalidEmail": "Saisissez une adresse e-mail valide.",
+      "back": "Annuler",
+      "send": "Envoyer l'offre",
+      "sent": "Offre envoyée à {{email}}.",
+      "notSentNoLink": "L'offre est enregistrée, mais l'e-mail n'est pas parti. Demandez un nouveau lien dans un instant.",
+      "pending": {
+        "title": "Transfert en attente",
+        "text": "Offert à {{email}}, jusqu'au {{date}}."
+      },
+      "expired": {
+        "title": "Offre de transfert expirée",
+        "text": "L'offre à {{email}} a expiré le {{date}}. Renvoyez-la ou annulez-la."
+      },
+      "resend": "Renvoyer l'e-mail",
+      "newLink": "Nouveau lien",
+      "cancel": "Annuler le transfert",
+      "cancelled": "Transfert annulé.",
+      "link": {
+        "title": "Lien de transfert",
+        "notSent": "L'e-mail à {{email}} n'est pas parti. Copiez ce lien et envoyez-le vous-même.",
+        "explain": "Seul {{email}} peut l'accepter, connecté avec cette adresse, pendant 14 jours. Tout lien précédent de ce transfert ne fonctionne plus.",
+        "copy": "Copier le lien"
+      },
+      "parties": {
+        "organization": "une organisation",
+        "you": "vous",
+        "person": "un particulier"
+      },
+      "errors": {
+        "generic": "Cela n'a pas fonctionné. Réessayez dans un instant.",
+        "TRANSFER_NOT_FOUND": "Cette offre n'existe pas, ou elle a été envoyée à une autre adresse.",
+        "TRANSFER_PENDING": "Une offre de cet appareil attend déjà une réponse : annulez-la d'abord.",
+        "TRANSFER_FOR_ANOTHER_EMAIL": "Cette offre a été envoyée à une autre adresse que celle de votre compte.",
+        "TRANSFER_CLOSED": "Cette offre a déjà reçu une réponse, ou a été annulée.",
+        "TRANSFER_EXPIRED": "Cette offre a expiré. Demandez à son expéditeur de la renvoyer.",
+        "ALREADY_HOLDER": "Cet espace détient déjà l'appareil.",
+        "NOT_IN_AN_ORGANIZATION": "Vous ne faites plus partie d'une organisation."
+      },
+      "page": {
+        "noLink": {
+          "title": "Lien incomplet",
+          "text": "Ouvrez en entier le lien reçu par e-mail, ou retrouvez l'offre sur votre tableau de bord."
+        },
+        "signIn": {
+          "title": "Un appareil vous est transféré",
+          "text": "Connectez-vous, ou créez votre compte, avec l'adresse à laquelle l'offre a été envoyée. Vous reviendrez ici.",
+          "login": "Se connecter",
+          "create": "Créer un compte"
+        },
+        "unusable": "Offre indisponible",
+        "title": "{{from}} vous transfère un appareil",
+        "titleAnonymous": "Un appareil vous est transféré",
+        "otherAccount": "Cette offre a été envoyée à {{email}}. Connectez-vous avec cette adresse pour la voir.",
+        "closed": "Cette offre a déjà reçu une réponse, ou a été annulée.",
+        "expired": "Cette offre a expiré. Demandez à son expéditeur de la renvoyer.",
+        "declined": {
+          "title": "Offre refusée",
+          "text": "L'appareil reste chez son détenteur actuel."
+        },
+        "latest": "Dernières interventions",
+        "noLatest": "Aucune intervention pour l'instant.",
+        "privacy": "Vous verrez tout son historique, sans les coûts, notes, durées ni documents PDF de ses détenteurs précédents.",
+        "into": "Où le recevoir ?",
+        "personal": "Mon espace personnel",
+        "consequencePersonal": "Il rejoindra votre espace personnel au statut « {{status}} ».",
+        "consequenceOrganization": "Il rejoindra {{name}} au statut « {{status}} ».",
+        "accept": "Accepter l'appareil",
+        "decline": "Refuser",
+        "accepted": "Appareil reçu.",
+        "toDashboard": "Retour au tableau de bord"
+      }
+    },
     "adminOrganizations": {
       "title": "Organisations",
       "subtitle": "Créez une organisation et invitez son premier responsable. Vous ne voyez pas ses appareils.",
@@ -2500,6 +2584,17 @@
       "findSubmit": "Rechercher",
       "pendingInvitations_one": "{{count}} invitation attend une réponse.",
       "pendingInvitations_other": "{{count}} invitations attendent une réponse.",
+      "transfers": {
+        "incoming_one": "{{count}} appareil à accepter",
+        "incoming_other": "{{count}} appareils à accepter",
+        "outgoing_one": "{{count}} transfert envoyé en attente",
+        "outgoing_other": "{{count}} transferts envoyés en attente",
+        "from": "offert par {{from}}",
+        "fromSomeone": "expéditeur inconnu",
+        "to": "à {{email}}",
+        "until": "jusqu'au {{date}}",
+        "expired": "Expiré"
+      },
       "manage": "Gérer les membres",
       "loadFailed": "Le tableau de bord n'a pas pu être chargé.",
       "retry": "Réessayer",

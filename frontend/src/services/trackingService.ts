@@ -79,8 +79,8 @@ export type DeviceEvent = {
   /** In euros. */
   cost: number | null;
   durationMinutes: number | null;
-  /** A status change: `{from, to}`. */
-  data: { from?: DeviceStatus; to?: DeviceStatus } | null;
+  /** A status change: `{from, to}`. A transfer: its two holders, and its status change. */
+  data: { from?: DeviceStatus; to?: DeviceStatus } | TransferData | null;
   source: DeviceEventSource;
   parts: DevicePart[];
   createdAt: string;
@@ -110,6 +110,54 @@ export type DeviceIndicators = {
   totalCost: number;
 };
 
+/** A transfer's holder, as the reader may see it: never a person's name. */
+export type TransferParty = { kind: "organization"; name: string | null } | { kind: "you" } | { kind: "person" };
+export type TransferData = {
+  from: TransferParty;
+  to: TransferParty;
+  status: { from: DeviceStatus; to: DeviceStatus } | null;
+};
+
+/** A device's offer to someone, still pending. */
+export type PendingTransfer = {
+  id: string;
+  toEmail: string;
+  expiresAt: string;
+  /** Past its 14 days: renew or cancel it. */
+  expired: boolean;
+};
+
+export type Transfer = PendingTransfer & {
+  code: string;
+  model: DeviceModel | null;
+  /** The sender's name for it: never given to the recipient. */
+  nickname: string | null;
+  status: "pending" | "accepted" | "declined" | "cancelled";
+  createdAt: string;
+  /** Incoming: who offers it, an organization or a person. */
+  from: string | null;
+};
+
+export type SentTransfer = { transfer: Transfer; emailSent: boolean; link: string | null };
+
+export type TransferPreview = {
+  forThisAccount: boolean;
+  transfer: Transfer;
+  /** For the account invited only. */
+  device: {
+    status: DeviceStatus;
+    visualCondition: VisualCondition;
+    interventions: number;
+    partsReplaced: number;
+    latest: Pick<DeviceEvent, "type" | "occurredAt" | "description">[];
+  } | null;
+  /** The signed-in user's organization, which can receive it too. */
+  organization: string | null;
+};
+
+/** The emailed link's token, or an offer's id from the list. */
+export type TransferRef = { token: string } | { id: string };
+
 /** A device and its passport, designated by its code. */
 export type TrackedDevice = {
   id: string;
@@ -135,6 +183,8 @@ export type TrackedDevice = {
   variant: DeviceModelVariant | null;
   /** On the device's own page. */
   indicators?: DeviceIndicators;
+  /** On the device's own page: its offer to someone, still pending. */
+  transfer?: PendingTransfer | null;
   /** In the list. */
   interventions?: number;
   lastInterventionAt?: string | null;
@@ -254,6 +304,16 @@ const failure = (error: any, fallback: string) => {
 };
 
 const path = (code: string) => `${API_URL}/v1/tracking/devices/${encodeURIComponent(code)}`;
+const transfer = (id: string) => `${API_URL}/v1/tracking/transfers/${encodeURIComponent(id)}`;
+
+/** A transfer's refusal as the server words it (`TRANSFER_EXPIRED`…); not found as such. */
+const transferCall = async <T>(request: () => Promise<{ data: T }>): Promise<T> => {
+  try {
+    return (await request()).data;
+  } catch (error: any) {
+    throw error.response?.status === 404 ? "TRANSFER_NOT_FOUND" : failure(error, "generic");
+  }
+};
 
 /** The device tracking module, /api/v1/tracking. */
 export const trackingService = {
@@ -405,4 +465,36 @@ export const trackingService = {
       throw failure(error, "Failed to remove the file");
     }
   },
+
+  // Transfers (§6.9): they throw the server's code, for the page to word it.
+
+  offer: (code: string, email: string) =>
+    transferCall<SentTransfer>(() => api.post(`${path(code)}/transfers`, { email }, { headers: locale() })),
+
+  /** A new link, emailed unless `sendEmail` is false. */
+  renewTransfer: (id: string, sendEmail: boolean) =>
+    transferCall<SentTransfer>(() =>
+      api.post(`${transfer(id)}/resend`, { sendEmail }, { headers: locale() }),
+    ),
+
+  cancelTransfer: (id: string) => transferCall<void>(() => api.delete(transfer(id))),
+
+  /** Offered to the signed-in account, or by one of its spaces. */
+  transfers: (direction: "incoming" | "outgoing", space?: Space) =>
+    transferCall<Transfer[]>(() =>
+      api.get(`${API_URL}/v1/tracking/transfers`, { params: { direction, space }, headers: locale() }),
+    ),
+
+  lookupTransfer: (ref: TransferRef) =>
+    transferCall<TransferPreview>(() =>
+      api.post(`${API_URL}/v1/tracking/transfers/lookup`, ref, { headers: locale() }),
+    ),
+
+  acceptTransfer: (ref: TransferRef, space: Space) =>
+    transferCall<{ code: string; space: Space }>(() =>
+      api.post(`${API_URL}/v1/tracking/transfers/accept`, { ...ref, space }),
+    ),
+
+  declineTransfer: (ref: TransferRef) =>
+    transferCall<void>(() => api.post(`${API_URL}/v1/tracking/transfers/decline`, ref)),
 };

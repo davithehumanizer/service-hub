@@ -22,7 +22,7 @@ describe('TrackingEventsController', () => {
   let devices: TrackingDevicesController;
   const ownership = { send: jest.fn() };
   // Someone in no organization: user-management answers null.
-  const users = { send: jest.fn(() => of(null as unknown)) };
+  const users = { send: jest.fn((_pattern?: { cmd: string }) => of(null as unknown)) };
   const actor = { userId: 42, organizationId: null, organizationCode: null, orgRole: null };
   const storage = { deleteFile: jest.fn() };
   const resolver = { resolve: jest.fn(), models: jest.fn(), variants: jest.fn() };
@@ -66,6 +66,45 @@ describe('TrackingEventsController', () => {
       { cmd: 'tracking_timeline' },
       { code: 'SH-7K3F9Q', actor, query: { type: 'repair', source: undefined, offset: 20 } },
     );
+  });
+
+  it("names a transfer's holders as the reader may see them", async () => {
+    const transfer = (from: object, to: object) => ({
+      type: 'transferred',
+      data: { from, to, status: { from: 'ready_for_sale', to: 'in_use' } },
+    });
+    ownership.send.mockReturnValue(
+      of({
+        items: [
+          transfer({ organizationId: 'org-1' }, { userId: 42 }),
+          transfer({ userId: 7 }, { organizationId: 'org-2' }),
+          { type: 'repair', data: null },
+        ],
+        nextOffset: null,
+      }),
+    );
+    users.send.mockImplementation((pattern) =>
+      of(pattern?.cmd === 'organization_names' ? { 'org-1': 'Atelier Nord' } : null),
+    );
+    const page = await controller.timeline(user, 'SH-7K3F9Q', {});
+    expect(page.items.map((e) => e.data)).toEqual([
+      {
+        from: { kind: 'organization', name: 'Atelier Nord' },
+        to: { kind: 'you' },
+        status: { from: 'ready_for_sale', to: 'in_use' },
+      },
+      {
+        from: { kind: 'person' },
+        to: { kind: 'organization', name: null },
+        status: { from: 'ready_for_sale', to: 'in_use' },
+      },
+      null,
+    ]);
+    expect(users.send).toHaveBeenCalledWith(
+      { cmd: 'organization_names' },
+      { ids: ['org-1', 'org-2'] },
+    );
+    users.send.mockImplementation(() => of(null));
   });
 
   it('changes and deletes an event', async () => {

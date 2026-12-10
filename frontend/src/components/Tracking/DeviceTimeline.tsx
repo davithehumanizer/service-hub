@@ -25,6 +25,7 @@ import {
   formatDay,
   formatDuration,
   isSystemEvent,
+  transferData,
 } from "./trackingLabels";
 
 type Props = {
@@ -183,7 +184,7 @@ const DeviceTimeline = ({ device, refreshKey, preview = false, onShowAll, onChan
                   year={byYear ? null : year}
                   last={last}
                 >
-                  {event.type === "status_changed" ? (
+                  {event.type === "status_changed" || transferData(event) ? (
                     <StatusChange event={event} date={formatDay(event.occurredAt, i18n.language)} />
                   ) : isSystemEvent(event.type) ? (
                     <>
@@ -334,11 +335,13 @@ const Entry = ({
   </li>
 );
 
-/** "In use → Broken", in the statuses' own colours. */
+/** "In use → Broken", in the statuses' own colours; under a transfer, the status it restarted from. */
 const StatusChange = ({ event, date }: { event: DeviceEvent; date: string }) => {
   const { t } = useTranslation();
-  const from = event.data?.from as DeviceStatus | undefined;
-  const to = event.data?.to as DeviceStatus | undefined;
+  const transfer = transferData(event);
+  const change = transfer ? transfer.status : (event.data as { from?: DeviceStatus; to?: DeviceStatus } | null);
+  const from = change?.from;
+  const to = change?.to;
   const badge = (status: DeviceStatus) => (
     <Badge size="sm" variant="light" color={STATUS_COLORS[status]} style={{ textTransform: "none" }}>
       {t(`tracking.status.${status}`)}
@@ -346,9 +349,21 @@ const StatusChange = ({ event, date }: { event: DeviceEvent; date: string }) => 
   );
   return (
     <div className="space-y-1">
-      <p className="text-sm font-medium text-gray-600 dark:text-gray-300">{t("tracking.events.types.status_changed")}</p>
+      <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+        {transfer ? eventTitle(event, t) : t("tracking.events.types.status_changed")}
+      </p>
       {to && (
-        <p className="flex flex-wrap items-center gap-1.5" aria-label={eventTitle(event, t)}>
+        <p
+          className="flex flex-wrap items-center gap-1.5"
+          aria-label={
+            transfer
+              ? t("tracking.events.statusChanged", {
+                  from: from ? t(`tracking.status.${from}`) : "?",
+                  to: t(`tracking.status.${to}`),
+                })
+              : eventTitle(event, t)
+          }
+        >
           {from && badge(from)}
           {from && (
             <span className="material-symbols-outlined text-sm text-gray-400" aria-hidden="true">

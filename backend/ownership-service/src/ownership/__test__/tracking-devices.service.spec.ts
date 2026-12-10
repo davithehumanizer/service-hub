@@ -6,6 +6,8 @@ import { Ownership } from '../ownership.entity';
 import { TrackingDevicesService } from '../tracking-devices.service';
 import { TrackingDevicesController } from '../tracking-devices.controller';
 import { DeviceEventsService } from '../device-events.service';
+import { DeviceTransfer } from '../device-transfer.entity';
+import { DeviceTransfersService } from '../device-transfers.service';
 
 /** A query builder that records what it is asked, Brackets included. */
 const builder = (result: { items?: unknown[]; total?: number; raw?: unknown[] }) => {
@@ -41,11 +43,13 @@ const person = { userId: 42 };
 const member = { userId: 42, organizationId: ORG, organizationCode: 'RC', orgRole: 'member' as const };
 
 describe('TrackingDevicesService', () => {
+  const tx = { save: jest.fn(async (d) => d), update: jest.fn() };
   const repo = {
     findOne: jest.fn(),
     create: jest.fn((d) => d),
     save: jest.fn(async (d) => d),
     createQueryBuilder: jest.fn(),
+    manager: { transaction: jest.fn(async (work: (m: typeof tx) => unknown) => work(tx)) },
   };
   let service: TrackingDevicesService;
   let controller: TrackingDevicesController;
@@ -53,6 +57,7 @@ describe('TrackingDevicesService', () => {
     summaries: jest.fn(async () => ({})),
     indicators: jest.fn(async () => ({ interventions: 0 })),
   };
+  const transfers = { pendingOf: jest.fn(async (): Promise<object | null> => null) };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -62,6 +67,7 @@ describe('TrackingDevicesService', () => {
         TrackingDevicesService,
         { provide: getRepositoryToken(Ownership), useValue: repo },
         { provide: DeviceEventsService, useValue: events },
+        { provide: DeviceTransfersService, useValue: transfers },
       ],
     }).compile();
     service = module.get(TrackingDevicesService);
@@ -226,14 +232,18 @@ describe('TrackingDevicesService', () => {
     expect(repo.findOne).not.toHaveBeenCalled();
   });
 
-  it('gives a device with its overview figures', async () => {
+  it('gives a device with its overview figures and its pending offer', async () => {
     repo.findOne.mockResolvedValue({ id: 'a', code: 'SH-7K3F9Q' });
+    const offer = { id: 't1', toEmail: 'sam@example.org', expiresAt: new Date(), expired: false };
+    transfers.pendingOf.mockResolvedValueOnce(offer);
     expect(await controller.get({ code: 'SH-7K3F9Q', actor: person })).toEqual({
       id: 'a',
       code: 'SH-7K3F9Q',
       indicators: { interventions: 0 },
+      transfer: offer,
     });
     expect(events.indicators).toHaveBeenCalledWith({ id: 'a', code: 'SH-7K3F9Q' });
+    expect(transfers.pendingOf).toHaveBeenCalledWith('a');
   });
 
   it("does not find another holder's device, nor an archived one, nor a non-code", async () => {
@@ -275,9 +285,14 @@ describe('TrackingDevicesService', () => {
     expect(updated.acquiredAt).toBeNull();
   });
 
-  it('archives rather than deletes', async () => {
-    repo.findOne.mockResolvedValue({ code: 'SH-7K3F9Q', archivedAt: null });
+  it('archives rather than deletes, withdrawing an offer still pending', async () => {
+    repo.findOne.mockResolvedValue({ id: 'o1', code: 'SH-7K3F9Q', archivedAt: null });
     expect(await controller.archive({ code: 'SH-7K3F9Q', actor: person })).toEqual({ success: true });
-    expect(repo.save.mock.calls[0][0].archivedAt).toBeInstanceOf(Date);
+    expect(tx.save.mock.calls[0][0].archivedAt).toBeInstanceOf(Date);
+    expect(tx.update).toHaveBeenCalledWith(
+      DeviceTransfer,
+      { ownershipId: 'o1', status: 'pending' },
+      { status: 'cancelled', resolvedAt: expect.any(Date) },
+    );
   });
 });

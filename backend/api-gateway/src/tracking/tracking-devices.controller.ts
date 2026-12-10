@@ -341,6 +341,7 @@ export class TrackingDevicesController {
       createdAt: d.createdAt,
       passportPublic: d.passportPublic,
       indicators: d.indicators,
+      transfer: d.transfer,
       interventions: d.interventions,
       lastInterventionAt: d.lastInterventionAt,
       model: byId.get(d.modelId) ?? null,

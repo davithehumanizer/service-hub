@@ -6,6 +6,7 @@ import {
   TrackingDevicesService,
 } from './tracking-devices.service';
 import { DeviceEventsService } from './device-events.service';
+import { DeviceTransfersService } from './device-transfers.service';
 import { Actor, Space } from './actor';
 
 // An HttpException thrown here would reach the gateway as "Internal server
@@ -37,6 +38,7 @@ export class TrackingDevicesController {
   constructor(
     private readonly devices: TrackingDevicesService,
     private readonly events: DeviceEventsService,
+    private readonly transfers: DeviceTransfersService,
   ) {}
 
   @MessagePattern({ cmd: 'tracking_register_device' })
@@ -77,15 +79,16 @@ export class TrackingDevicesController {
     return rpc(() => this.devices.modelIds(actor, space));
   }
 
-  /** The device and its overview's figures. */
+  /** The device, its overview's figures, and its offer to someone still pending. */
   @MessagePattern({ cmd: 'tracking_get_device' })
   get(@Payload() { code, actor }: { code: string; actor: Actor }) {
     return rpc(async () => {
       const device = await this.devices.get(code, actor);
-      return {
-        ...device,
-        indicators: await this.events.indicators(device),
-      };
+      const [indicators, transfer] = await Promise.all([
+        this.events.indicators(device),
+        this.transfers.pendingOf(device.id),
+      ]);
+      return { ...device, indicators, transfer };
     });
   }
 

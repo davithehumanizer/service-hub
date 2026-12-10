@@ -97,6 +97,13 @@ describe('TrackingDashboardService', () => {
     const [recent] = call('LIMIT 10');
     expect(recent).not.toContain('ALL($2');
     expect(recent).toContain('ORDER BY e."createdAt" DESC');
+    // A device transferred in counts as received, and is timed from its arrival.
+    expect(call('o."createdAt" >= now()')[0]).toContain(`t.type = 'transferred'`);
+    expect(call('AS days')[0]).toContain('e."createdAt" >= a.arrived');
+    // Its own entries only, not those a device came with from its former holder.
+    for (const marker of ['LIMIT 10', 'AS interventions', 'SELECT o."modelId" FROM ownerships o', 'device_event_parts']) {
+      expect(call(marker)[0]).toContain('e."authorOrganizationId" = o."organizationId"');
+    }
     expect(dashboard.organization).toEqual({
       month: { received: 4, released: 2, interventions: 6, minutesSpent: 135, cost: 42.5 },
       timeToSale: { averageDays: 3.25, devices: 2 },
@@ -132,7 +139,7 @@ describe('TrackingDashboardService', () => {
 
   it('measures the impact since the day asked: repairs, and parts reused or refurbished', async () => {
     await service.dashboard(member, 'organization', '2026-11-01');
-    expect(call('EXISTS')[1]).toEqual([ORG, ['repair', 'part_replacement'], '2026-11-01']);
+    expect(call('SELECT o."modelId" FROM ownerships o')[1]).toEqual([ORG, ['repair', 'part_replacement'], '2026-11-01']);
     expect(call('device_event_parts')[1]).toEqual([ORG, ['reused', 'refurbished'], '2026-11-01']);
   });
 

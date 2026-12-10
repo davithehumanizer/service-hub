@@ -443,4 +443,48 @@ describe('OrganizationsService', () => {
       );
     });
   });
+
+  describe('a device transfer', () => {
+    const transfer = {
+      token: 'tok',
+      toEmail: 'sam@example.org',
+      locale: 'fr',
+      device: 'Apple iPhone 14',
+      code: 'ATN-Z9XWRW',
+      fromUserId: null,
+      fromOrganizationId: 'org-1',
+    };
+
+    it('emails the link from the organization holding the device, and gives the link back', async () => {
+      organizations.findOne.mockResolvedValueOnce(organization);
+      const sent = await service.sendTransfer(transfer);
+      expect(sent).toEqual({
+        emailSent: true,
+        link: 'https://hub.example/app/tracking/transfer#tok',
+      });
+      const mail = sendAwaited.mock.calls[0][0] as { to: string; subject: string };
+      expect(mail.to).toBe('sam@example.org');
+      expect(mail.subject).toBe('Atelier <Nord> vous transfère un appareil sur le Service Hub');
+    });
+
+    it('names a person by their name, or else by their address', async () => {
+      users.findOne.mockResolvedValueOnce({
+        email: 'lea@example.org',
+        profile: { firstName: 'Léa', lastName: 'Martin' },
+      });
+      await service.sendTransfer({ ...transfer, fromUserId: 7, fromOrganizationId: null });
+      users.findOne.mockResolvedValueOnce({ email: 'lea@example.org', profile: {} });
+      await service.sendTransfer({ ...transfer, fromUserId: 7, fromOrganizationId: null });
+      const subjects = sendAwaited.mock.calls.map((c) => (c[0] as { subject: string }).subject);
+      expect(subjects[0].startsWith('Léa Martin ')).toBe(true);
+      expect(subjects[1].startsWith('lea@example.org ')).toBe(true);
+    });
+
+    it('only gives the link back when asked not to email it', async () => {
+      const sent = await service.sendTransfer({ ...transfer, sendEmail: false });
+      expect(sent.emailSent).toBe(false);
+      expect(sent.link).toContain('#tok');
+      expect(sendAwaited).not.toHaveBeenCalled();
+    });
+  });
 });

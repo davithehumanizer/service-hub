@@ -144,6 +144,28 @@ describe('DeviceAttachmentsService', () => {
     });
   });
 
+  it("keeps another space's PDFs from the device's new holder, not its photos", async () => {
+    devices.get.mockResolvedValueOnce(orgDevice);
+    const before = { uploadedByUserId: 42, authorOrganizationId: null, createdAt: created };
+    attachments.find.mockResolvedValueOnce([
+      { id: 'p1', kind: 'document', ...before },
+      { id: 'p2', kind: 'photo', ...before },
+      { id: 'p3', kind: 'document', uploadedByUserId: 7, authorOrganizationId: ORG, createdAt: created },
+    ]);
+    const listed = await service.list('RC-7K3F9Q', member(7));
+    expect(listed.map((a) => a.id)).toEqual(['p2', 'p3']);
+
+    attachments.find.mockResolvedValueOnce([
+      { id: 'p1', eventId: 'e1', kind: 'document', ownership: orgDevice, ...before },
+      { id: 'p2', eventId: 'e1', kind: 'photo', ownership: orgDevice, ...before },
+    ]);
+    const byEvent = await service.ofEvents(['e1'], member(7));
+    expect(byEvent.e1.map((a) => a.id)).toEqual(['p2']);
+
+    attachments.findOne.mockResolvedValueOnce({ id: 'p1', kind: 'document', ownership: orgDevice, storageKey: 'k', ...before });
+    await expect(service.file('p1', member(7))).rejects.toBeInstanceOf(NotFoundException);
+  });
+
   it('reads the keys of an event’s files', async () => {
     attachments.find.mockResolvedValueOnce([{ id: 'a1', storageKey: 'private/tracking/x.pdf' }]);
     expect(await service.keysOfEvent('e1')).toEqual(['private/tracking/x.pdf']);

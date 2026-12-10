@@ -2206,6 +2206,7 @@
       "source": "Source",
       "purchase": "Bought",
       "statusChanged": "Status: {{from}} → {{to}}",
+      "transferred": "Transfer: {{from}} → {{to}}",
       "duration": {
         "minutes": "{{m}} min",
         "hours": "{{h}} h",
@@ -2421,6 +2422,89 @@
       "decline": "Decline",
       "welcome": "Welcome to {{name}}"
     },
+    "transfer": {
+      "open": "Transfer",
+      "title": "Transfer this device",
+      "points": {
+        "link": "The recipient gets a link by email, valid for 14 days. Only the account with that address can accept it.",
+        "stays": "Until they answer, the device stays here and you can cancel.",
+        "leaves": "Once accepted, it leaves your space with its history, without your costs, notes, durations or PDF documents. You will no longer see it.",
+        "passport": "Its public passport closes; the new holder can open it again."
+      },
+      "email": "Recipient's email",
+      "emailPlaceholder": "name@example.org",
+      "invalidEmail": "Enter a valid email address.",
+      "back": "Cancel",
+      "send": "Send the offer",
+      "sent": "Offer sent to {{email}}.",
+      "notSentNoLink": "The offer is saved, but the email did not leave. Ask for a new link in a moment.",
+      "pending": {
+        "title": "Transfer pending",
+        "text": "Offered to {{email}}, until {{date}}."
+      },
+      "expired": {
+        "title": "Transfer offer expired",
+        "text": "The offer to {{email}} expired on {{date}}. Send it again or cancel it."
+      },
+      "resend": "Resend the email",
+      "newLink": "New link",
+      "cancel": "Cancel the transfer",
+      "cancelled": "Transfer cancelled.",
+      "link": {
+        "title": "Transfer link",
+        "notSent": "The email to {{email}} did not leave. Copy this link and send it yourself.",
+        "explain": "Only {{email}} can accept it, signed in with that address, for 14 days. Any earlier link for this transfer no longer works.",
+        "copy": "Copy the link"
+      },
+      "parties": {
+        "organization": "an organization",
+        "you": "you",
+        "person": "a private owner"
+      },
+      "errors": {
+        "generic": "That did not work. Try again in a moment.",
+        "TRANSFER_NOT_FOUND": "This offer does not exist, or it was sent to another address.",
+        "TRANSFER_PENDING": "An offer of this device is already waiting for an answer: cancel it first.",
+        "TRANSFER_FOR_ANOTHER_EMAIL": "This offer was sent to another address than your account's.",
+        "TRANSFER_CLOSED": "This offer has already been answered, or was cancelled.",
+        "TRANSFER_EXPIRED": "This offer has expired. Ask its sender to send it again.",
+        "ALREADY_HOLDER": "This space already holds the device.",
+        "NOT_IN_AN_ORGANIZATION": "You are no longer part of an organization."
+      },
+      "page": {
+        "noLink": {
+          "title": "Incomplete link",
+          "text": "Open the whole link from the email, or find the offer on your dashboard."
+        },
+        "signIn": {
+          "title": "A device is being transferred to you",
+          "text": "Sign in, or create your account, with the address the offer was sent to. You will come back here.",
+          "login": "Sign in",
+          "create": "Create an account"
+        },
+        "unusable": "Offer unavailable",
+        "title": "{{from}} is transferring a device to you",
+        "titleAnonymous": "A device is being transferred to you",
+        "otherAccount": "This offer was sent to {{email}}. Sign in with that address to see it.",
+        "closed": "This offer has already been answered, or was cancelled.",
+        "expired": "This offer has expired. Ask its sender to send it again.",
+        "declined": {
+          "title": "Offer declined",
+          "text": "The device stays with its current holder."
+        },
+        "latest": "Latest interventions",
+        "noLatest": "No interventions yet.",
+        "privacy": "You will see its whole history, without its former holders' costs, notes, durations or PDF documents.",
+        "into": "Where to receive it?",
+        "personal": "My personal space",
+        "consequencePersonal": "It will join your personal space with the status “{{status}}”.",
+        "consequenceOrganization": "It will join {{name}} with the status “{{status}}”.",
+        "accept": "Accept the device",
+        "decline": "Decline",
+        "accepted": "Device received.",
+        "toDashboard": "Back to the dashboard"
+      }
+    },
     "adminOrganizations": {
       "title": "Organizations",
       "subtitle": "Create an organization and invite its first manager. You do not see its devices.",
@@ -2500,6 +2584,17 @@
       "findSubmit": "Search",
       "pendingInvitations_one": "{{count}} invitation is awaiting an answer.",
       "pendingInvitations_other": "{{count}} invitations are awaiting an answer.",
+      "transfers": {
+        "incoming_one": "{{count}} device to accept",
+        "incoming_other": "{{count}} devices to accept",
+        "outgoing_one": "{{count}} transfer sent, pending",
+        "outgoing_other": "{{count}} transfers sent, pending",
+        "from": "from {{from}}",
+        "fromSomeone": "unknown sender",
+        "to": "to {{email}}",
+        "until": "until {{date}}",
+        "expired": "Expired"
+      },
       "manage": "Manage members",
       "loadFailed": "The dashboard could not be loaded.",
       "retry": "Try again",

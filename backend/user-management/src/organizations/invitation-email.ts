@@ -45,7 +45,7 @@ const WORDING: Record<string, Wording> = {
 };
 
 /** The organization's name is typed by an administrator: never markup. */
-const escapeHtml = (value: string) =>
+export const escapeHtml = (value: string) =>
   value.replace(
     /[&<>"']/g,
     (c) =>
