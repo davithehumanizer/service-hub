@@ -11,6 +11,8 @@ export type DemoDataReport = {
   touchedModels: number;
   ownerships: number;
   realOwnerships: number;
+  /** Real models' devices on a demo variant: they lose the variant, keep their history. */
+  detachedOwnerships: number;
   journeys: number;
   realJourneys: number;
   records: number;

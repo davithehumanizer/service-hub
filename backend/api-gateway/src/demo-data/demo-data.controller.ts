@@ -156,7 +156,8 @@ export class DemoDataController {
     summary: 'Purge the demonstration data and the contributor accounts (admin)',
     description:
       'Irreversible: take a dump first. Catalogue and what names it go in ' +
-      'one transaction, then the repairers, the photo files and the ' +
+      'one transaction, then the repairers, the files of the photos and ' +
+      'of the deleted devices’ attachments, and the ' +
       'accounts. A purge stopped on an error is finished by running it again.',
   })
   @ApiBody({ type: PurgeDemoDataDto })
@@ -195,12 +196,14 @@ export class DemoDataController {
     // At once: the rows are gone, and a second run would not name them again.
     // A file left behind is reported, not fatal.
     let filesLeft = 0;
-    for (const key of dryRun ? [] : (catalogue.photoKeys as string[])) {
+    // The photos, and the attachments of the tracked devices that went.
+    const keys: string[] = [...catalogue.photoKeys, ...(catalogue.attachmentKeys ?? [])];
+    for (const key of dryRun ? [] : keys) {
       try {
         await this.storage.deleteFile(key);
       } catch (error) {
         filesLeft += 1;
-        this.logger.error(`Photo file not deleted: ${key}`, error?.stack);
+        this.logger.error(`File not deleted: ${key}`, error?.stack);
       }
     }
     const { repairers } = await this.step(dryRun, 'repairers', this.repairers, 'purge_demo_repairers', {

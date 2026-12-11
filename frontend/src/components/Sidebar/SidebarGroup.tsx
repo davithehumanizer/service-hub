@@ -3,6 +3,8 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { IRouteGroup, IRoute, UserRole } from '../../routes/sidebar';
 import { usePendingProposals } from '../../hooks/usePendingProposals';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../stores/globalStore';
 
 // This group's children used to be a hard {open && <ul>} — no transition of
 // any kind, so it always popped open/shut instantly. max-height is animated
@@ -73,7 +75,8 @@ const Waiting: React.FC<{ count: number }> = ({ count }) => (
   </span>
 );
 
-const isRoleVisible = (route: IRoute, userType: UserRole | null): boolean => {
+const isRoleVisible = (route: IRoute, userType: UserRole | null, member: boolean): boolean => {
+  if (route.organizationOnly && !member) return false;
   if (!route.roles || route.roles.includes('all')) return true;
   if (userType && route.roles.includes(userType)) return true;
   return false;
@@ -83,11 +86,13 @@ const SidebarGroup: React.FC<Props> = ({ group, userType, globalDevice }) => {
   const { t } = useTranslation();
   const location = useLocation();
 
-  const visibleRoutes = group.routes.filter((r) => isRoleVisible(r, userType));
+  const member = useSelector((state: RootState) => Boolean(state.tracking.membership));
+  const visibleRoutes = group.routes.filter((r) => isRoleVisible(r, userType, member));
 
-  const hasActiveChild = visibleRoutes.some((r) =>
-    location.pathname.startsWith(r.path),
-  );
+  // An exact entry, such as a module's dashboard, is not on for its sub-pages.
+  const isOn = (r: { path: string; exact?: boolean }) =>
+    r.exact ? location.pathname === r.path : location.pathname.startsWith(r.path);
+  const hasActiveChild = visibleRoutes.some(isOn);
 
   // What waits in the repairer queue, on its entry and, closed, on its group.
   const waiting = usePendingProposals(
@@ -155,7 +160,7 @@ const SidebarGroup: React.FC<Props> = ({ group, userType, globalDevice }) => {
         >
           <span
             className={`absolute inset-y-0 left-0 w-0.5 rounded-tr-lg rounded-br-lg transition-all duration-200 ${colors.border}`}
-            style={{ opacity: location.pathname.startsWith(only.path) ? 1 : 0 }}
+            style={{ opacity: isOn(only) ? 1 : 0 }}
             aria-hidden="true"
           />
           <span className={`material-symbols-outlined text-base transition-colors duration-200 ${colors.iconHover}`} aria-hidden="true">
@@ -221,7 +226,7 @@ const SidebarGroup: React.FC<Props> = ({ group, userType, globalDevice }) => {
                   {/* Active indicator stripe */}
                   <span
                     className={`absolute inset-y-0 left-0 w-0.5 rounded-tr-lg rounded-br-lg transition-all duration-200 ${routeColors.border}`}
-                    style={{ opacity: location.pathname.startsWith(route.path) ? 1 : 0 }}
+                    style={{ opacity: isOn(route) ? 1 : 0 }}
                     aria-hidden="true"
                   />
                   <span

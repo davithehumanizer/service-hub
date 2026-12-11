@@ -1,12 +1,15 @@
 # Suivi des appareils (Device Passport) — plan
 
-Proposition rédigée le 16/10/2026 à partir du livrable **D1.5.6 Integration
-device tracking** (Thomas More Mechelen-Antwerpen, période 5) et d'une lecture
-du code. **Ce plan n'est pas validé** et rien n'est commencé : aucune ligne de
-code, aucune migration, aucun PBI.
+Rédigé le 16/10/2026 à partir du livrable **D1.5.6 Integration device
+tracking** (Thomas More Mechelen-Antwerpen, période 5) et d'une lecture du
+code. Mis à jour le 03/12/2026, après la réunion du 24/11 avec l'auteur du
+livrable et une relecture du code : menu, rôle `contributor`, purge des données
+de démonstration, e-mails. Complété le 04/12/2026 : étiquette QR, passeport
+public, impact et mode affichage du tableau de bord (§2.4).
 
-Les décisions déjà prises sont au §2.1. Les choix du §2.2 sont des valeurs par
-défaut qui restent à confirmer.
+Toutes les décisions sont au §2. Le développement se fait sur la branche
+`feat/device-tracking`, partie de `dev` le 03/12. Les lots 1 à 3 y sont écrits
+le 03/12 (§9).
 
 Lire d'abord `CLAUDE.md` (conventions, pièges qui échouent en silence),
 `docs/OPERATIONS.md` (permissions, déploiement) et `docs/migrations.md`.
@@ -54,22 +57,25 @@ La spec précise que ce système n'est pas le passeport produit européen (DPP).
 | Spec | Ce plan |
 |---|---|
 | Organisations seulement | **Particuliers et organisations** : chacun a son espace |
-| Étiquette imprimée à l'enregistrement | **Pas d'impression.** L'identifiant unique est figé, pour pouvoir coller une étiquette plus tard |
-| Scan de l'étiquette | Reporté avec les étiquettes |
+| Étiquette imprimée sur une imprimante Wi-Fi | **Étiquette QR à imprimer ou à télécharger**, depuis la fiche ou à la fin de l'enregistrement, sans imprimante imposée (§6.13) |
+| Scan de l'étiquette | **Par l'appareil photo du téléphone**, qui ouvre l'adresse du QR : pas de lecteur dans l'application (§6.13) |
+| Plus tard : le propriétaire final consulte le passeport | **Passeport public**, lisible par QR sans compte, quand le détenteur l'a rendu public (§6.14) |
 | — | **Séparé du parcours de réparation** et des statistiques du Repair Monitor (CO₂ compris) |
+| — | **Impact et mode affichage** au tableau de bord de l'organisation (§6.7) |
 
 ### 1.3 v1 et plus tard
 
 | v1 | Plus tard |
 |---|---|
-| Espace personnel et espace organisation | Étiquettes : QR, impression, scan de l'identifiant |
-| Enregistrement : photo IA, catalogue ou saisie manuelle, puis identifiant | Rapport partagé en lecture seule, export PDF |
-| Liste et recherche libre | Statistiques et reporting (pièces les plus remplacées, types fréquents, période au choix) |
-| Fiche appareil : vue d'ensemble, timeline, détails, pièces jointes | Lien vers le catalogue de pièces détachées |
-| Événements : type, date, pièces, coût, durée, notes, photos et PDF | Plusieurs organisations par utilisateur |
-| Suivi du statut, timeline, tableau de bord | Seuils « à traiter » réglables |
-| Organisations, invitations par e-mail, gestion des membres | |
+| Espace personnel et espace organisation | Export PDF du rapport |
+| Enregistrement : photo IA, catalogue ou saisie manuelle, puis identifiant | Statistiques et reporting (pièces les plus remplacées, types fréquents, période au choix) |
+| Liste et recherche libre | Lien vers le catalogue de pièces détachées |
+| Fiche appareil : vue d'ensemble, timeline, détails, pièces jointes | Plusieurs organisations par utilisateur |
+| Événements : type, date, pièces, coût, durée, notes, photos et PDF | Seuils « à traiter » réglables |
+| Suivi du statut, timeline, tableau de bord | Argent économisé (aucun outil ne l'estime) |
+| Organisations, invitations par e-mail, gestion des membres | Lecteur de QR dans l'application |
 | Transfert d'un appareil entre espaces | |
+| Étiquette QR, passeport public, impact et mode affichage | |
 
 ---
 
@@ -85,14 +91,23 @@ La spec précise que ce système n'est pas le passeport produit européen (DPP).
 | Format de l'identifiant | **Préfixe + aléatoire** : `VITES-7K3F9Q` pour une organisation, `SH-7K3F9Q` pour un particulier |
 | Temps passé | **Durée facultative en minutes** sur chaque intervention, et temps passé affiché au tableau de bord de l'organisation |
 
-### 2.2 Choix par défaut, à confirmer
+### 2.2 Prises le 03/12/2026
+
+| Sujet | Décision |
+|---|---|
+| Choix du §2.3 | **Confirmés.** La réunion du 24/11 avec l'auteur du D1.5.6 n'en a changé aucun. |
+| Branche | `feat/device-tracking`, partie de `dev`. Elle est fusionnée dans `dev` pour la mise en production (une seule pour tout le module depuis le 04/12, §2.5), pour qu'une PR `dev` → `main` n'embarque jamais un module à moitié fait. |
+| Purge des données de démonstration | Un passeport qui pointe vers une **variante fictive d'un modèle réel** est **détaché** de cette variante et garde son historique. Il n'est supprimé que si son **modèle** est fictif (§6.12). C'est un assouplissement de la « contagion stricte » de `docs/demo-data.md`, pour les seuls appareils personnels. |
+| Comptes `contributor` | **Pas d'accès** au module : ce rôle n'a pas `tracking.use`. |
+
+### 2.3 Choix confirmés le 03/12/2026
 
 | Sujet | Proposition |
 |---|---|
 | Types d'événements | Liste fixe : Inspection / diagnostic, Réparation, Remplacement de pièce, Entretien / nettoyage, Mise à jour logicielle, Mise à niveau, Problème constaté, Contrôle qualité, Préparation à la revente, Autre. S'ajoutent des types système automatiques : enregistrement, changement de statut, transfert. |
 | Un ou plusieurs types par événement | **Un seul.** La maquette « Actions Performed » propose une sélection multiple. Un type unique donne une icône par entrée et simplifie les filtres ; plusieurs actions se saisissent en plusieurs événements. |
 | Statuts | Reçu, En service, En panne, En réparation, Prêt à la vente, Sorti (vendu ou donné hors Service Hub), Recyclé (§6.5) |
-| Date d'achat | Elle reste dans `acquiredAt`, au mois près, comme aujourd'hui. Il n'y a pas d'événement « Acquisition ». |
+| Date d'achat | Elle reste dans `acquiredAt`, au mois près, et devient facultative (§4.1). Il n'y a pas d'événement « Acquisition ». |
 | Notes | Les « notes » et les « remarques d'entretien » de la spec sont réunies dans un seul champ. |
 | Modifier un événement | Son auteur, et le responsable de l'organisation pour les événements de l'organisation, peuvent le modifier ou le supprimer. La mention « modifié » reste visible. Les événements d'un ancien détenteur sont en lecture seule. |
 | Après un transfert | **Le nouveau détenteur voit** le type, la date, la description, les pièces et les photos de tous les événements. **Les coûts, les notes, les durées et les PDF** restent visibles seulement par l'espace qui les a saisis. **L'ancien détenteur perd tout accès.** |
@@ -105,6 +120,31 @@ La spec précise que ce système n'est pas le passeport produit européen (DPP).
 | Suppression d'un appareil | C'est un **archivage** : l'historique est conservé. |
 | Repair Monitor | Rien de ce module n'entre dans ses statistiques ni dans le CO₂. |
 
+### 2.4 Prises le 04/12/2026
+
+Un atelier doit pouvoir suivre un appareil de sa réception à sa revente :
+étiquette à la réception, scan pour le retrouver, et un acheteur qui lit son
+historique en scannant le même QR. Il doit aussi pouvoir montrer son impact.
+
+| Sujet | Décision |
+|---|---|
+| Étiquette | **Dans la v1.** Un QR qu'on peut imprimer ou exporter, sans imprimante imposée. |
+| Passeport public | **Dans la v1.** |
+| Impact et mode affichage du tableau de bord | **Dans la v1.** |
+| Argent économisé | **Pas pour l'instant** : aucun outil disponible ne l'estime. |
+
+### 2.5 Choix confirmés le 04/12/2026
+
+| Sujet | Choix |
+|---|---|
+| Qui rend un passeport public | **Un interrupteur par appareil**, éteint par défaut, que le détenteur actionne (le particulier, ou tout membre de l'organisation). Le passage à « Prêt à la vente » propose de l'allumer, case pré-cochée pour une organisation. Un appareil de particulier ne devient jamais public de lui-même. |
+| Ce que montre le passeport public | Marque, modèle, catégorie, image du catalogue, état visuel, année d'achat, statut, et pour chaque entrée : type, date, description, pièces avec leur état (neuve, réemployée, reconditionnée), source (« Vérifié par » l'organisation, ou « Déclaré par le propriétaire »), photos. **Jamais** : coûts, notes, durées, PDF, n° de série, nom donné à l'appareil, nom d'une personne. |
+| Atelier qui revend lui-même | Mettre en vente, c'est passer à « Prêt à la vente » et rendre le passeport public, sans transfert. Quand la boutique est une autre organisation, c'est un transfert (lot 5). |
+| Mode affichage | Réservé aux **membres connectés** de l'organisation : l'écran qui l'affiche est connecté avec un compte de l'organisation. Rien ne devient public pour lui. |
+| CO₂ au tableau de bord | Estimé avec les facteurs par catégorie déjà servis par l'adaptateur Fixometer. Les appareils sans facteur ne sont pas comptés, et le tableau de bord le dit. Rien n'entre pour autant dans les statistiques du Repair Monitor. |
+| Lecteur de QR dans l'application | **Abandonné** : l'appareil photo du téléphone ouvre l'adresse du QR. Le QR, lui, est généré sur l'étiquette (§6.13). |
+| Ordre de livraison | Lots 1-3, puis 4, 8 et 6, puis 5 et 7. **Une seule mise en production**, de tout le module à la fois. |
+
 ---
 
 ## 3. Ce qui existe et ce qu'on réutilise
@@ -115,13 +155,16 @@ La spec précise que ce système n'est pas le passeport produit européen (DPP).
 | Identification par photo | `POST /v1/identification/analyze`, `PhotoIdentification.tsx` | Réutilisés tels quels. Le composant expose déjà `onDeviceSelected`, `onCreateNewDevice`, `onRefineSearch` et `onBack`. Il n'y a pas de score de confiance : la saisie manuelle prend le relais quand rien n'est reconnu. |
 | Saisie manuelle | `ManualDeviceEntry.tsx`, `POST /v2/device-models` (modèle manuel) | Un appareil inconnu du catalogue crée un modèle manuel, comme le fait déjà le parcours de réparation |
 | Recherche dans le catalogue | `GET /v2/device-models`, `SearchFilters.tsx` | Étape « Identifier » de l'enregistrement |
-| Stockage de fichiers | `api-gateway/src/storage/` (local ou S3) | Il faut ajouter une lecture `getFile(key)`, car les URL actuelles sont publiques (§6.10) |
-| E-mails | cmd `send_email` de `notifications-service`, modèles en 4 langues dans `user-management` (`sendConfirmationEmail`) | Invitations et transferts |
-| Rôles et permissions | `user-management/src/roles/role-seeder.service.ts` | Deux nouvelles permissions (§5) |
+| Stockage de fichiers | `api-gateway/src/storage/` (local ou S3) | Réutilisé, avec le même volume. Tout ce volume étant servi sous `/api/uploads`, il faut une lecture `getFile(key)` et un préfixe `private/` que `/api/uploads` refuse (§6.10) |
+| E-mails | cmd `send_email` de `notifications-service`. `user-management` a des modèles en 4 langues et `sendAwaited`, qui dit si l'e-mail est parti ; l'invitation d'un contributeur (`sendContributorInvitation`) s'en sert déjà. | Invitations et transferts, sur le même modèle : le responsable ou le détenteur est prévenu quand l'e-mail n'est pas parti |
+| Masquage des logs | `api-gateway/src/common/log-redaction.ts` masque toute clé qui contient `token` | Les jetons d'invitation et de transfert circulent dans un champ nommé `token` |
+| Rôles et permissions | `user-management/src/roles/role-seeder.service.ts`. Rôles : `guest`, `user`, `repairer`, `admin`, et `contributor`, qui n'hérite pas de `user` | Deux nouvelles permissions (§5), sans `contributor` |
+| Menu | `frontend/src/routes/sidebar.tsx`, organisé par intention : Trouver, Contribuer, Impact, Admin | Un nouveau groupe « Mes appareils », entre « Trouver » et « Contribuer » (§8) |
+| Purge des données de démonstration | `devices-service/src/demo-data/demo-data.service.ts` (sélection et SQL), `api-gateway/src/demo-data/demo-data.controller.ts` (fichiers) | À adapter aux passeports (§6.12) |
 | Graphiques | chart.js et react-chartjs-2 (`components/RepairMonitor/OutcomeDonutChart.tsx`…) | Tableau de bord |
 | Timeline | `Timeline` de `@mantine/core` 7.17, déjà installé | Onglet Timeline |
-| Sélecteurs mois et année | `EditPersonalDevice` dans `UserDevices.tsx` | À extraire en `MonthYearSelect` pour la date d'achat |
-| Plus tard | `qrcode.react`, `BarcodeScanner.tsx` | Étiquettes. Le scanner ne lit que les codes 1D : il faudra ajouter `QRCode` à ses formats. |
+| Sélecteurs mois et année | `EditPersonalDevice` dans `UserDevices.tsx` | Extrait en `MonthYearSelect` pour la date d'achat |
+| QR | `qrcode.react` | Étiquette (lot 8). `BarcodeScanner.tsx` ne sert pas : l'appareil photo du téléphone lit le QR (§2.5). |
 
 Ce qui **n'existe pas** : les organisations et leurs membres, les événements
 d'un appareil, l'identifiant unique, les pièces jointes privées.
@@ -151,13 +194,20 @@ l'autre.
 | `status` | enum, not null | **Nouvelle.** `in_use` par défaut pour un particulier, `received` pour une organisation |
 | `statusChangedAt` | timestamptz, not null | **Nouvelle.** Sert à afficher « depuis X jours » sans relire l'historique |
 | `registeredByUserId` | int, nullable | **Nouvelle.** Le membre qui l'a enregistré |
-| `createdAt` | timestamptz, default `now()` | **Nouvelle.** Vaut la date de migration pour l'existant |
+| `createdAt` | timestamptz, default `now()` | **Nouvelle.** Pour l'existant, la date d'ajout quand `acquiredAt` la contenait (voir ci-dessous), sinon la date de migration |
 | `archivedAt` | timestamptz, nullable | **Nouvelle** |
-| `modelId`, `deviceId`, `nickname`, `visualCondition`, `usageIntensity`, `acquiredAt` | — | Inchangées |
+| `passportPublic` | boolean, not null, default `false` | **Nouvelle (lot 8).** Le passeport est lisible sans compte (§6.14) |
+| `acquiredAt` | timestamp, **désormais nullable** | Null quand la date d'achat n'est pas donnée |
+| `modelId`, `deviceId`, `nickname`, `visualCondition`, `usageIntensity` | — | Inchangées |
 
-**Limite connue :** `acquiredAt` prend la date d'ajout quand l'utilisateur
-n'a rien saisi. Pour les appareils existants, on ne peut donc pas distinguer
-« acheté ce mois-là » de « date inconnue ».
+**Date d'achat inconnue (décidé le 03/12).** Jusqu'ici, `acquiredAt` prenait
+la date d'ajout quand l'utilisateur n'avait rien saisi, et la fiche affichait
+« Acheté en décembre 2026 » pour un appareil acheté il y a des années. Une
+date saisie (le 1er du mois) ou estimée par le parcours tombe toujours à
+minuit pile ; une date mise par défaut porte l'heure de l'ajout. La migration
+s'en sert : une date qui n'est pas à minuit devient `createdAt` et
+`statusChangedAt`, et `acquiredAt` passe à null. Avant le déploiement,
+compter en lecture seule les lignes de production concernées.
 
 ### 4.2 Nouvelles tables de `ownership-service`
 
@@ -167,19 +217,20 @@ n'a rien saisi. Pour les appareils existants, on ne peut donc pas distinguer
 |---|---|---|
 | `id` | uuid PK | |
 | `ownershipId` | uuid FK → `ownerships` | |
-| `type` | enum | Types d'intervention (§2.2), plus les types système `registered`, `status_changed`, `transferred` |
+| `type` | varchar | Types d'intervention (§2.3), plus les types système `registered`, `status_changed`, `transferred` ; contrôlé par le DTO et le service |
 | `occurredAt` | date | Jamais dans le futur, avec une tolérance d'un jour (« aujourd'hui » est calculé en UTC côté serveur) |
 | `description` | varchar(255), nullable | Titre de l'entrée (« Écran remplacé ») |
 | `notes` | text, nullable | |
 | `cost` | numeric(10,2), nullable | En euros |
 | `durationMinutes` | int, nullable | De 1 à 10 000 |
 | `data` | jsonb, nullable | Types système uniquement : `{from, to}` pour un statut, détenteurs d'origine et d'arrivée pour un transfert |
-| `source` | enum `verified` / `user_reported` / `system` | **Déduite par le serveur**, jamais envoyée par le client |
+| `source` | varchar `verified` / `user_reported` / `system` | **Déduite par le serveur**, jamais envoyée par le client |
 | `authorUserId` | int | |
 | `authorOrganizationId` | uuid, nullable | Fixé à la création. C'est lui qui décide de la visibilité après un transfert. |
-| `createdAt`, `updatedAt` | timestamptz | `updatedAt` différent de `createdAt` affiche la mention « modifié » |
+| `createdAt`, `updatedAt` | timestamptz | `createdAt` vaut `clock_timestamp()`, `updatedAt` vaut `now()` : un `updatedAt` postérieur à `createdAt` affiche la mention « modifié » |
 
-Index sur `(ownershipId, occurredAt DESC, createdAt DESC)`.
+Index sur `(ownershipId, occurredAt, createdAt)`, parcouru à l'envers par la
+timeline.
 
 **`device_event_parts`** : `id`, `eventId` (FK, suppression en cascade),
 `name` (varchar(255), requis), `partNumber` (varchar(100), nullable),
@@ -235,6 +286,11 @@ nullable), `storageKey`, `mimeType`, `kind` (`photo` / `document`),
   format `<epoch-ms>-PascalCase.ts`.
 - **Lancer `schema:log` avant**, parce que certaines entités sont héritées de
   `synchronize: true` et n'ont jamais eu de migration.
+  - Relevé du 03/12 sur la base locale : `ownership-service` est à jour ;
+    `user-management` ne propose que de renommer des index de
+    `user_refresh_tokens`, sans effet sur les données.
+  - La base locale n'est pas la référence : relancer `schema:log` sur la
+    production avant d'écrire la première migration.
 - Le remplissage de `code` pour les lignes existantes se fait en TypeScript
   dans la migration : on génère les codes, puis on vérifie leur unicité.
 
@@ -246,7 +302,7 @@ nullable), `storageKey`, `mimeType`, `kind` (`photo` / `document`),
 
 | Permission | Rôles | Couvre |
 |---|---|---|
-| `tracking.use` | `user`, donc aussi `repairer` et `admin` | Toutes les routes `tracking/*`, `organizations/*`, `invitations/*` |
+| `tracking.use` | `user`, donc aussi `repairer` et `admin`. Pas `contributor`, qui n'hérite pas de `user` (§2.2). | Toutes les routes `tracking/*`, `organizations/*`, `invitations/*` |
 | `organization.admin` | `admin` | `admin/organizations` |
 
 Le seed ne fait qu'ajouter. Après un déploiement, il faut redémarrer
@@ -272,6 +328,7 @@ ligne, donc les règles suivantes s'ajoutent à la permission :
 | Membre d'une organisation | Tout faire sur les appareils de l'organisation, sauf modifier ou supprimer les événements des autres |
 | Responsable | Comme un membre, plus modifier ou supprimer tout événement de l'organisation, et gérer les membres et les invitations |
 | Admin Service Hub | Créer des organisations et inviter leur premier responsable. **Aucun accès aux appareils** au titre de ce rôle |
+| N'importe qui, même sans compte | Lire le passeport public d'un appareil dont le détenteur l'a rendu public (§6.14). Un passeport privé et un code inconnu renvoient la même 404 |
 | Nouveau détenteur après un transfert | Voir tout l'historique, sauf les coûts, notes, durées et PDF des autres espaces. Il ne peut pas modifier les événements d'avant le transfert |
 | Ancien détenteur | Plus rien |
 
@@ -298,25 +355,31 @@ ligne, donc les règles suivantes s'ajoutent à la permission :
    - état visuel et intensité d'usage.
 4. **Confirmation**, comme l'étape « Device Record Created » du prototype :
    - l'identifiant s'affiche en grand, avec un bouton pour le copier ;
-   - deux boutons : « Ajouter un premier événement » et « Voir la fiche » ;
+   - deux boutons : « Ajouter un premier événement » et « Voir la fiche »,
+     plus « Imprimer l'étiquette » (§6.13) ;
    - **la photo d'identification est envoyée à nouveau** depuis le navigateur
-     pour devenir la première pièce jointe (cela dépend du lot 3).
+     pour devenir la première pièce jointe, rattachée à l'appareil et non à
+     un événement. Une photo prise avec le téléphone (code QR) n'est pas dans
+     le navigateur : elle n'est pas jointe.
 
 Le serveur crée l'événement système `registered`.
 
 ### 6.2 Retrouver un appareil — `/app/tracking/devices`
 
-- **Recherche libre** : `ILIKE` sur le code, la marque, le modèle, le nom et le
-  n° de série, toujours limitée à l'espace courant. Un code exact ouvre
-  directement la fiche. Elasticsearch n'est pas nécessaire : la maquette
-  montre 6 057 appareils pour une organisation, et une requête Postgres avec
-  index suffit à ce volume.
+- **Recherche libre** : `ILIKE` sur le code, le nom et le n° de série,
+  toujours limitée à l'espace courant. La marque et le modèle sont dans le
+  catalogue (`devices-service`) : la gateway les compare sur les seuls modèles
+  des appareils de l'espace, et passe les modèles trouvés à la requête. Un
+  code exact, saisi n'importe comment, ouvre directement la fiche.
+  Elasticsearch n'est pas nécessaire : la maquette montre 6 057 appareils pour
+  une organisation, et une requête Postgres avec index suffit à ce volume.
 - **Filtres** : statut, actifs ou inactifs, marque.
 - **Colonnes** : Code, Appareil, Statut, Depuis, Dernière intervention, Nombre
   d'interventions.
 - **Pagination** côté serveur, 10, 25 ou 50 par page, comme la liste « My
   Devices » de la maquette.
-- Le **scan** de l'identifiant viendra avec les étiquettes.
+- Le **scan** passe par l'appareil photo du téléphone, qui ouvre la fiche
+  (§6.13).
 
 ### 6.3 Fiche appareil — `/app/tracking/devices/:code`
 
@@ -332,7 +395,9 @@ Quatre onglets, comme le « Device Report » du prototype.
 - Lien « N parcours de réparation → Mes réparations », si le parcours de
   réparation en a rattaché.
 - Actions : Ajouter un événement, Changer le statut, Transférer, Modifier,
-  Archiver.
+  Archiver, Étiquette (§6.13).
+- Interrupteur « Passeport public », avec le lien du passeport quand il est
+  allumé (§6.14).
 
 **Timeline** : décrite au §6.6.
 
@@ -355,7 +420,7 @@ Il s'ouvre dans une fenêtre sur la fiche, en plein écran sur un téléphone.
 | Date | `TextInput type="date"` | Requise, aujourd'hui par défaut, `max` = aujourd'hui |
 | Description | `TextInput` | 255 caractères au plus |
 | Pièces changées | Lignes répétables : nom, référence, état neuve / réemployée / reconditionnée | Le nom est requis sur chaque ligne |
-| Coût (€) | `NumberInput` | ≥ 0 |
+| Coût (€) | `NumberInput`, séparateur décimal de la langue | ≥ 0, deux décimales |
 | Durée | `NumberInput`, en minutes, affichée « 1 h 15 » | De 1 à 10 000 |
 | Notes | `Textarea` | |
 | Pièces jointes | Photos et PDF | 10 au plus |
@@ -388,6 +453,8 @@ apparaît au jour précédent.
   réception et la mise en vente.
 - Après un transfert, l'appareil repart du statut par défaut de l'espace qui
   le reçoit.
+- Le passage à « Prêt à la vente » propose de rendre le passeport public
+  (§2.5, §6.14).
 
 ### 6.6 La timeline
 
@@ -399,7 +466,7 @@ apparaît au jour précédent.
 | Changement de statut | Automatique |
 | Transfert (« Transféré de VITES à Marie D. ») | Automatique |
 | Enregistrement dans le Service Hub | Automatique, à la création |
-| Achat (`acquiredAt`) | Calculé, toujours en dernier ; ce n'est pas une ligne en base |
+| Achat (`acquiredAt`) | Calculé, toujours en dernier, absent si la date est inconnue ; ce n'est pas une ligne en base |
 
 **Une entrée affiche**, comme le panneau « Timeline » du prototype :
 - la date, avec une icône et une couleur par type ;
@@ -439,14 +506,26 @@ Il suit l'espace choisi dans le sélecteur.
 | Bloc | Contenu |
 |---|---|
 | Chiffres clés, 30 derniers jours | Appareils actifs · reçus · sortis · interventions · **temps passé** (somme de `durationMinutes`) · coût saisi |
-| Répartition par statut | Graphique en anneau, sur le modèle d'`OutcomeDonutChart`. Un clic ouvre la liste filtrée sur ce statut. |
+| Répartition par statut | Graphique en anneau, avec une légende qui donne le nombre et la part de chaque statut. Un clic sur une part ou une ligne de légende ouvre la liste filtrée sur ce statut. |
 | Délai moyen jusqu'à la vente | Sur 90 jours : de l'enregistrement au premier passage en « Prêt à la vente » |
 | À traiter | Appareils en Reçu, En panne, En réparation ou Prêt à la vente depuis plus de 14 jours, du plus ancien au plus récent |
 | Activité récente | Les 10 derniers événements : appareil, type, auteur, date |
 | En attente | Transferts envoyés et invitations non acceptées |
+| Impact, sur la période choisie | **Appareils réparés** (appareils distincts ayant au moins une Réparation ou un Remplacement de pièce) · **CO₂ évité**, estimé (§2.5) · **pièces réemployées** (état réemployée ou reconditionnée). Quand une catégorie n'a pas de facteur CO₂, « estimé sur N appareils sur M » plutôt qu'un zéro. |
+
+La période de l'impact se choisit : aujourd'hui, 7 jours, 30 jours (par
+défaut) ou depuis une date.
+
+**Mode affichage** — `/app/tracking/display`, pour un écran dans l'atelier ou
+la boutique :
+- plein écran, gros caractères, sans menu, mis à jour toutes les 15 secondes
+  (pas besoin de WebSocket) ;
+- l'impact et l'activité récente seulement. Ni coût, ni note, ni durée, ni nom
+  de personne, ni photo : n'importe qui peut voir l'écran ;
+- réservé aux membres de l'organisation (§2.5).
 
 Tout est calculé en une seule route, par des agrégats SQL dans
-`ownership-service`.
+`ownership-service`. La gateway y ajoute le CO₂.
 
 ### 6.8 Organisations et invitations
 
@@ -500,11 +579,37 @@ La visibilité après transfert suit le §5.
 
 ### 6.10 Pièces jointes privées
 
-- Les fichiers ne passent **pas** par `/api/uploads`, qui est public. Ils sont
-  servis par `GET tracking/attachments/:id` après vérification des droits : une
-  facture ou un n° de série ne doit pas être lisible par une simple URL.
+Une facture ou un n° de série ne doit pas être lisible par une simple URL.
+
+- Les fichiers passent par le `StorageService` existant
+  (`api-gateway/src/storage/`), sur le même volume `uploads_data` que les
+  autres envois. Pas de nouveau volume, rien à changer aux sauvegardes.
+- **Ce volume est public** : en production (`STORAGE_PROVIDER=local`),
+  `main.ts` sert tout `LOCAL_STORAGE_PATH` sous `/api/uploads`. Écrire une
+  pièce jointe avec `uploadFile` tel quel la rendrait lisible par son URL.
+  Les pièces jointes sont donc rangées sous le préfixe `private/`
+  (`private/tracking/<uuid>.<ext>`, extension tirée du type MIME comme pour
+  l'identification), et `/api/uploads` refuse ce préfixe (404) avant
+  `express.static`.
+- Ce refus est la seule barrière, et sa disparition ne produirait aucune
+  erreur : il vit dans une petite fonction couverte par un test unitaire.
+- Seule la clé est gardée en base ; l'URL publique que renvoie `uploadFile`
+  est ignorée. Les fichiers sont servis par `GET tracking/attachments/:id`
+  après vérification des droits, avec les en-têtes déjà posés sur
+  `/api/uploads` (`nosniff`, CSP `default-src 'none'`).
 - Il faut ajouter `getFile(key)` au `StorageService`, en local et sur S3, et
   une liste de types autorisés pour les PDF dans `common/upload.constraints.ts`.
+- S'y ajoute `Cache-Control: private, no-store` : après un transfert, l'ancien
+  détenteur ne doit pas en garder une copie dans son navigateur. Le
+  navigateur lit donc chaque fichier avec le jeton, en `blob`.
+- Joindre un fichier à un événement est réservé à son auteur, comme le
+  modifier ; retirer une pièce jointe, à qui l'a ajoutée. Supprimer un
+  événement supprime ses pièces jointes, et la passerelle efface leurs
+  fichiers. Si l'enregistrement en base échoue, les fichiers déjà écrits sont
+  effacés aussitôt.
+- Sur S3, qui n'est pas utilisé en production aujourd'hui, la politique du
+  bucket ne doit pas rendre `private/` lisible publiquement. C'est de la
+  configuration, à vérifier avant tout passage à S3.
 - Les miniatures sont les mêmes fichiers, réduits par le navigateur. Pas de
   traitement d'image côté serveur en v1.
 
@@ -513,18 +618,88 @@ La visibilité après transfert suit le §5.
 | Élément | Devenir |
 |---|---|
 | Routes `/v2/personal-devices` et commandes TCP `*_personal_device` | Conservées : le parcours de réparation s'en sert. Elles ne listent que les appareils où `userId` est rempli et qui ne sont pas archivés. `create_personal_device` génère désormais le code. |
-| Suppression d'un appareil par l'utilisateur | Nouvelle commande `archive_personal_device`. `delete_personal_device` reste réservé à l'annulation dans le parcours de réparation. |
+| Suppression d'un appareil par l'utilisateur | Nouvelle commande `archive_personal_device`, appelée par `DELETE /v2/personal-devices/:id`. La route v1 `remove_device_from_user` archive aussi. `delete_personal_device` reste réservé à l'annulation dans le parcours de réparation. |
 | Onglet « Mes appareils » de la Device Library | Renvoie vers `/app/tracking/devices` |
-| `UserDevices.tsx` | Retiré quand la nouvelle liste sait faire tout ce qu'il fait (nom, état, usage, date, variante, archivage) |
+| `UserDevices.tsx` | Retiré au lot 7 : la nouvelle liste fait tout ce qu'il faisait (nom, état, usage, date, variante, archivage) |
 | « Ajouter à mes appareils » (fiche modèle), `JourneyDevicePrompt`, « Mes réparations » | Continuent de créer des appareils, qui reçoivent maintenant un code. Les liens « Voir mes appareils » pointent vers le nouveau module. |
 | Parcours de réparation | Toujours liés par `ownershipId`. Ils n'entrent pas dans la timeline ; la vue d'ensemble affiche seulement un lien vers eux. |
+
+### 6.12 Purge des données de démonstration
+
+La purge (`docs/demo-data.md` §4.4, étape 4) supprime aujourd'hui toute ligne
+de `ownerships` qui appartient à un contributeur ou qui pointe vers un modèle
+ou une variante fictifs. Une fois fusionnée avec le passeport, cette ligne
+porte un historique : la supprimer pour une variante fictive effacerait
+l'historique d'un appareil bien réel. Décision du 03/12 (§2.2) :
+
+| Ligne de `ownerships` | Effet de la purge |
+|---|---|
+| Modèle réel, variante fictive | **Détachée** : `deviceId` passe à `NULL`, le code, l'historique et les pièces jointes restent |
+| Modèle fictif (supprimé par la purge) | Supprimée |
+| Appartenant à un compte contributeur | Supprimée, avec le compte |
+
+- La règle vaut pour toute ligne de `ownerships`, d'un particulier comme d'une
+  organisation. Les parcours, relevés et abonnements gardent la contagion
+  stricte.
+- Une ligne supprimée emporte ses événements, pièces et transferts par cascade.
+  Les **fichiers** des pièces jointes, eux, ne suivent pas : la purge lit leurs
+  `storageKey` avant de supprimer, et `demo-data.controller.ts` (api-gateway)
+  les efface comme il efface déjà les photos fictives.
+- L'aperçu de la purge compte à part les passeports détachés et les passeports
+  supprimés.
+- `docs/demo-data.md` est mis à jour en même temps que le code (lot 1).
+
+### 6.13 Étiquette et QR
+
+- **Où** : le bouton « Étiquette » de la fiche, et « Imprimer l'étiquette » à
+  la fin de l'enregistrement.
+- **Contenu** : l'identifiant en grand, en chasse fixe, la marque et le modèle,
+  un QR et, en petit, le nom du site. Le QR contient l'adresse courte
+  `/p/<code>` du site : un chemin court donne un QR moins dense, lisible en
+  petit. Le nom du site dit où mène l'étiquette, et trahit une étiquette de
+  test.
+- **Imprimer** : seule l'étiquette part à l'impression. Le format par défaut
+  est 62 × 29 mm, celui des rouleaux d'étiquettes les plus courants.
+- **Télécharger** en PNG (300 dpi) et en SVG, pour n'importe quel logiciel
+  d'étiquettes ou un document.
+- `qrcode.react` est déjà installé : pas de nouvelle dépendance.
+- **Le scan** : l'appareil photo du téléphone ouvre `/p/<code>`.
+  - Connecté, avec accès à l'appareil : redirection vers la fiche complète.
+  - Sinon, le passeport public s'il l'est, avec « Se connecter », qui ramène à
+    la fiche après la connexion.
+  - Sinon : « Ce passeport n'existe pas ou n'est pas public ».
+- Le QR porte l'adresse du site qui l'affiche. **Une étiquette imprimée depuis
+  la stack locale ou un environnement de test ne mène pas à la production.**
+
+### 6.14 Passeport public — `/p/:code`
+
+- Une page hors de `/app`, sans menu, pensée pour le téléphone, avec le
+  sélecteur de langue.
+- **Contenu** (§2.5) : l'appareil et son statut, le nombre d'interventions et
+  de pièces remplacées, puis la timeline, du plus récent au plus ancien, avec
+  les photos.
+- **L'interrupteur** est `passportPublic` (§4.1), modifié par
+  `PATCH tracking/devices/:code`. Il s'éteint à chaque transfert : le nouveau
+  détenteur décide à son tour.
+- **Côté serveur**, deux routes sans `@Permissions` :
+  `GET passports/:code` et `GET passports/:code/photos/:id`.
+  - La réponse est construite **champ par champ**, dans `ownership-service`,
+    jamais à partir de l'entité ni de la vue du détenteur : un champ ajouté
+    plus tard à la fiche ne sort pas tant qu'on ne l'ajoute pas ici.
+  - Une photo n'est servie que si elle appartient à un appareil public. Un PDF
+    ne l'est jamais. Mêmes en-têtes qu'au §6.10.
+  - Un code inconnu, un passeport privé et un appareil archivé renvoient la
+    même 404.
+  - Le throttler de la gateway s'applique déjà à toutes les routes.
+- Éteindre l'interrupteur ou archiver l'appareil coupe l'accès aussitôt.
 
 ---
 
 ## 7. API (gateway, `/api/v1/…`)
 
 Toutes les routes ont `@Permissions`, `@ApiTags`, `@ApiOperation` et
-`@ApiResponse`. Tous les corps de requête sont des DTO : avec `whitelist: true`,
+`@ApiResponse`, sauf les deux routes du passeport public, qui n'ont pas
+`@Permissions` (§6.14). Tous les corps de requête sont des DTO : avec `whitelist: true`,
 un champ absent du DTO est supprimé sans erreur.
 
 | Méthode | Route | Permission | Rôle |
@@ -535,16 +710,18 @@ un champ absent du DTO est supprimé sans erreur.
 | PATCH | `tracking/devices/:code` | `tracking.use` | Modifier |
 | POST | `tracking/devices/:code/status` | `tracking.use` | Changer le statut |
 | DELETE | `tracking/devices/:code` | `tracking.use` | Archiver |
-| GET | `tracking/devices/:code/timeline?type=&source=&cursor=` | `tracking.use` | Timeline |
+| GET | `tracking/devices/:code/timeline?type=&source=&offset=` | `tracking.use` | Timeline |
 | POST | `tracking/devices/:code/events` | `tracking.use` | Ajouter un événement |
 | PATCH, DELETE | `tracking/events/:id` | `tracking.use` | Modifier, supprimer |
 | POST | `tracking/devices/:code/attachments` (multipart, `eventId` facultatif) | `tracking.use` | Joindre |
 | GET, DELETE | `tracking/attachments/:id` | `tracking.use` | Lire, retirer |
-| GET | `tracking/dashboard?space=` | `tracking.use` | Tableau de bord |
-| POST | `tracking/devices/:code/transfers` | `tracking.use` | Lancer un transfert |
+| GET | `tracking/dashboard?space=&since=` | `tracking.use` | Tableau de bord, impact depuis `since`, mode affichage |
+| GET | `passports/:code`, `passports/:code/photos/:id` | aucune | Passeport public |
+| POST | `tracking/devices/:code/transfers` | `tracking.use` | Lancer un transfert, lien renvoyé |
+| POST | `tracking/transfers/:id/resend` (`sendEmail`) | `tracking.use` | Renouveler le lien, avec ou sans e-mail |
 | DELETE | `tracking/transfers/:id` | `tracking.use` | Annuler |
-| GET | `tracking/transfers?direction=incoming\|outgoing` | `tracking.use` | Transferts en attente |
-| POST | `tracking/transfers/lookup`, `…/accept`, `…/decline` (jeton dans le corps) | `tracking.use` | Côté destinataire |
+| GET | `tracking/transfers?direction=incoming\|outgoing&space=` | `tracking.use` | Transferts en attente |
+| POST | `tracking/transfers/lookup`, `…/accept`, `…/decline` (jeton ou id dans le corps) | `tracking.use` | Côté destinataire |
 | GET | `organizations/me` | `tracking.use` | Mon organisation et mon rôle |
 | GET, PATCH, DELETE | `organizations/:id/members[/:userId]` | `tracking.use` + responsable | Membres |
 | POST, DELETE | `organizations/:id/invitations[/:invitationId]`, POST `…/resend` | `tracking.use` + responsable | Invitations |
@@ -555,12 +732,15 @@ un champ absent du DTO est supprimé sans erreur.
 
 ## 8. Frontend
 
-- **Menu** : un nouveau groupe « Suivi des appareils » dans
-  `routes/sidebar.tsx`, pour tout utilisateur connecté.
+- **Menu** : un nouveau groupe « Mes appareils » dans `routes/sidebar.tsx`,
+  entre « Trouver » (`nav.find`) et « Contribuer » (`nav.contribute`). Il est
+  réservé aux rôles `customer`, `repairer` et `admin` : ni aux invités, ni aux
+  comptes `contributor`.
 - **Routes** : `/app/tracking`, `/app/tracking/new`, `/app/tracking/devices`,
   `/app/tracking/devices/:code`, `/app/tracking/organization`,
   `/app/tracking/invitation`, `/app/tracking/transfer`,
-  `/app/admin/organizations`. Il n'y a pas de garde au niveau des routes : chaque
+  `/app/tracking/display`, `/app/admin/organizations`, et `/p/:code` hors de
+  `/app`, sans connexion. Il n'y a pas de garde au niveau des routes : chaque
   page redirige elle-même quand l'utilisateur n'est pas connecté, comme
   `CreateDevice.tsx`.
 - **Appels HTTP** : un `services/trackingService.ts` qui passe par l'instance
@@ -572,7 +752,7 @@ un champ absent du DTO est supprimé sans erreur.
 - **Composants réutilisés** : `PhotoIdentification`, `ManualDeviceEntry`,
   `SearchFilters`, `DeviceImage`, `DeviceIcon`, `Timeline` de Mantine, les
   graphiques chart.js du Repair Monitor, et `MonthYearSelect` (à extraire de
-  `UserDevices.tsx`).
+  `UserDevices.tsx`, retiré depuis).
 - **Contraintes** :
   - pensé d'abord pour le téléphone ;
   - Tailwind 2.2.19 sans JIT : aucune valeur arbitraire ni classe propre à
@@ -581,7 +761,7 @@ un champ absent du DTO est supprimé sans erreur.
     libellé.
 - **Traductions** : un espace de clés `tracking.*`, environ 150 à 200 clés,
   ajoutées en même temps dans `en`, `fr`, `nl` et `de`. Les quatre fichiers
-  doivent garder le même nombre de clés (1 461 aujourd'hui). Les e-mails
+  doivent garder le même nombre de clés (2 234 après le lot 7). Les e-mails
   d'invitation et de transfert sont aussi rédigés dans les quatre langues.
 
 ---
@@ -590,16 +770,194 @@ un champ absent du DTO est supprimé sans erreur.
 
 | Lot | Contenu | Taille | Dépend de |
 |---|---|---|---|
-| 1 | **Fusion et appareils, espace personnel** : migration de `ownerships` et codes de l'existant, génération sur tous les chemins, routes `tracking/devices`, menu, enregistrement, liste et recherche, vue d'ensemble et détails, redirection de l'ancien onglet | L | — |
+| 1 | **Fusion et appareils, espace personnel** : migration de `ownerships` et codes de l'existant, génération sur tous les chemins, routes `tracking/devices`, menu, enregistrement, liste et recherche, vue d'ensemble et détails, redirection de l'ancien onglet, purge des données de démonstration qui détache la variante (§6.12) et mise à jour de `docs/demo-data.md` | L | — |
 | 2 | **Événements, suivi et timeline** : `device_events` et pièces, formulaire, statut et `status_changed`, timeline, indicateurs, durée | L | 1 |
-| 3 | **Pièces jointes privées** : `getFile`, PDF, route authentifiée, photo d'identification jointe à l'enregistrement | M | 2 |
+| 3 | **Pièces jointes privées** : préfixe `private/` refusé par `/api/uploads`, `getFile`, PDF, route authentifiée, photo d'identification jointe à l'enregistrement, effacement de leurs fichiers par la purge des données de démonstration (§6.12) | M | 2 |
 | 4 | **Organisations et invitations** : tables, permissions, admin, e-mails, acceptation, page Membres, sélecteur d'espace, en-tête, accès des membres sur toutes les routes | L | 1 |
 | 5 | **Transfert** : table, e-mails, acceptation, visibilité, événement `transferred` | L | 2, 4 |
-| 6 | **Tableau de bord** : personnel, puis organisation avec temps passé et délai moyen | M | 2, 4 |
+| 6 | **Tableau de bord** : personnel, puis organisation avec temps passé, délai moyen, impact (appareils réparés, CO₂ estimé, pièces réemployées) et mode affichage (§6.7) | M | 2, 4 |
 | 7 | **Finitions** : traductions finalisées, vérification complète, retrait de `UserDevices.tsx` | M | tous |
+| 8 | **Étiquette et passeport public** : étiquette QR imprimable et téléchargeable, page `/p/:code` et sa redirection, colonne `passportPublic` et interrupteur, proposition au passage à « Prêt à la vente », routes publiques (§6.13, §6.14) | M | 3 |
 
 Les lots 1 à 3 donnent un module utilisable par les particuliers. Le lot 4
 l'ouvre aux organisations, et le lot 5 relie les deux.
+
+**Ordre de livraison (confirmé le 04/12, §2.5)** : 1-3, puis 4, 8 et 6, puis 5
+et 7.
+
+**Lot 1, choix faits en codant (03/12)** :
+- la migration pose tout le §4.1 d'un coup, `organizationId` et la contrainte
+  `CHECK` compris, pour ne toucher `ownerships` qu'une fois en production ;
+- un appareil saisi à la main est envoyé dans un champ `typed` de
+  `POST tracking/devices` : la gateway l'ajoute au catalogue, ou l'y retrouve,
+  comme le parcours de réparation ;
+- l'événement `registered` attend la table `device_events` (lot 2), qui devra
+  le créer aussi pour les appareils déjà enregistrés ;
+- le menu n'a que « Mes appareils » et « Enregistrer un appareil » ;
+  `/app/tracking` (tableau de bord) vient avec le lot 6 ;
+- les colonnes « Dernière intervention » et « Nombre d'interventions » de la
+  liste viennent avec le lot 2 ;
+- la date d'achat devient facultative, et la migration vide celles qui
+  n'étaient que la date d'ajout (§4.1).
+
+**Lot 2, choix faits en codant (03/12)** :
+- l'événement `registered` est créé par un subscriber TypeORM sur
+  `Ownership`, dans la transaction de l'insertion : il couvre tous les chemins
+  de création, parcours de réparation compris. La migration le crée pour les
+  appareils existants, à la date de leur `createdAt` ;
+- `createdAt` d'un événement vaut `clock_timestamp()` et non `now()`, pour
+  qu'une intervention et le changement de statut enregistrés dans la même
+  transaction gardent leur ordre ;
+- la timeline pagine par décalage (`offset`), pas par curseur : un curseur sur
+  `createdAt` perdrait ses microsecondes en passant par JavaScript ;
+- le statut change par sa propre route, ou par le champ `status` du formulaire
+  d'événement ;
+- seul l'auteur modifie ou supprime une intervention, jamais une entrée
+  système. Supprimer une intervention ne défait pas le changement de statut
+  qu'elle a entraîné, qui est une entrée à part ;
+- le temps passé et le coût total ne comptent que les saisies du détenteur
+  lui-même. Le retrait, dans la timeline, des champs saisis par un autre espace
+  vient avec le transfert (lot 5).
+
+**Lot 4, choix faits en codant (04/12)** :
+- à chaque appel, la gateway demande à `user-management` l'organisation de
+  l'utilisateur (`organization_membership`) et transmet l'acteur
+  `{userId, organizationId, organizationCode, orgRole}`. Un membre retiré perd
+  l'accès dès l'appel suivant, sans se reconnecter ;
+- `space=personal|organization` porte sur la liste, l'enregistrement et les
+  marques du filtre. La fiche, la timeline et les pièces jointes trouvent
+  l'appareil dans l'un ou l'autre espace, et un code entier tapé dans la
+  recherche l'ouvre où qu'il soit ;
+- un appareil enregistré par une organisation prend son sigle en préfixe et
+  le statut « Reçu ». Ses entrées, `registered` et changements de statut
+  compris, sont au nom de l'organisation (`authorOrganizationId`) et
+  `verified` ;
+- un membre modifie ses saisies, un responsable toutes celles de
+  l'organisation. Les saisies faites dans un autre espace restent en lecture
+  seule. Le temps passé et le coût de la fiche comptent toutes les saisies de
+  l'espace détenteur ;
+- seul le hash du jeton est gardé : « Copier le lien » en crée donc un
+  nouveau, comme « Renvoyer », et l'ancien cesse de fonctionner. Le lien
+  revient dans la réponse à qui invite, pour le cas où l'e-mail ne part pas ;
+- une nouvelle invitation à la même adresse remplace celle en attente ;
+- une organisation garde au moins un responsable. Tout membre voit la liste
+  des membres, seul un responsable la modifie ;
+- le sigle ne change jamais, le nom se renomme. L'admin peut inviter de
+  nouveau un responsable ;
+- les refus sont des codes (`LAST_MANAGER`, `MANAGERS_ONLY`…) que le front
+  traduit ;
+- côté invité, le jeton du `#` est gardé dans le `localStorage` le temps de se
+  connecter ou de créer son compte, puis retiré de l'adresse. Il est effacé
+  dès que l'invitation est acceptée, refusée ou inutilisable ;
+- « Mon organisation » n'apparaît dans le menu qu'aux membres.
+  L'organisation de l'utilisateur est relue à chaque visite.
+
+**Lot 8, choix faits en codant (04/12)** :
+- le passeport montre les 100 entrées les plus récentes ; les compteurs
+  d'interventions et de pièces portent sur tout l'historique ;
+- ses photos sont celles des entrées. La photo d'identification, jointe à
+  l'appareil et non à une entrée, n'y figure pas ;
+- une pièce y figure par son nom et son état, sans sa référence ; la date
+  d'achat, par son année seule ;
+- le nom de l'organisation qui a vérifié une entrée vient de
+  `user-management` (`organization_names`) : aucun identifiant ne sort ;
+- les photos publiques partent avec `Cross-Origin-Resource-Policy:
+  cross-origin`, comme `/api/uploads`, pour que le site les affiche, et sans
+  cache, pour qu'éteindre l'interrupteur les coupe aussitôt ;
+- « Voir comme le public » ouvre `/p/<code>?public`, qui ne redirige pas le
+  détenteur connecté vers sa fiche ;
+- la proposition de rendre le passeport public vient du menu de statut comme
+  du formulaire d'événement. Ce sont deux appels, le statut puis
+  l'interrupteur : si le second échoue, le statut reste changé et un message
+  le dit ;
+- le PNG fait 732 × 343 px, soit 300 dpi à 62 × 29 mm. Le fichier ne déclare
+  pas sa résolution : on choisit le format 62 × 29 mm à l'impression.
+
+**Lot 6, choix faits en codant (10/12)** :
+- un appareil archivé ne compte plus nulle part ;
+- « appareils actifs » est un compte du moment : ni sortis ni recyclés. Les
+  autres chiffres clés portent sur les 30 derniers jours ;
+- le temps passé et le coût ne comptent que les saisies de l'organisation,
+  les seules qu'elle voit ;
+- « sortis » compte les appareils passés à Sorti ou Recyclé ; le délai
+  jusqu'à la vente va de l'enregistrement au premier passage à Prêt à la
+  vente, pour les appareils dont ce passage date de moins de 90 jours ;
+- « À traiter » montre les 8 plus anciens et dit combien il y en a en tout ;
+- l'activité de l'organisation suit l'ordre de saisie ; les interventions
+  d'une personne, leur date, sans les entrées du système ;
+- l'auteur d'une entrée est nommé comme sur la page des membres : son nom,
+  sinon son e-mail. « Ancien membre » ne vaut que pour qui a quitté
+  l'organisation ;
+- le CO₂ d'un appareil vient de la première catégorie de son modèle qui a un
+  facteur. La gateway garde les facteurs en mémoire, pas un échec ;
+- l'anneau reprend les teintes des pastilles de statut, ajustées pour que deux
+  parts voisines se distinguent en clair, en sombre et pour un daltonien.
+  « Sorti » et « Recyclé » y sont deux gris différents ;
+- « 7 jours » part d'il y a 7 jours ; « depuis… » prend une date passée ;
+- les invitations en attente ne sont montrées qu'au responsable, avec un lien
+  vers la gestion des membres ;
+- le mode affichage reprend la période du tableau de bord (`?since=`). Il
+  montre le type d'entrée et le modèle, sans la description saisie, le
+  surnom, le code ni l'auteur. S'il perd la connexion, il garde les derniers
+  chiffres et le dit ; c'est le serveur qui refuse un non-membre.
+
+**Lot 5, choix faits en codant (10/12)** :
+- l'offre part par e-mail avec un lien `/app/tracking/transfer#<jeton>`,
+  valable 14 jours. La réponse renvoie aussi le lien, à copier quand l'e-mail
+  ne part pas, comme pour les invitations. Renouveler le lien rend l'ancien
+  inutilisable ;
+- une offre listée au tableau de bord s'ouvre par son id, sans le jeton :
+  l'adresse vérifiée du compte prouve qu'elle lui est destinée. Un autre
+  compte qui tient le lien apprend seulement qu'elle n'est pas pour lui, sans
+  voir l'appareil ;
+- une offre expirée reste affichée à son expéditeur, qui la renvoie ou
+  l'annule ; une nouvelle offre la remplace. Archiver un appareil retire son
+  offre ;
+- l'expéditeur est nommé dans l'e-mail et sur la page de l'offre :
+  l'organisation par son nom, une personne par son nom, sinon son adresse.
+  Le surnom de l'appareil ne part jamais ;
+- à l'acceptation, l'appareil passe à Reçu dans une organisation, à En service
+  chez une personne, son passeport se ferme et le surnom que lui donnait
+  l'ancien détenteur s'efface (lot 7). Qui a deux espaces choisit
+  le sien, sans valeur par défaut ;
+- l'entrée de transfert nomme une organisation, « vous » pour le lecteur,
+  « un particulier » pour toute autre personne. Le passeport public n'en
+  montre aucun nom ;
+- les coûts, notes, durées et PDF d'un autre espace sont masqués, ses photos
+  restent visibles ; un PDF masqué répond 404 ;
+- les chiffres d'une organisation ne comptent que ses propres entrées
+  (activité, interventions, sortis, impact), pas celles avec lesquelles un
+  appareil est arrivé. « Reçus » compte aussi les appareils transférés dans
+  les 30 jours, et le délai jusqu'à la vente part de l'arrivée dans l'espace.
+
+**Lot 7, choix faits en codant (10/12)** :
+- ce qu'une organisation a fait (reçus, sortis, interventions, temps, coût,
+  délai jusqu'à la vente, impact, activité récente) se compte sur ses propres
+  entrées, même une fois l'appareil cédé : un atelier qui répare puis
+  transfère garde son travail dans ses chiffres. Ce qui attend (actifs,
+  répartition par statut, à traiter) reste compté sur ce qu'il détient ;
+- « sortis » compte aussi les appareils transférés à quelqu'un d'autre ;
+- un appareil que l'organisation a archivé elle-même ne compte plus ; un
+  appareil archivé après son départ par un détenteur suivant compte encore ;
+- dans l'activité récente, l'entrée d'un appareil cédé n'ouvre plus sa fiche
+  et ne montre pas le surnom que lui donne son nouveau détenteur ;
+- `UserDevices.tsx` est retiré, avec les 21 clés de traduction et les deux
+  appels (`update`, `remove`) que plus rien n'utilisait ;
+- l'enregistrement par photo n'a pas été rejoué : le navigateur de test ne
+  prend pas de photo. Le scénario est passé par la recherche dans le
+  catalogue ;
+- le tableau de bord mène à la liste par un bouton « Voir les appareils »
+  avec le nombre d'actifs (sur tous, sortis compris, quand aucun ne l'est),
+  par le chiffre « Appareils actifs » et par le centre de l'anneau, qui ouvre
+  tous les appareils comme le total qu'il affiche. Dans un espace
+  d'organisation, la liste s'appelle « Appareils chez <nom> », comme le lien
+  retour des fiches ; l'entrée du menu devient « Appareils ». La liste lit
+  `?activity=` en plus de `?q=` et `?status=`, et les relit quand l'adresse
+  change ;
+- ouvrir une fiche, par son QR par exemple, passe le sélecteur sur l'espace
+  de l'appareil : le lien retour mène à la liste où il se trouve ;
+- sur téléphone, l'en-tête montre aussi le nom de l'organisation, en petit
+  sous « Service Hub ».
 
 Chaque lot fait l'objet de ses propres commits (conventional commits, corps qui
 explique pourquoi) et n'est commité qu'après relecture.
@@ -620,13 +978,15 @@ explique pourquoi) et n'est commité qu'après relecture.
   - la source est bien déduite par le serveur ;
   - le retrait des coûts, notes, durées et PDF après un transfert ;
   - une date future est refusée ;
-  - un jeton ne vaut que pour l'e-mail invité.
+  - un jeton ne vaut que pour l'e-mail invité ;
+  - le passeport public ne renvoie que les champs de sa liste, ne sert aucun
+    PDF, et répond la même 404 pour un code inconnu, privé ou archivé.
 - **Frontend** : il n'a aucun test. La vérification se fait dans un navigateur,
   sur la stack Docker locale avec une base miroir de la production, en
   affichage bureau et téléphone.
 - **E-mails** : la stack locale n'a pas de capteur d'e-mails (le SMTP pointe
   vers `host.docker.internal`). On vérifie avec « Copier le lien » et la ligne
-  en base.
+  en base, et l'on vérifie que l'échec d'envoi est bien signalé à l'écran.
 - **Scénario de bout en bout** :
   1. un particulier enregistre un iPhone 14 par photo, puis ajoute « Écran
      remplacé » avec une pièce, un coût et 45 minutes ;
@@ -638,21 +998,46 @@ explique pourquoi) et n'est commité qu'après relecture.
      notes, et VITES ne voit plus l'appareil ;
   5. le tableau de bord de VITES affiche le temps passé, le délai moyen et la
      liste « à traiter ».
+- **Scénario d'un atelier, de la réception à la revente** :
+  1. un membre de l'atelier enregistre un grille-pain par photo et imprime son
+     étiquette ;
+  2. un second membre scanne le QR avec son téléphone et arrive sur la fiche
+     complète. Il renseigne l'état visuel, ajoute « Problème constaté » avec
+     une photo, puis une réparation avec une pièce réemployée ;
+  3. il passe l'appareil à « Prêt à la vente » et laisse cochée la
+     publication du passeport ;
+  4. un téléphone non connecté scanne le même QR : il voit l'historique et les
+     photos, sans coût, note, durée, PDF ni nom ;
+  5. le mode affichage du tableau de bord montre l'appareil dans l'activité
+     récente et l'impact à jour en moins de 15 secondes ;
+  6. un passeport privé et un code inconnu affichent la même page « n'existe
+     pas ou n'est pas public ».
 
 ---
 
 ## 11. Points d'attention
 
+- **Le dépôt est public** (AGPL) : ni nom de serveur, ni adresse e-mail réelle,
+  ni secret dans le code, les migrations, les données de test ou les messages
+  de commit. Les jetons d'invitation et de transfert passent dans des champs
+  nommés `token`, que `common/log-redaction.ts` masque dans les journaux.
 - **Déploiement** : deux nouvelles permissions. Il faut redémarrer
   `user-management` puis la gateway, et prévenir les utilisateurs qu'ils
   devront se reconnecter.
 - **La migration de `ownerships` touche des données de production**, en
   particulier le remplissage des codes. À répéter sur une copie de la
   production avant le déploiement.
-- **`acquiredAt` n'est pas fiable pour l'existant** (§4.1).
+- **`acquiredAt` de l'existant** : la migration vide les dates mises par
+  défaut, reconnues à leur heure (§4.1). Le comptage en production le
+  confirme avant le déploiement.
 - **Le fuseau horaire** : « aujourd'hui » en UTC côté serveur, d'où la
   tolérance d'un jour sur les dates, et l'affichage des dates en UTC côté
   navigateur.
-- **Hors périmètre** : l'export et le partage du rapport, les étiquettes, le
-  reporting. La structure ne doit pas les empêcher : l'identifiant est figé et
+- **Le passeport public est la seule partie du module lisible sans compte.**
+  Rien d'un particulier n'en sort sans son interrupteur, et la réponse est une
+  liste blanche de champs (§6.14). Les tests couvrent ce qui ne doit pas sortir.
+- **Une étiquette s'imprime depuis la production** : le QR porte l'adresse du
+  site qui l'affiche (§6.13).
+- **Hors périmètre** : l'export PDF du rapport, le reporting, l'argent
+  économisé. La structure ne doit pas les empêcher : l'identifiant est figé et
   la visibilité est décidée par le serveur.

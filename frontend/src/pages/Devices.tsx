@@ -1,23 +1,28 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import DeviceSearch from "../components/Wizard/Steps/DeviceSearch";
-import UserDevices from '../components/Devices/UserDevices'; // Import the new component
 import { Tabs } from '@mantine/core'; // Import Tabs from Mantine
 import { MagnifyingGlassIcon, ListBulletIcon } from '@heroicons/react/24/outline'; // Import icons
 import { Button } from '@mantine/core';
-import { useHistory, useLocation } from 'react-router-dom';
+import { Redirect, useHistory, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { RootState } from '../stores/globalStore';
+import { selectUserType } from '../stores/authSlice';
+
+// One's devices moved to the device tracking module.
+const MY_DEVICES = '/app/tracking/devices';
 
 const Devices = () => {
     const { t } = useTranslation();
     const guest = useSelector((state: RootState) => state.auth.guest);
+    const userType = useSelector(selectUserType);
+    // A contributor has no device tracking.
+    const tracking = !guest && userType !== 'contributor';
     const history = useHistory();
     const location = useLocation();
-    // ?tab=mine: where the end of the wizard and "My repairs" lead.
-    const [activeTab, setActiveTab] = useState<string>(
-        !guest && new URLSearchParams(location.search).get('tab') === 'mine' ? 'my-devices' : 'search',
-    );
+    // ?tab=mine: an old link to one's devices.
+    const mine = tracking && new URLSearchParams(location.search).get('tab') === 'mine';
+    const [activeTab, setActiveTab] = useState<string>('search');
     const _segments = location.pathname.split('/').filter(Boolean);
     const base = _segments.length ? `/${_segments[0]}` : '';
     const initialDeviceSearch = new URLSearchParams(location.search).get('q') ?? undefined;
@@ -30,6 +35,8 @@ const Devices = () => {
             history.replace(location.pathname);
         }
     }, []);
+
+    if (mine) return <Redirect to={MY_DEVICES} />;
 
     return (
     // Main.tsx already provides the centred container and horizontal padding;
@@ -59,7 +66,11 @@ const Devices = () => {
                 </div>
             </div>
             <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg">
-                <Tabs color="blue"  value={activeTab} onChange={(value) => setActiveTab(value ?? 'search')}>
+                <Tabs
+                    color="blue"
+                    value={activeTab}
+                    onChange={(value) => (value === 'my-devices' ? history.push(MY_DEVICES) : setActiveTab(value ?? 'search'))}
+                >
                     <Tabs.List style={{ flexWrap: 'wrap' }}>
                         <Tabs.Tab
                             value="search"
@@ -67,7 +78,7 @@ const Devices = () => {
                         >
                             {t('devices.searchTab')}
                         </Tabs.Tab>
-                        {!guest && (
+                        {tracking && (
                             <Tabs.Tab
                                 value="my-devices"
                                 leftSection={<ListBulletIcon className="w-4 h-4" />}
@@ -82,12 +93,6 @@ const Devices = () => {
                         <DeviceSearch showDeviceDetailButton={true} color="blue" initialSearch={initialDeviceSearch} initialExtended={initialExtended} />
                     </Tabs.Panel>
 
-                    {/* Mounted with the others, whatever the tab: a guest's would ask for devices it has none of. */}
-                    {!guest && (
-                        <Tabs.Panel value="my-devices" pt="xs">
-                            <UserDevices onFindDevice={() => setActiveTab('search')} />
-                        </Tabs.Panel>
-                    )}
                 </Tabs>
             </div>
             </div>

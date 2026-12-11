@@ -5,8 +5,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { Ownership } from './ownership.entity';
+import { saveWithNewCode } from './device-code';
 
 /** What a user may change of a personal device. */
 export interface PersonalDeviceChanges {
@@ -40,10 +41,11 @@ export class PersonalDevicesService {
     private readonly ownerships: Repository<Ownership>,
   ) {}
 
+  /** An archived device is out of every list, history kept. */
   list(userId: number): Promise<Ownership[]> {
     return this.ownerships.find({
-      where: { userId: owner(userId) },
-      order: { acquiredAt: 'DESC', id: 'ASC' },
+      where: { userId: owner(userId), archivedAt: IsNull() },
+      order: { createdAt: 'DESC', id: 'ASC' },
     });
   }
 
@@ -66,22 +68,25 @@ export class PersonalDevicesService {
     device: PersonalDeviceChanges & { modelId: number; another?: boolean },
   ): Promise<Ownership> {
     const owned = await this.ownerships.count({
-      where: { userId: owner(userId), modelId: device.modelId },
+      where: {
+        userId: owner(userId),
+        modelId: device.modelId,
+        archivedAt: IsNull(),
+      },
     });
     if (owned > 0 && !device.another) {
       throw new ConflictException('You already have a device of this model');
     }
-    return this.ownerships.save(
-      this.ownerships.create({
-        userId,
-        modelId: device.modelId,
-        deviceId: device.deviceId ?? null,
-        nickname: device.nickname ?? null,
-        visualCondition: device.visualCondition,
-        usageIntensity: device.usageIntensity,
-        acquiredAt: device.acquiredAt ?? new Date(),
-      }),
-    );
+    return saveWithNewCode(this.ownerships, {
+      userId,
+      registeredByUserId: userId,
+      modelId: device.modelId,
+      deviceId: device.deviceId ?? null,
+      nickname: device.nickname ?? null,
+      visualCondition: device.visualCondition,
+      usageIntensity: device.usageIntensity,
+      acquiredAt: device.acquiredAt ?? null,
+    });
   }
 
   async update(
@@ -95,8 +100,19 @@ export class PersonalDevicesService {
     return this.ownerships.save(device);
   }
 
+  /** Only to undo a device a repair journey has just added. */
   async remove(id: string, userId: number): Promise<{ success: true }> {
     await this.ownerships.remove(await this.get(id, userId));
+    return { success: true };
+  }
+
+  /** What removing a device means to its owner: its history stays. */
+  async archive(id: string, userId: number): Promise<{ success: true }> {
+    const device = await this.get(id, userId);
+    if (!device.archivedAt) {
+      device.archivedAt = new Date();
+      await this.ownerships.save(device);
+    }
     return { success: true };
   }
 }

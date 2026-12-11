@@ -67,6 +67,11 @@ export class PersonalDevicesController {
   remove(@Payload() { id, userId }: { id: string; userId: number }) {
     return rpc(() => this.devices.remove(id, userId));
   }
+
+  @MessagePattern({ cmd: 'archive_personal_device' })
+  archive(@Payload() { id, userId }: { id: string; userId: number }) {
+    return rpc(() => this.devices.archive(id, userId));
+  }
 }
 
 // A date travels over TCP as a string.

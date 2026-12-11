@@ -423,7 +423,7 @@ export class UserService {
   }
 
   /** Sends an email and says whether it left. */
-  private async sendAwaited(mail: {
+  async sendAwaited(mail: {
     to: string;
     subject: string;
     text: string;

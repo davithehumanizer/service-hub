@@ -8,6 +8,7 @@ import { RoleModule } from './roles/roles.module';
 import { PermissionModule } from './permissions/permmissions.module';
 import { RecaptchaModule } from './recaptcha/recaptcha.module';
 import { RepairerProfileModule } from './repairer-profile/repairer-profile.module';
+import { OrganizationsModule } from './organizations/organizations.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { RepairerProfileModule } from './repairer-profile/repairer-profile.modul
     PermissionModule,
     UserModule,
     RepairerProfileModule,
+    OrganizationsModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),

@@ -6,6 +6,7 @@ import { ForbiddenException } from '@nestjs/common';
 
 const mockOwnershipRepo = () => ({
   find: jest.fn(),
+  findOne: jest.fn(),
   findOneBy: jest.fn(),
   create: jest.fn(),
   save: jest.fn(),
@@ -90,7 +91,9 @@ describe('OwnershipService', () => {
       expect(ownershipRepo.create.mock.calls[0][0]).toMatchObject({
         deviceId: 10,
         modelId: 953560,
+        registeredByUserId: 1,
       });
+      expect(ownershipRepo.create.mock.calls[0][0].code).toMatch(/^SH-/);
     });
     it('should create and save new ownership if not exists', async () => {
       ownershipRepo.findOneBy.mockResolvedValue(null);
@@ -105,6 +108,21 @@ describe('OwnershipService', () => {
         false,
       );
       expect(result).toEqual(ownership);
+    });
+  });
+
+  describe('removeDeviceFromUser', () => {
+    it('archives the device, keeping its history', async () => {
+      ownershipRepo.findOne.mockResolvedValue({ id: 'o', userId: 1 });
+      ownershipRepo.save.mockImplementation(async (o) => o);
+      const removed = await service.removeDeviceFromUser(10, 1, false);
+      expect(removed.archivedAt).toBeInstanceOf(Date);
+    });
+    it('refuses a device the requester does not have', async () => {
+      ownershipRepo.findOne.mockResolvedValue(null);
+      await expect(service.removeDeviceFromUser(10, 1, false)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 });

@@ -61,20 +61,4 @@ export const personalDeviceService = {
     }
   },
 
-  update: async (id: string, changes: PersonalDeviceChanges): Promise<PersonalDevice> => {
-    try {
-      const response = await api.patch(`${API_URL}/v2/personal-devices/${id}`, changes, { headers: locale() });
-      return response.data;
-    } catch (error: any) {
-      throw failure(error, "Failed to change the device");
-    }
-  },
-
-  remove: async (id: string): Promise<void> => {
-    try {
-      await api.delete(`${API_URL}/v2/personal-devices/${id}`);
-    } catch (error: any) {
-      throw failure(error, "Failed to remove the device");
-    }
-  },
 };

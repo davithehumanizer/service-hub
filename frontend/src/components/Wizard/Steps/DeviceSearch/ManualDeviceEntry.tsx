@@ -19,6 +19,8 @@ type Props = {
   /** The device as typed: no catalogue entry, no model. */
   onContinue: (device: Device) => void;
   onPickModel: (model: DeviceModel) => void;
+  /** What becomes of the device typed: the journey's own by default. */
+  hint?: string;
 };
 
 /**
@@ -35,6 +37,7 @@ const ManualDeviceEntry: React.FC<Props> = ({
   onClose,
   onContinue,
   onPickModel,
+  hint,
 }) => {
   const { t } = useTranslation();
   const phone = useMediaQuery("(max-width: 640px)");
@@ -82,7 +85,7 @@ const ManualDeviceEntry: React.FC<Props> = ({
   return (
     <Modal opened={opened} onClose={onClose} title={t("wizard.manualEntry.title")} size="lg" fullScreen={phone}>
       <div className="space-y-4">
-        <p className="text-sm text-gray-600 dark:text-gray-300">{t("wizard.manualEntry.hint")}</p>
+        <p className="text-sm text-gray-600 dark:text-gray-300">{hint ?? t("wizard.manualEntry.hint")}</p>
         <TextInput
           label={t("wizard.manualEntry.brand")}
           value={brand}

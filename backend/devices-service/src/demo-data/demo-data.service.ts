@@ -19,6 +19,11 @@ export interface DemoCatalogueReport {
   ownerships: number;
   /** Of those, a real user's: strict contagion. */
   realOwnerships: number;
+  /**
+   * Devices of a real model on a demo variant: they lose the variant and
+   * keep their history (docs/device-tracking.md §6.12).
+   */
+  detachedOwnerships: number;
   journeys: number;
   /** Of those, a real user's or a guest's. */
   realJourneys: number;
@@ -34,10 +39,13 @@ interface Targets {
   adoptedModels: number[];
   touchedModels: number[];
   ownerships: string[];
+  detachedOwnerships: string[];
   journeys: string[];
   records: string[];
   subscriptions: string[];
   photos: { id: string; key: string; model: boolean }[];
+  /** The files of the deleted devices' attachments (§6.12). */
+  attachmentKeys: string[];
   report: DemoCatalogueReport;
 }
 
@@ -62,21 +70,26 @@ export class DemoDataService {
   ) {}
 
   /**
-   * What would go, or, unless `dryRun`, removes it. The photos' files are
-   * the gateway's to delete: their keys come back.
+   * What would go, or, unless `dryRun`, removes it. The files of the photos
+   * and of the deleted devices' attachments are the gateway's to delete:
+   * their keys come back.
    */
   async purge(
     contributorIds: number[],
     contributorEmails: string[],
     dryRun: boolean,
-  ): Promise<{ report: DemoCatalogueReport; photoKeys: string[] }> {
+  ): Promise<{
+    report: DemoCatalogueReport;
+    photoKeys: string[];
+    attachmentKeys: string[];
+  }> {
     const rules = dryRun ? null : await this.assignment.rules();
     const targets = await this.devices.manager.transaction(async (m) => {
       const t = await this.targets(m, contributorIds, contributorEmails);
       if (!dryRun) await this.remove(m, t, rules!);
       return t;
     });
-    if (dryRun) return { report: targets.report, photoKeys: [] };
+    if (dryRun) return { report: targets.report, photoKeys: [], attachmentKeys: [] };
 
     // Once committed, the rows are gone for good: whatever follows, the keys
     // of the files must reach the gateway, a second run having none to give.
@@ -98,6 +111,7 @@ export class DemoDataService {
     return {
       report: targets.report,
       photoKeys: targets.photos.map((p) => p.key),
+      attachmentKeys: targets.attachmentKeys,
     };
   }
 
@@ -162,13 +176,27 @@ export class DemoDataService {
       ),
     ) as number[];
 
-    const ownershipRows: { id: string; userId: number }[] = await m.query(
-      `SELECT id::text AS id, "userId" FROM ownerships
-        WHERE "userId" = ANY($1::int[]) OR "deviceId" = ANY($2::int[])
-           OR "modelId" = ANY($3::int[])`,
-      [users, variants, doomedModels],
+    // A device is a passport with a history: on a demo variant of a real
+    // model, it only loses the variant. A contributor's goes with the account.
+    const ownershipRows: { id: string; userId: number | null; detach: boolean }[] =
+      await m.query(
+        `SELECT id::text AS id, "userId",
+                ("modelId" IS NOT NULL AND "modelId" <> ALL($3::int[])
+                 AND ("userId" IS NULL OR "userId" <> ALL($1::int[]))) AS detach
+           FROM ownerships
+          WHERE "userId" = ANY($1::int[]) OR "deviceId" = ANY($2::int[])
+             OR "modelId" = ANY($3::int[])`,
+        [users, variants, doomedModels],
+      );
+    const deleted = ownershipRows.filter((o) => !o.detach);
+    const ownerships = deleted.map((o) => o.id);
+    const detachedOwnerships = ownershipRows.filter((o) => o.detach).map((o) => o.id);
+    // Their rows go with the device, by cascade; their files do not.
+    const attachmentRows: { key: string }[] = await m.query(
+      `SELECT "storageKey" AS key FROM device_attachments
+        WHERE "ownershipId" = ANY($1::uuid[])`,
+      [ownerships],
     );
-    const ownerships = ownershipRows.map((o) => o.id);
     const journeyRows: { id: string; userId: string | null; record: string | null }[] =
       await m.query(
         `SELECT id::text AS id, "userId", "repairRecordId"::text AS record
@@ -213,10 +241,12 @@ export class DemoDataService {
       adoptedModels,
       touchedModels,
       ownerships,
+      detachedOwnerships,
       journeys: journeyRows.map((j) => j.id),
       records,
       subscriptions,
       photos,
+      attachmentKeys: attachmentRows.map((a) => a.key),
       report: {
         variants: variants.length,
         models: doomedModels.length,
@@ -224,7 +254,8 @@ export class DemoDataService {
         photos: photos.length,
         touchedModels: touchedModels.length,
         ownerships: ownerships.length,
-        realOwnerships: ownershipRows.filter((o) => !contributor.has(String(o.userId))).length,
+        realOwnerships: deleted.filter((o) => !contributor.has(String(o.userId))).length,
+        detachedOwnerships: detachedOwnerships.length,
         journeys: journeyRows.length,
         realJourneys: journeyRows.filter((j) => !j.userId || !contributor.has(j.userId)).length,
         records: records.length,
@@ -246,6 +277,9 @@ export class DemoDataService {
       t.subscriptions,
     ]);
     await m.query(`DELETE FROM ownerships WHERE id = ANY($1::uuid[])`, [t.ownerships]);
+    await m.query(`UPDATE ownerships SET "deviceId" = NULL WHERE id = ANY($1::uuid[])`, [
+      t.detachedOwnerships,
+    ]);
     // A model created by hand keeps its categories through refreshModels,
     // and rightly: a variant added to it takes the model's, never brings one.
     // The photos whose keys were read: one added since would lose its row

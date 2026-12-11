@@ -5,6 +5,7 @@ import deviceReducer from "./deviceSlice";
 import repairMonitorReducer from "./repairMonitorSlice";
 import pendingDeclarationsReducer from "./pendingDeclarationsSlice";
 import librarySearchReducer from "./librarySearchSlice";
+import trackingReducer from "./trackingSlice";
 import { setStore } from "../services/api";
 import {
   FLUSH,
@@ -67,6 +68,9 @@ const rootReducer = combineReducers({
   // the journeys recorded before they had an account.
   pendingDeclarations: pendingDeclarationsReducer,
   librarySearch: librarySearchReducer,
+  // A new slice: an older stored state lacks it and gets its initial state,
+  // so PERSIST_VERSION stays.
+  tracking: trackingReducer,
 });
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

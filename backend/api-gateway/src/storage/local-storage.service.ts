@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -50,6 +50,14 @@ export class LocalStorageService extends StorageService {
       this.logger.log(`Deleted local file: ${filePath}`);
     } catch {
       // File may not exist — ignore
+    }
+  }
+
+  async getFile(key: string): Promise<Buffer> {
+    try {
+      return await fs.promises.readFile(path.join(this.uploadDir, key));
+    } catch {
+      throw new NotFoundException(`File ${key} not found`);
     }
   }
 

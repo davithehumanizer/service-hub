@@ -44,6 +44,12 @@ export class DemoDataReportDto {
   @ApiProperty({ description: 'Of the ownerships, real users’ ones.' })
   realOwnerships: number;
 
+  @ApiProperty({
+    description:
+      'Devices of a real model on a demo variant: they lose the variant, keep their history.',
+  })
+  detachedOwnerships: number;
+
   @ApiProperty()
   journeys: number;
 
@@ -63,7 +69,8 @@ export class DemoDataReportDto {
   repairers: number;
 
   @ApiProperty({
-    description: 'After a purge: photo files that could not be deleted.',
+    description:
+      'After a purge: files of photos or attachments that could not be deleted.',
     required: false,
   })
   filesLeft?: number;

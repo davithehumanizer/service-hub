@@ -22,6 +22,8 @@ interface PhotoIdentificationProps {
   /** The library's cards open the model's page; in the wizard that left the
       journey, a card is picked by tapping it. */
   showDetailsButton: boolean;
+  /** The photo taken here, null once it is set aside; a phone's is not here. */
+  onPhotoChange?: (photo: File | null) => void;
 }
 
 export default function PhotoIdentification({ 
@@ -31,6 +33,7 @@ export default function PhotoIdentification({
   guest,
   onBack,
   showDetailsButton,
+  onPhotoChange,
 }: PhotoIdentificationProps) {
   const { t } = useTranslation();
   const isRepairer = useSelector((state: RootState) => state.repairWorkflow.repairContext) === 'repairer';
@@ -79,6 +82,7 @@ export default function PhotoIdentification({
     }
 
     setSelectedFile(file);
+    onPhotoChange?.(file);
     setError(null);
     setIdentificationResult(null);
 
@@ -144,6 +148,7 @@ export default function PhotoIdentification({
     setIsStrictMode(true);
     setFoundDevices([]);
     setRemotePreviewUrl(response.imageUrl || null);
+    onPhotoChange?.(null);
     await handleIdentificationResponse(response);
   };
 
@@ -272,6 +277,7 @@ export default function PhotoIdentification({
 
   const handleNewPhoto = () => {
     setSelectedFile(null);
+    onPhotoChange?.(null);
     setPreviewUrl(null);
     setRemotePreviewUrl(null);
     setShowHandoff(false);

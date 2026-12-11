@@ -18,6 +18,8 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const ConfirmAccount = lazy(() => import('./pages/ConfirmAccount'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const MobilePhotoHandoff = lazy(() => import('./pages/MobilePhotoHandoff'))
+const PublicPassport = lazy(() => import('./pages/PublicPassport'))
+const TrackingDisplay = lazy(() => import('./pages/TrackingDisplay'))
 
 const App = () => {
   console.log('App')
@@ -45,6 +47,9 @@ const App = () => {
           <Route path="/confirm/:token" component={ConfirmAccount} />
           <Route path="/reset-password/:token" component={ResetPassword} />
           <Route path="/m/:pairingId" component={MobilePhotoHandoff} />
+          <Route path="/p/:code" component={PublicPassport} />
+          {/* Full screen, outside the shell: before /app. */}
+          <Route path="/app/tracking/display" component={TrackingDisplay} />
           <Route path="/app" component={Layout} />
 
           {/* Place new routes over this */}

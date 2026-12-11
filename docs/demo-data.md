@@ -67,9 +67,12 @@ Le but : que le site soit utilisable et ne paraisse plus vide.
 - Un contributeur peut ajouter **des variantes et des photos à un modèle réel**.
 - L'EAN saisi par un contributeur **commence par 2**, et c'est imposé par le
   serveur. Les préfixes GS1 200 à 299 sont réservés à la circulation interne.
-- **Contagion stricte** : l'appareil personnel ou le parcours d'un vrai
-  utilisateur qui pointe vers une variante fictive d'un modèle réel est
-  supprimé à la purge, pas détaché.
+- **Contagion stricte** : le parcours d'un vrai utilisateur qui pointe vers
+  une variante fictive d'un modèle réel est supprimé à la purge, pas détaché.
+  Depuis le 03/12/2026, **l'appareil personnel fait exception** : devenu un
+  passeport avec un historique, il est détaché de la variante fictive et
+  garde son historique. Il n'est supprimé que si son modèle est fictif
+  (`docs/device-tracking.md` §6.12).
 
 ---
 
@@ -118,7 +121,7 @@ ne convient pas), **cassé** (existe mais échoue), **existe**.
 | Photos de variante | partiel | `POST /v1/devices/:id/photos` existe, sans écran. Il ne vérifie pas que l'appareil existe. |
 | Supprimer une photo | partiel | Admin seulement (`device.photos.admin`), sans écran. Le créateur devrait pouvoir supprimer les siennes. |
 | Supprimer un modèle ou une variante | manque | Aucune route. La purge en a besoin (§4.4). |
-| Badge « Démo » | manque | Carte et fiche de modèle, résultats de recherche, **sélecteur de variantes**. Avec la contagion stricte, un vrai utilisateur qui choisit une variante fictive perdra son appareil à la purge : le badge est sa seule alerte. L'index Elasticsearch des modèles doit porter le marqueur. |
+| Badge « Démo » | manque | Carte et fiche de modèle, résultats de recherche, **sélecteur de variantes**. Avec la contagion stricte, un vrai utilisateur qui choisit une variante fictive perdra son parcours à la purge, et son appareil perdra la variante : le badge est sa seule alerte. L'index Elasticsearch des modèles doit porter le marqueur. |
 
 L'appareil personnel (`ownerships`) n'est pas à saisir : il n'est visible que de
 son propriétaire. Il existe déjà, avec création, modification et suppression
@@ -168,7 +171,11 @@ refuse de supprimer un modèle encore nommé par un parcours ou un abonnement.
 3. Abonnements `tutorial_subscriptions` à un modèle ou une variante fictifs (leur
    `userId` n'est jamais rempli).
 4. Appareils personnels `ownerships` : ceux des contributeurs, et ceux qui pointent
-   vers un modèle ou une variante fictifs.
+   vers un modèle fictif. Ceux d'un modèle réel qui pointent vers une variante
+   fictive sont **détachés** (`deviceId` à `NULL`) et gardent leur historique ;
+   l'aperçu les compte à part. Les pièces jointes d'un appareil supprimé
+   partent en cascade, mais pas leurs **fichiers** : leurs clés sont lues
+   avant, et la passerelle les efface avec ceux des photos.
 5. Photos fictives, **fichiers compris** : la cascade de la base ne touche pas au
    stockage.
 6. Variantes fictives. Leurs photos et propriétés informatives suivent en
@@ -493,9 +500,10 @@ Aucune au 26/10. Tranchées par Corentin ce jour-là :
      parcours, relevés, abonnements et possessions sont à d'autres services,
      dans la même base : la transaction les vide toutes, ou aucune. Index des
      modèles et des appareils mis à jour ensuite ;
-  3. la passerelle supprime aussitôt les fichiers des photos : les lignes sont
-     parties, une seconde purge ne les nommerait plus. Un fichier qui résiste
-     est compté, pas bloquant ;
+  3. la passerelle supprime aussitôt les fichiers des photos et des pièces
+     jointes des appareils supprimés : les lignes sont parties, une seconde
+     purge ne les nommerait plus. Un fichier qui résiste est compté, pas
+     bloquant ;
   4. repairers-service : réparateurs de démo (révisions, types et
      signalements suivent en cascade) et leurs documents Elasticsearch ;
   5. user-management : les comptes trouvés au début, pas un de plus, avec leurs
