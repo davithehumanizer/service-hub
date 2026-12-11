@@ -34,7 +34,7 @@ export class Ownership {
   @Column({ type: 'int', nullable: true })
   userId: number | null;
 
-  /** The holder when it is not a person; no organization exists yet. */
+  /** The holder when it is an organization. */
   @Column({ type: 'uuid', nullable: true })
   organizationId: string | null;
 

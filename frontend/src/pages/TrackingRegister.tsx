@@ -14,7 +14,7 @@ import ManualDeviceEntry from "../components/Wizard/Steps/DeviceSearch/ManualDev
 import CatalogueSearch from "../components/Tracking/CatalogueSearch";
 import DevicePicture from "../components/Tracking/DevicePicture";
 import TrackedDeviceFields, { TrackedDeviceValues } from "../components/Tracking/TrackedDeviceFields";
-import { CARD, modelName } from "../components/Tracking/trackingLabels";
+import { CARD, devicesTitle, modelName } from "../components/Tracking/trackingLabels";
 import SpaceSelector from "../components/Tracking/SpaceSelector";
 import DeviceLabel from "../components/Tracking/DeviceLabel";
 import { selectSpace } from "../stores/trackingSlice";
@@ -59,6 +59,7 @@ const TrackingRegister = () => {
   const user = useSelector((state: RootState) => state.auth.user);
   const userType = useSelector(selectUserType);
   const space = useSelector(selectSpace);
+  const membership = useSelector((state: RootState) => state.tracking.membership);
   const [method, setMethod] = useState<Method | null>(null);
   const [query, setQuery] = useState("");
   const [manual, setManual] = useState<{ brand: string; name: string } | null>(null);
@@ -146,7 +147,7 @@ const TrackingRegister = () => {
         <span className="material-symbols-outlined text-base" aria-hidden="true">
           arrow_back
         </span>
-        {t("tracking.device.backToList")}
+        {devicesTitle(t, space === "organization" ? membership?.name : null)}
       </Link>
 
       <header className={`${CARD} p-4 sm:p-6`}>

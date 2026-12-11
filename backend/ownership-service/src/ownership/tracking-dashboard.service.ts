@@ -15,8 +15,11 @@ export const STALE_STATUSES: string[] = [
   DeviceStatus.ReadyForSale,
 ];
 const STALE_SHOWN = 8;
-// The organization's own entries, on the devices it holds.
-const OWN = 'e."authorOrganizationId" = o."organizationId"';
+// The organization's own entries ($1), held or passed on since.
+const OWN = 'e."authorOrganizationId" = $1';
+// A device it archived itself counts no more; one archived after it left still does.
+const KEPT = '(o."archivedAt" IS NULL OR o."organizationId" IS DISTINCT FROM $1)';
+const ARRIVALS: string[] = [DeviceEventType.Registered, DeviceEventType.Transferred];
 const RELEASED_TO: string[] = [DeviceStatus.Left, DeviceStatus.Recycled];
 const REPAIRS: string[] = [DeviceEventType.Repair, DeviceEventType.PartReplacement];
 const REUSED: string[] = [PartCondition.Reused, PartCondition.Refurbished];
@@ -33,6 +36,8 @@ export interface DashboardEntry {
   /** `{from, to}` for a status change. */
   data: Record<string, unknown> | null;
   authorUserId: number;
+  /** Still in this space: an organization's entry may be on a device it passed on. */
+  held: boolean;
 }
 
 export interface StaleDevice {
@@ -74,8 +79,9 @@ const daysAgo = (days: number) => {
 };
 
 /**
- * A space's dashboard (docs/device-tracking.md §6.7), in SQL aggregates over
- * the devices it holds now; an archived device counts no more.
+ * A space's dashboard (docs/device-tracking.md §6.7), in SQL aggregates. What
+ * waits is counted on the devices it holds now; what an organization did, on
+ * its own entries, including devices it has passed on.
  */
 @Injectable()
 export class TrackingDashboardService {
@@ -109,57 +115,75 @@ export class TrackingDashboardService {
 
   /**
    * A person's 5 latest interventions; an organization's 10 latest entries of
-   * its own, as recorded: not those a device came with.
+   * its own, as recorded: not those a device came with. A device passed on
+   * keeps its entries here, without its new holder's nickname.
    */
   private recent(held: Held, organization: boolean): Promise<DashboardEntry[]> {
-    return this.db.query(
-      `SELECT o.code, o."modelId", o.nickname, e.type, e."occurredAt"::text AS "occurredAt",
-              e."createdAt", e.description, e.data, e."authorUserId"
-         FROM device_events e JOIN ownerships o ON o.id = e."ownershipId"
-        WHERE ${held.where} ${organization ? `AND ${OWN}` : 'AND e.type <> ALL($2::text[])'}
-        ORDER BY ${organization ? 'e."createdAt" DESC' : 'e."occurredAt" DESC, e."createdAt" DESC'}, e.id DESC
-        LIMIT ${organization ? 10 : 5}`,
-      organization ? [held.id] : [held.id, SYSTEM_EVENT_TYPES],
-    );
+    const columns = `o.code, o."modelId", e.type, e."occurredAt"::text AS "occurredAt",
+              e."createdAt", e.description, e.data, e."authorUserId"`;
+    return organization
+      ? this.db.query(
+          `SELECT ${columns}, o."organizationId" IS NOT DISTINCT FROM $1 AS held,
+                  CASE WHEN o."organizationId" IS NOT DISTINCT FROM $1 THEN o.nickname END AS nickname
+             FROM device_events e JOIN ownerships o ON o.id = e."ownershipId"
+            WHERE ${OWN} AND ${KEPT}
+            ORDER BY e."createdAt" DESC, e.id DESC
+            LIMIT 10`,
+          [held.id],
+        )
+      : this.db.query(
+          `SELECT ${columns}, true AS held, o.nickname
+             FROM device_events e JOIN ownerships o ON o.id = e."ownershipId"
+            WHERE ${held.where} AND e.type <> ALL($2::text[])
+            ORDER BY e."occurredAt" DESC, e."createdAt" DESC, e.id DESC
+            LIMIT 5`,
+          [held.id, SYSTEM_EVENT_TYPES],
+        );
   }
 
   private async organizationFigures(held: Held, since: string): Promise<OrganizationFigures> {
-    const [received, month, sale, stale, repaired, parts] = await Promise.all([
-      // Registered here, or transferred in.
+    const [received, month, released, sale, stale, repaired, parts] = await Promise.all([
+      // Registered here, or transferred in: the entry is its own either way.
       this.db.query(
-        `SELECT COUNT(*)::int AS count FROM ownerships o
-          WHERE ${held.where} AND (o."createdAt" >= now() - interval '30 days'
-             OR EXISTS (SELECT 1 FROM device_events t
-                         WHERE t."ownershipId" = o.id AND t.type = 'transferred'
-                           AND t."authorOrganizationId" = o."organizationId"
-                           AND t."createdAt" >= now() - interval '30 days'))`,
-        [held.id],
+        `SELECT COUNT(DISTINCT e."ownershipId")::int AS count
+           FROM device_events e JOIN ownerships o ON o.id = e."ownershipId"
+          WHERE ${OWN} AND ${KEPT} AND e.type = ANY($2::text[])
+            AND e."createdAt" >= now() - interval '30 days'`,
+        [held.id, ARRIVALS],
       ),
       // The organization's own entries: not those a device came with.
       this.db.query(
-        `SELECT COUNT(*) FILTER (WHERE e.type <> ALL($2::text[]))::int AS interventions,
-                COALESCE(SUM(e."durationMinutes") FILTER (WHERE e.type <> ALL($2::text[])), 0)::int AS minutes,
-                COALESCE(SUM(e.cost) FILTER (WHERE e.type <> ALL($2::text[])), 0)::float8 AS cost,
-                COUNT(DISTINCT e."ownershipId") FILTER (
-                  WHERE e.type = 'status_changed' AND e.data->>'to' = ANY($3::text[]))::int AS released
+        `SELECT COUNT(*)::int AS interventions,
+                COALESCE(SUM(e."durationMinutes"), 0)::int AS minutes,
+                COALESCE(SUM(e.cost), 0)::float8 AS cost
            FROM device_events e JOIN ownerships o ON o.id = e."ownershipId"
-          WHERE ${held.where} AND ${OWN} AND e."occurredAt" >= $4::date`,
-        [held.id, SYSTEM_EVENT_TYPES, RELEASED_TO, daysAgo(30)],
+          WHERE ${OWN} AND ${KEPT} AND e.type <> ALL($2::text[]) AND e."occurredAt" >= $3::date`,
+        [held.id, SYSTEM_EVENT_TYPES, daysAgo(30)],
       ),
-      // From its arrival in this space: registered here, or its latest transfer in.
+      // Gone or recycled by it, or transferred out: that entry is the new holder's.
+      this.db.query(
+        `SELECT COUNT(DISTINCT e."ownershipId")::int AS count
+           FROM device_events e JOIN ownerships o ON o.id = e."ownershipId"
+          WHERE ${KEPT} AND e."occurredAt" >= $3::date
+            AND ((${OWN} AND e.type = 'status_changed' AND e.data->>'to' = ANY($2::text[]))
+              OR (e.type = 'transferred' AND (e.data->'from'->>'organizationId')::uuid = $1))`,
+        [held.id, RELEASED_TO, daysAgo(30)],
+      ),
+      // From its latest arrival there to its first "ready for sale" after it.
       this.db.query(
         `SELECT AVG(EXTRACT(EPOCH FROM (f.first - a.arrived)) / 86400)::float8 AS days,
                 COUNT(*)::int AS devices
-           FROM ownerships o
-           CROSS JOIN LATERAL (SELECT COALESCE(MAX(t."createdAt"), o."createdAt") AS arrived
-                                 FROM device_events t
-                                WHERE t."ownershipId" = o.id AND t.type = 'transferred') a
+           FROM (SELECT t."ownershipId", MAX(t."createdAt") AS arrived
+                   FROM device_events t
+                  WHERE t."authorOrganizationId" = $1 AND t.type = ANY($2::text[])
+                  GROUP BY t."ownershipId") a
+           JOIN ownerships o ON o.id = a."ownershipId"
            CROSS JOIN LATERAL (SELECT MIN(e."createdAt") AS first FROM device_events e
-                                WHERE e."ownershipId" = o.id AND e.type = 'status_changed'
-                                  AND e.data->>'to' = 'ready_for_sale'
+                                WHERE e."ownershipId" = o.id AND ${OWN}
+                                  AND e.type = 'status_changed' AND e.data->>'to' = 'ready_for_sale'
                                   AND e."createdAt" >= a.arrived) f
-          WHERE ${held.where} AND f.first >= now() - interval '90 days'`,
-        [held.id],
+          WHERE ${KEPT} AND f.first >= now() - interval '90 days'`,
+        [held.id, ARRIVALS],
       ),
       this.db.query(
         `SELECT o.code, o."modelId", o.nickname, o.status, o."statusChangedAt",
@@ -173,10 +197,9 @@ export class TrackingDashboardService {
       ),
       this.db.query(
         `SELECT o."modelId" FROM ownerships o
-          WHERE ${held.where} AND EXISTS (
-            SELECT 1 FROM device_events e
-             WHERE e."ownershipId" = o.id AND ${OWN}
-               AND e.type = ANY($2::text[]) AND e."occurredAt" >= $3::date)`,
+          WHERE ${KEPT} AND o.id IN (
+            SELECT e."ownershipId" FROM device_events e
+             WHERE ${OWN} AND e.type = ANY($2::text[]) AND e."occurredAt" >= $3::date)`,
         [held.id, REPAIRS, since],
       ),
       this.db.query(
@@ -184,7 +207,7 @@ export class TrackingDashboardService {
            FROM device_event_parts p
            JOIN device_events e ON e.id = p."eventId"
            JOIN ownerships o ON o.id = e."ownershipId"
-          WHERE ${held.where} AND ${OWN} AND p.condition = ANY($2::text[])
+          WHERE ${OWN} AND ${KEPT} AND p.condition = ANY($2::text[])
             AND e."occurredAt" >= $3::date`,
         [held.id, REUSED, since],
       ),
@@ -194,7 +217,7 @@ export class TrackingDashboardService {
     return {
       month: {
         received: received[0]?.count ?? 0,
-        released: totals.released ?? 0,
+        released: released[0]?.count ?? 0,
         interventions: totals.interventions ?? 0,
         minutesSpent: totals.minutes ?? 0,
         cost: totals.cost ?? 0,

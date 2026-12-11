@@ -1,11 +1,12 @@
 import { ReactNode, useEffect, useState } from "react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { Link, Redirect, useHistory, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Badge, Button, Checkbox, CopyButton, Loader, Menu, Modal, Switch, Tabs, Text } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
-import { RootState } from "../stores/globalStore";
+import { AppDispatch, RootState } from "../stores/globalStore";
 import { selectUserType } from "../stores/authSlice";
+import { selectSpace, setSpace } from "../stores/trackingSlice";
 import { useNotification } from "../context/NotificationContext";
 import {
   DEVICE_STATUSES,
@@ -29,6 +30,7 @@ import {
   USAGE_KEYS,
   VISUAL_KEYS,
   daysSince,
+  devicesTitle,
   formatCost,
   formatDay,
   formatDuration,
@@ -44,10 +46,13 @@ const TrackingDevice = () => {
   const { t, i18n } = useTranslation();
   const { code } = useParams<{ code: string }>();
   const history = useHistory();
+  const dispatch = useDispatch<AppDispatch>();
   const { showNotification } = useNotification();
   const user = useSelector((state: RootState) => state.auth.user);
   const userType = useSelector(selectUserType);
   const membership = useSelector((state: RootState) => state.tracking.membership);
+  // Until the device is known, the list it goes back to is the current space's.
+  const space = useSelector(selectSpace);
   const [device, setDevice] = useState<TrackedDevice | null>(null);
   const [missing, setMissing] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -80,13 +85,15 @@ const TrackingDevice = () => {
         if (!current) return;
         // Typed any way, the code is shown as stored.
         if (found.code !== code) history.replace(`/app/tracking/devices/${found.code}`);
+        // Opened from its QR code, say: the space becomes the device's.
+        dispatch(setSpace(found.space));
         setDevice(found);
       })
       .catch((status) => current && (status === 404 ? setMissing(true) : setFailed(true)));
     return () => {
       current = false;
     };
-  }, [allowed, code, history]);
+  }, [allowed, code, history, dispatch]);
 
   // The repair journeys tied to it: a bonus, the device shows without them.
   const deviceId = device?.id;
@@ -191,7 +198,7 @@ const TrackingDevice = () => {
             {missing ? t("tracking.device.notFound", { code }) : t("tracking.device.loadFailed")}
           </p>
           <Button component={Link} to="/app/tracking/devices" variant="light">
-            {t("tracking.device.backToList")}
+            {devicesTitle(t, space === "organization" ? membership?.name : null)}
           </Button>
         </div>
       </div>
@@ -219,7 +226,7 @@ const TrackingDevice = () => {
         <span className="material-symbols-outlined text-base" aria-hidden="true">
           arrow_back
         </span>
-        {t("tracking.device.backToList")}
+        {devicesTitle(t, device.space === "organization" ? membership?.name : null)}
       </Link>
 
       <section className={`${CARD} p-4 sm:p-6`}>

@@ -26,6 +26,7 @@ describe('TrackingDashboardController', () => {
     description: 'Heating element replaced',
     data: null,
     authorUserId: 7,
+    held: true,
   };
   const statusChange = {
     ...repair,
@@ -138,6 +139,7 @@ describe('TrackingDashboardController', () => {
           description: 'Heating element replaced',
           status: null,
           author: null,
+          held: true,
         },
       ],
       organization: null,

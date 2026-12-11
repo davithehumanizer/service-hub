@@ -190,7 +190,7 @@ describe('DeviceTransfersService', () => {
     await expect(service.lookup({}, 'sam@example.org')).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('moves the device into a personal space: in use, passport closed, the transfer in its history', async () => {
+  it('moves the device into a personal space: in use, passport closed, nickname dropped, the transfer in its history', async () => {
     const done = await controller.accept({ ref: { token: 'tok' }, actor: person, email: 'sam@example.org' });
 
     expect(done).toEqual({ code: 'RC-7K3F9Q', space: 'personal' });
@@ -201,6 +201,7 @@ describe('DeviceTransfersService', () => {
       status: 'in_use',
       statusChangedAt: expect.any(Date),
       passportPublic: false,
+      nickname: null,
     });
     expect(tx.insert).toHaveBeenCalledWith(DeviceEvent, expect.objectContaining({
       ownershipId: 'o2',

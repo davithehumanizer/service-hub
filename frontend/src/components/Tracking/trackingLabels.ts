@@ -75,6 +75,10 @@ export const eventTile = (type: DeviceEventType) =>
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
+/** The device list's name: one's own, or, in its space, the organization's. */
+export const devicesTitle = (t: Translate, organization?: string | null) =>
+  organization ? t("tracking.devices.titleOrganization", { name: organization }) : t("tracking.devices.title");
+
 /** "Screen replaced", or the kind of entry; a status change says which. */
 /** An organization by its name; the reader as "you"; anyone else as a private owner. */
 export const partyName = (party: TransferParty, t: Translate) =>

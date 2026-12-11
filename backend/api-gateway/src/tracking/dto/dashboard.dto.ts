@@ -69,6 +69,12 @@ export class DashboardEntryDto {
     type: String,
   })
   author: string | null;
+
+  @ApiProperty({
+    description: 'Still in this space. An organization keeps its entries on a device it passed on, without a link to it',
+    example: true,
+  })
+  held: boolean;
 }
 
 export class StaleDeviceDto {

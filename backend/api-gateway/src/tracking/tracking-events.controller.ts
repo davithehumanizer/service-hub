@@ -165,7 +165,7 @@ export class TrackingEventsController {
   @ApiOperation({
     summary: 'Change an intervention',
     description:
-      'Only its author may, and never a system entry. Only the fields sent change; `null` clears one, and `parts` replaces them all. It then shows as edited.',
+      'Its author, or a manager of the organization holding the device, and never a system entry. Only the fields sent change; `null` clears one, and `parts` replaces them all. It then shows as edited.',
   })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiBody({ type: UpdateDeviceEventDto })
@@ -176,7 +176,7 @@ export class TrackingEventsController {
   })
   @ApiResponse({
     status: 403,
-    description: `${NOT_SIGNED_IN} Or not its author, or a system entry.`,
+    description: `${NOT_SIGNED_IN} Or neither its author nor a manager, or a system entry.`,
   })
   @ApiResponse({ status: 404, description: 'No such event of this user.' })
   async update(
@@ -196,14 +196,14 @@ export class TrackingEventsController {
   @ApiOperation({
     summary: 'Delete an intervention',
     description:
-      'Only its author may, and never a system entry. Its attachments go with it.',
+      'Its author, or a manager of the organization holding the device, and never a system entry. Its attachments go with it.',
   })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Deleted.' })
   @ApiResponse({ status: 400, description: 'Not an id.' })
   @ApiResponse({
     status: 403,
-    description: `${NOT_SIGNED_IN} Or not its author, or a system entry.`,
+    description: `${NOT_SIGNED_IN} Or neither its author nor a manager, or a system entry.`,
   })
   @ApiResponse({ status: 404, description: 'No such event of this user.' })
   async remove(

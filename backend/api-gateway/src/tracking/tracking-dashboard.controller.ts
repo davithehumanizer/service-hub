@@ -30,6 +30,7 @@ type Entry = {
   description: string | null;
   data: { from?: string | null; to?: string } | null;
   authorUserId: number;
+  held: boolean;
 };
 
 type Stored = {
@@ -140,6 +141,7 @@ export class TrackingDashboardController {
             ? { from: e.data.from ?? null, to: e.data.to }
             : null,
         author: org ? (authors.get(e.authorUserId) ?? null) : null,
+        held: e.held,
       })),
       organization: org && {
         month: {

@@ -251,6 +251,8 @@ export type DashboardEntry = {
   status: { from: DeviceStatus | null; to: DeviceStatus } | null;
   /** Who entered it, in an organization's space. */
   author: string | null;
+  /** False for an organization's entry on a device it passed on. */
+  held: boolean;
 };
 
 export type StaleDevice = {

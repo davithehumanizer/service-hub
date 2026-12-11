@@ -163,7 +163,7 @@ historique en scannant le même QR. Il doit aussi pouvoir montrer son impact.
 | Purge des données de démonstration | `devices-service/src/demo-data/demo-data.service.ts` (sélection et SQL), `api-gateway/src/demo-data/demo-data.controller.ts` (fichiers) | À adapter aux passeports (§6.12) |
 | Graphiques | chart.js et react-chartjs-2 (`components/RepairMonitor/OutcomeDonutChart.tsx`…) | Tableau de bord |
 | Timeline | `Timeline` de `@mantine/core` 7.17, déjà installé | Onglet Timeline |
-| Sélecteurs mois et année | `EditPersonalDevice` dans `UserDevices.tsx` | À extraire en `MonthYearSelect` pour la date d'achat |
+| Sélecteurs mois et année | `EditPersonalDevice` dans `UserDevices.tsx` | Extrait en `MonthYearSelect` pour la date d'achat |
 | QR | `qrcode.react` | Étiquette (lot 8). `BarcodeScanner.tsx` ne sert pas : l'appareil photo du téléphone lit le QR (§2.5). |
 
 Ce qui **n'existe pas** : les organisations et leurs membres, les événements
@@ -620,7 +620,7 @@ Une facture ou un n° de série ne doit pas être lisible par une simple URL.
 | Routes `/v2/personal-devices` et commandes TCP `*_personal_device` | Conservées : le parcours de réparation s'en sert. Elles ne listent que les appareils où `userId` est rempli et qui ne sont pas archivés. `create_personal_device` génère désormais le code. |
 | Suppression d'un appareil par l'utilisateur | Nouvelle commande `archive_personal_device`, appelée par `DELETE /v2/personal-devices/:id`. La route v1 `remove_device_from_user` archive aussi. `delete_personal_device` reste réservé à l'annulation dans le parcours de réparation. |
 | Onglet « Mes appareils » de la Device Library | Renvoie vers `/app/tracking/devices` |
-| `UserDevices.tsx` | Retiré quand la nouvelle liste sait faire tout ce qu'il fait (nom, état, usage, date, variante, archivage) |
+| `UserDevices.tsx` | Retiré au lot 7 : la nouvelle liste fait tout ce qu'il faisait (nom, état, usage, date, variante, archivage) |
 | « Ajouter à mes appareils » (fiche modèle), `JourneyDevicePrompt`, « Mes réparations » | Continuent de créer des appareils, qui reçoivent maintenant un code. Les liens « Voir mes appareils » pointent vers le nouveau module. |
 | Parcours de réparation | Toujours liés par `ownershipId`. Ils n'entrent pas dans la timeline ; la vue d'ensemble affiche seulement un lien vers eux. |
 
@@ -752,7 +752,7 @@ un champ absent du DTO est supprimé sans erreur.
 - **Composants réutilisés** : `PhotoIdentification`, `ManualDeviceEntry`,
   `SearchFilters`, `DeviceImage`, `DeviceIcon`, `Timeline` de Mantine, les
   graphiques chart.js du Repair Monitor, et `MonthYearSelect` (à extraire de
-  `UserDevices.tsx`).
+  `UserDevices.tsx`, retiré depuis).
 - **Contraintes** :
   - pensé d'abord pour le téléphone ;
   - Tailwind 2.2.19 sans JIT : aucune valeur arbitraire ni classe propre à
@@ -761,7 +761,7 @@ un champ absent du DTO est supprimé sans erreur.
     libellé.
 - **Traductions** : un espace de clés `tracking.*`, environ 150 à 200 clés,
   ajoutées en même temps dans `en`, `fr`, `nl` et `de`. Les quatre fichiers
-  doivent garder le même nombre de clés (1 966 après le lot 3). Les e-mails
+  doivent garder le même nombre de clés (2 234 après le lot 7). Les e-mails
   d'invitation et de transfert sont aussi rédigés dans les quatre langues.
 
 ---
@@ -917,7 +917,8 @@ et 7.
   l'organisation par son nom, une personne par son nom, sinon son adresse.
   Le surnom de l'appareil ne part jamais ;
 - à l'acceptation, l'appareil passe à Reçu dans une organisation, à En service
-  chez une personne, et son passeport se ferme. Qui a deux espaces choisit
+  chez une personne, son passeport se ferme et le surnom que lui donnait
+  l'ancien détenteur s'efface (lot 7). Qui a deux espaces choisit
   le sien, sans valeur par défaut ;
 - l'entrée de transfert nomme une organisation, « vous » pour le lecteur,
   « un particulier » pour toute autre personne. Le passeport public n'en
@@ -928,6 +929,35 @@ et 7.
   (activité, interventions, sortis, impact), pas celles avec lesquelles un
   appareil est arrivé. « Reçus » compte aussi les appareils transférés dans
   les 30 jours, et le délai jusqu'à la vente part de l'arrivée dans l'espace.
+
+**Lot 7, choix faits en codant (10/12)** :
+- ce qu'une organisation a fait (reçus, sortis, interventions, temps, coût,
+  délai jusqu'à la vente, impact, activité récente) se compte sur ses propres
+  entrées, même une fois l'appareil cédé : un atelier qui répare puis
+  transfère garde son travail dans ses chiffres. Ce qui attend (actifs,
+  répartition par statut, à traiter) reste compté sur ce qu'il détient ;
+- « sortis » compte aussi les appareils transférés à quelqu'un d'autre ;
+- un appareil que l'organisation a archivé elle-même ne compte plus ; un
+  appareil archivé après son départ par un détenteur suivant compte encore ;
+- dans l'activité récente, l'entrée d'un appareil cédé n'ouvre plus sa fiche
+  et ne montre pas le surnom que lui donne son nouveau détenteur ;
+- `UserDevices.tsx` est retiré, avec les 21 clés de traduction et les deux
+  appels (`update`, `remove`) que plus rien n'utilisait ;
+- l'enregistrement par photo n'a pas été rejoué : le navigateur de test ne
+  prend pas de photo. Le scénario est passé par la recherche dans le
+  catalogue ;
+- le tableau de bord mène à la liste par un bouton « Voir les appareils »
+  avec le nombre d'actifs (sur tous, sortis compris, quand aucun ne l'est),
+  par le chiffre « Appareils actifs » et par le centre de l'anneau, qui ouvre
+  tous les appareils comme le total qu'il affiche. Dans un espace
+  d'organisation, la liste s'appelle « Appareils chez <nom> », comme le lien
+  retour des fiches ; l'entrée du menu devient « Appareils ». La liste lit
+  `?activity=` en plus de `?q=` et `?status=`, et les relit quand l'adresse
+  change ;
+- ouvrir une fiche, par son QR par exemple, passe le sélecteur sur l'espace
+  de l'appareil : le lien retour mène à la liste où il se trouve ;
+- sur téléphone, l'en-tête montre aussi le nom de l'organisation, en petit
+  sous « Service Hub ».
 
 Chaque lot fait l'objet de ses propres commits (conventional commits, corps qui
 explique pourquoi) et n'est commité qu'après relecture.

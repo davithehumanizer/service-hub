@@ -170,7 +170,7 @@ export class TrackingTransfersController {
   @ApiOperation({
     summary: 'See an offer before answering it',
     description:
-      'The device and a glimpse of its history, for the account it was sent to. Another account only learns that it is not theirs.',
+      'The device and a glimpse of its history, for the account it was sent to. Another account holding the link sees the address it was sent to, the device’s code and model, and nothing of its history.',
   })
   @ApiBody({ type: TransferRefDto })
   @ApiResponse({ status: 200, type: TransferPreviewDto })

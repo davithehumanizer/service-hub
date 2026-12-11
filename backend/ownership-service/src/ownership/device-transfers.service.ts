@@ -202,7 +202,7 @@ export class DeviceTransfersService {
 
   /**
    * What the recipient sees before answering. Someone else holding the link
-   * learns only that it is not for their account.
+   * sees the offer, not the device's history.
    */
   async lookup(ref: TransferRef, email: string): Promise<TransferPreview> {
     const transfer = await this.byRef(this.transfers.manager, ref, email);
@@ -259,6 +259,8 @@ export class DeviceTransfersService {
         status,
         statusChangedAt: new Date(),
         passportPublic: false,
+        // The former holder's name for it, never shown to the recipient.
+        nickname: null,
       });
       await manager.insert(DeviceEvent, {
         ownershipId: device.id,

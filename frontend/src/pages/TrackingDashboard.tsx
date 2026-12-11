@@ -133,6 +133,7 @@ const TrackingDashboard = () => {
 
   // What another space answered is not shown in this one.
   const shown = dashboard?.space === space ? dashboard : null;
+  const active = shown ? activeOf(shown.byStatus) : null;
 
   const find = (event: FormEvent) => {
     event.preventDefault();
@@ -161,6 +162,18 @@ const TrackingDashboard = () => {
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <SpaceSelector />
+            {/* The list opens on the active ones, counted here; on all of them when none is. */}
+            {!(shown && !Object.values(shown.byStatus).some(Boolean)) && (
+              <Button
+                component={Link}
+                to={active === 0 ? "/app/tracking/devices?activity=all" : "/app/tracking/devices"}
+                variant="default"
+                leftSection={<span className="material-symbols-outlined text-base">devices</span>}
+                rightSection={active ? <span className="text-xs font-semibold tabular-nums">{active}</span> : null}
+              >
+                {t("tracking.dashboard.seeDevices")}
+              </Button>
+            )}
             <Button
               component={Link}
               to="/app/tracking/new"
@@ -312,7 +325,12 @@ const OrganizationView = ({
       <section className={`${CARD} p-4 sm:p-6`}>
         <h2 className="mb-4 text-base font-semibold text-gray-900 dark:text-white">{t("tracking.dashboard.lastDays")}</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-px overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-200 dark:bg-gray-700">
-          <Figure label={t("tracking.dashboard.active")} value={number(month.active)} hint={t("tracking.dashboard.now")} />
+          <Figure
+            label={t("tracking.dashboard.active")}
+            value={number(month.active)}
+            hint={t("tracking.dashboard.now")}
+            to="/app/tracking/devices"
+          />
           <Figure label={t("tracking.dashboard.received")} value={number(month.received)} />
           <Figure label={t("tracking.dashboard.released")} value={number(month.released)} />
           <Figure label={t("tracking.dashboard.interventions")} value={number(month.interventions)} />
@@ -525,6 +543,16 @@ const ByStatus = ({ byStatus }: { byStatus: Dashboard["byStatus"] }) => {
             ))}
           </g>
         </svg>
+        {/* The hole opens them all, those gone or recycled included, as the total counts them. */}
+        {total > 0 && (
+          <Link
+            to="/app/tracking/devices?activity=all"
+            aria-label={t("tracking.dashboard.seeAll", { count: total })}
+            title={t("tracking.dashboard.seeAll", { count: total })}
+            className="absolute rounded-full hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-customgreen-500 transition-colors duration-150"
+            style={{ inset: RING_WIDTH + RING_GAP }}
+          />
+        )}
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none" aria-hidden="true">
           <span className="text-3xl font-semibold text-gray-900 dark:text-white tabular-nums">{shown}</span>
           <span className="mt-0.5 max-w-full px-8 text-xs text-gray-500 dark:text-gray-400 truncate">
@@ -754,36 +782,47 @@ const Entry = ({ entry, organization }: { entry: DashboardEntry; organization?: 
     t,
   );
   const device = entry.nickname || entry.device || t("personalDevices.modelGone");
+  const row = "-mx-2 px-2 py-3 flex items-start gap-3 rounded-lg";
+  const content = (
+    <>
+      <span className={`flex flex-shrink-0 items-center justify-center w-9 h-9 rounded-lg ${eventTile(entry.type)}`}>
+        <span className="material-symbols-outlined text-lg" aria-hidden="true">
+          {EVENT_ICONS[entry.type]}
+        </span>
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-gray-900 dark:text-white break-words">{title}</p>
+        <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400 truncate">
+          {device} · <span className="font-mono">{entry.code}</span>
+        </p>
+      </div>
+      <div className="flex-shrink-0 max-w-xs text-right text-xs text-gray-500 dark:text-gray-400">
+        {organization ? (
+          <>
+            <p title={new Date(entry.createdAt).toLocaleString(i18n.language)}>
+              {timeAgo(entry.createdAt, i18n.language, t)}
+            </p>
+            <p className="mt-0.5 truncate">{entry.author ?? t("tracking.dashboard.formerMember")}</p>
+          </>
+        ) : (
+          <p>{formatDay(entry.occurredAt, i18n.language)}</p>
+        )}
+      </div>
+    </>
+  );
+  // A device the organization passed on: its entry stays, its page is no longer theirs.
   return (
     <li>
-      <Link
-        to={`/app/tracking/devices/${entry.code}`}
-        className="-mx-2 px-2 py-3 flex items-start gap-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-customgreen-500"
-      >
-        <span className={`flex flex-shrink-0 items-center justify-center w-9 h-9 rounded-lg ${eventTile(entry.type)}`}>
-          <span className="material-symbols-outlined text-lg" aria-hidden="true">
-            {EVENT_ICONS[entry.type]}
-          </span>
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-gray-900 dark:text-white break-words">{title}</p>
-          <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400 truncate">
-            {device} · <span className="font-mono">{entry.code}</span>
-          </p>
-        </div>
-        <div className="flex-shrink-0 max-w-xs text-right text-xs text-gray-500 dark:text-gray-400">
-          {organization ? (
-            <>
-              <p title={new Date(entry.createdAt).toLocaleString(i18n.language)}>
-                {timeAgo(entry.createdAt, i18n.language, t)}
-              </p>
-              <p className="mt-0.5 truncate">{entry.author ?? t("tracking.dashboard.formerMember")}</p>
-            </>
-          ) : (
-            <p>{formatDay(entry.occurredAt, i18n.language)}</p>
-          )}
-        </div>
-      </Link>
+      {entry.held ? (
+        <Link
+          to={`/app/tracking/devices/${entry.code}`}
+          className={`${row} hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-customgreen-500`}
+        >
+          {content}
+        </Link>
+      ) : (
+        <div className={row}>{content}</div>
+      )}
     </li>
   );
 };
