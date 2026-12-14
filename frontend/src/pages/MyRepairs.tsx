@@ -299,8 +299,10 @@ const MyRepairs: React.FC = () => {
 
   // Only repairs that actually carry a figure. A null is unknown, not zero:
   // counting it would drag the total down and pass the loss off as a result.
-  const counted = declared.filter((j) => j.co2Avoided !== null);
-  const uncounted = declared.length - counted.length;
+  // A device not repaired avoided nothing, and is no repair left uncounted.
+  const repaired = declared.filter((j) => j.outcome !== 'EndOfLife');
+  const counted = repaired.filter((j) => j.co2Avoided !== null);
+  const uncounted = repaired.length - counted.length;
   const totalCo2 = counted.reduce((sum, j) => sum + (j.co2Avoided ?? 0), 0);
 
   const tagChip = (journey: JourneySummary) => {

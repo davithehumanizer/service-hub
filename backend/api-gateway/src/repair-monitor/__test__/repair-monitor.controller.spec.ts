@@ -959,6 +959,22 @@ describe('RepairMonitorController (api-gateway)', () => {
       });
     });
 
+    // It was not repaired: nothing was avoided, whatever its category.
+    it('freezes no impact for a device that was not repaired', async () => {
+      givenJourneyAndImpact('Vacuum cleaner', { co2: 18 });
+
+      await controller.declareOutcome('j-1', { ...dto, outcome: 'EndOfLife' }, {});
+
+      expect(mockExternalAdaptersProxy.send).not.toHaveBeenCalledWith(
+        { cmd: 'fetch-impact-metrics' },
+        expect.anything(),
+      );
+      expect(mockRepairMonitorProxy.send).toHaveBeenCalledWith(
+        { cmd: 'declare_journey_outcome' },
+        expect.objectContaining({ impact: null }),
+      );
+    });
+
     it('declares with no figure when the category has no reference data', async () => {
       givenJourneyAndImpact('Washing machine / Combi dryer', null);
 

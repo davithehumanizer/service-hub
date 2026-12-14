@@ -257,7 +257,7 @@ Frontend-only actions, filtered on `message` (they never reach a controller):
 | Declaration Rate | Formula | `count(kql='metadata.event: repair_journey_declared') / count(kql='metadata.event: repair_journey_created')` |
 | Outcome Breakdown | Donut | split by `metadata.outcome.keyword` |
 | Repair Barriers | Horizontal bar | split by `metadata.repairBarrier.keyword` |
-| CO2 Avoided (cumulative) | Metric, `Sum` of `metadata.co2Avoided` | `metadata.event: repair_journey_declared` |
+| CO2 Avoided (cumulative) | Metric, `Sum` of `metadata.co2Avoided` | `metadata.event: repair_journey_declared and not metadata.outcome: "EndOfLife"` |
 | Top Categories Repaired | Horizontal bar | split by `metadata.productCategory.keyword` |
 | Issue Tag Confidence | Line, `Average` of `metadata.confidence_score` | `metadata.event: issue_tag_success` |
 | Predicted Issue Origins | Donut | split by `metadata.predicted_label.keyword` |

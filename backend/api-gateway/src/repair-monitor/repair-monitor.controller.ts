@@ -44,6 +44,7 @@ import { PlatformSummaryDto } from './dto/platform-summary.dto';
 import {
   DeclareOutcomeDto,
   ClaimJourneysDto,
+  JourneyOutcomeDto,
   LookupJourneysDto,
 } from './dto/declare-outcome.dto';
 import { QueryRepairRecordDto } from './dto/query-repair-record.dto';
@@ -641,7 +642,8 @@ export class RepairMonitorController {
    *
    * Returns null on any failure: a user's answer is worth far more than the
    * number attached to it, so a declaration must never fail because the impact
-   * could not be worked out. Null is stored as "unknown", not zero.
+   * could not be worked out. Null is stored as "unknown", not zero, and for a
+   * device that was not repaired.
    */
   private async frozenImpactFor(
     journeyId: string,
@@ -664,6 +666,10 @@ export class RepairMonitorController {
         (journey) => journey.id === journeyId,
       )?.productCategory;
       if (!category) return { impact: null, productCategory: null };
+      // A device that was not repaired avoided nothing.
+      if (dto.outcome === JourneyOutcomeDto.EndOfLife) {
+        return { impact: null, productCategory: category };
+      }
 
       const impact: unknown =
         (await firstValueFrom(
