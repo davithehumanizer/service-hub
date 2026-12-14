@@ -14,6 +14,7 @@ import {
   VISUAL_KEYS,
   eventTile,
   formatDay,
+  journeyTitle,
 } from "../components/Tracking/trackingLabels";
 import { returnToSearch } from "../utils/returnTo";
 
@@ -256,9 +257,9 @@ const Entry = ({ code, entry, last }: { code: string; entry: PassportEntry; last
         ) : (
           <>
             <p className="mt-0.5 text-sm font-semibold text-gray-900 dark:text-white break-words">
-              {entry.description || t(`tracking.events.types.${entry.type}`)}
+              {entry.description || journeyTitle(entry.journey, t) || t(`tracking.events.types.${entry.type}`)}
             </p>
-            {entry.description && (
+            {(entry.description || journeyTitle(entry.journey, t)) && (
               <p className="text-xs text-gray-500 dark:text-gray-400">{t(`tracking.events.types.${entry.type}`)}</p>
             )}
           </>

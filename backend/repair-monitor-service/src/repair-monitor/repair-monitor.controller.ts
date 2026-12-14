@@ -110,6 +110,18 @@ export class RepairMonitorController {
     }
   }
 
+  @MessagePattern({ cmd: "get_journey_for_tracking" })
+  async getJourneyForTracking(@Payload() data: { journeyId: string }) {
+    try {
+      return await this.repairJourneyService.forTracking(data.journeyId);
+    } catch (error) {
+      throw new RpcException({
+        message: error.message || "Failed to read the journey",
+        status: error.status,
+      });
+    }
+  }
+
   @MessagePattern({ cmd: "adopt_journey_model" })
   async adoptJourneyModel(
     @Payload() data: { journeyId: string; userId: string; modelId: number },

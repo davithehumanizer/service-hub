@@ -24,6 +24,12 @@ export interface PassportEntry {
   description: string | null;
   /** A status change's two ends. */
   status: { from: string | null; to: string | null } | null;
+  /** What a repair journey said: its issues, or its outcome (§6.15). */
+  journey: {
+    issues: string[];
+    outcome: string | null;
+    solutionTag: string | null;
+  } | null;
   parts: { name: string; condition: string | null }[];
   source: string;
   /** The organization that verified it, for the gateway to name. */
@@ -45,6 +51,9 @@ export interface PassportView {
 
 const text = (value: unknown): string | null =>
   typeof value === 'string' ? value : null;
+
+const texts = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 
 /**
  * A device's public passport (docs/device-tracking.md §6.14), read without an
@@ -106,6 +115,13 @@ export class PassportsService {
           e.type === DeviceEventType.StatusChanged && e.data
             ? { from: text(e.data.from), to: text(e.data.to) }
             : null,
+        journey: e.journeyId
+          ? {
+              issues: texts(e.data?.issues),
+              outcome: text(e.data?.outcome),
+              solutionTag: text(e.data?.solutionTag),
+            }
+          : null,
         parts: parts
           .filter((p) => p.eventId === e.id)
           .map((p) => ({ name: p.name, condition: p.condition ?? null })),

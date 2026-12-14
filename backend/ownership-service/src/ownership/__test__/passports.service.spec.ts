@@ -52,14 +52,18 @@ describe('PassportsService', () => {
     authorUserId: 7,
     authorOrganizationId: ORG,
   };
+  // Written by its former owner's repair journey.
   const declared = {
     id: 'e1',
     type: 'issue',
     occurredAt: '2026-11-30',
     description: 'Does not heat',
+    notes: 'It smells burnt at night',
+    data: { issues: ['no_heat', 7], private: 'x' },
     source: 'user_reported',
     authorUserId: 42,
     authorOrganizationId: null,
+    journeyId: '5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f',
   };
   const ownerships = { findOne: jest.fn(async (): Promise<object | null> => device) };
   const events = { find: jest.fn(async (): Promise<object[]> => [status, repair, declared]) };
@@ -125,6 +129,7 @@ describe('PassportsService', () => {
           occurredAt: '2026-12-03',
           description: null,
           status: { from: 'in_repair', to: 'ready_for_sale' },
+          journey: null,
           parts: [],
           source: 'system',
           verifiedBy: null,
@@ -135,6 +140,7 @@ describe('PassportsService', () => {
           occurredAt: '2026-12-02',
           description: 'Heating element replaced',
           status: null,
+          journey: null,
           parts: [{ name: 'Heating element', condition: 'reused' }],
           source: 'verified',
           verifiedBy: ORG,
@@ -145,6 +151,7 @@ describe('PassportsService', () => {
           occurredAt: '2026-11-30',
           description: 'Does not heat',
           status: null,
+          journey: { issues: ['no_heat'], outcome: null, solutionTag: null },
           parts: [],
           source: 'user_reported',
           verifiedBy: null,
@@ -153,7 +160,7 @@ describe('PassportsService', () => {
       ],
     });
     const serialized = JSON.stringify(passport);
-    for (const secret of ['rude', 'HE-220', 'F17ZK4XYN72J', 'Léa', '"cost"', '"durationMinutes"', 'minutesSpent', 'totalCost']) {
+    for (const secret of ['rude', 'HE-220', 'F17ZK4XYN72J', 'Léa', '"cost"', '"durationMinutes"', 'minutesSpent', 'totalCost', 'burnt', '5c1d2e3f', 'private']) {
       expect(serialized).not.toContain(secret);
     }
   });

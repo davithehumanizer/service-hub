@@ -1,5 +1,6 @@
 import { Fragment, ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { Badge, Button, Drawer, Loader, Modal, Select, Text } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { useNotification } from "../../context/NotificationContext";
@@ -25,6 +26,8 @@ import {
   formatDay,
   formatDuration,
   isSystemEvent,
+  journeyOf,
+  journeyTitle,
   transferData,
 } from "./trackingLabels";
 
@@ -403,7 +406,10 @@ const EntrySummary = ({ event, onOpen }: { event: DeviceEvent; onOpen: () => voi
     <span key="date" className="sm:hidden">
       {formatDay(event.occurredAt, i18n.language)}
     </span>,
-    event.description && <span key="type">{t(`tracking.events.types.${event.type}`)}</span>,
+    // Unless it is the title already.
+    (event.description || journeyTitle(journeyOf(event), t)) && (
+      <span key="type">{t(`tracking.events.types.${event.type}`)}</span>
+    ),
     event.cost != null && (
       <span key="cost" className="tabular-nums">
         {formatCost(event.cost, i18n.language)}
@@ -419,6 +425,18 @@ const EntrySummary = ({ event, onOpen }: { event: DeviceEvent; onOpen: () => voi
       <span key="edited" className="italic">
         {t("tracking.events.edited")}
       </span>
+    ),
+    event.journeyId && (
+      <Link
+        key="journey"
+        to="/app/my-repairs"
+        className="inline-flex items-center gap-0.5 font-medium text-customgreen-700 dark:text-customgreen-300 hover:underline"
+      >
+        <span className="material-symbols-outlined text-sm" aria-hidden="true">
+          build
+        </span>
+        {t("tracking.journey.see")}
+      </Link>
     ),
   ].filter(Boolean);
   return (

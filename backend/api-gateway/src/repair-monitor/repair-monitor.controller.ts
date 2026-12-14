@@ -319,6 +319,7 @@ export class RepairMonitorController {
       );
       if (device.ownershipId && userId) {
         await this.updateCurrentState(device.ownershipId, userId, dto);
+        await this.recordInTracking(result?.id, 'linked');
       }
       this.fluentLogger.log('Repair journey recorded', {
         event: 'repair_journey_created',
@@ -477,6 +478,7 @@ export class RepairMonitorController {
         device: { ownershipId: owned.id, modelId, deviceId },
         adopt: true,
       });
+      await this.recordInTracking(id, 'linked');
       return tied;
     } catch (error) {
       // A device with nothing in its history is not what was asked for.
@@ -600,6 +602,37 @@ export class RepairMonitorController {
   }
 
   /**
+   * Writes a journey tied to a device into that device's history
+   * (docs/device-tracking.md §6.15). A failure is logged and leaves the
+   * journey, and its answer, as they are.
+   */
+  private async recordInTracking(
+    journeyId: string,
+    step: 'linked' | 'declared',
+  ) {
+    try {
+      const journey = await firstValueFrom(
+        this.repairMonitorService.send<{
+          userId: string | null;
+          ownershipId: string | null;
+        }>({ cmd: 'get_journey_for_tracking' }, { journeyId }),
+      );
+      if (!journey?.ownershipId || !journey.userId) return;
+      const { userId, ownershipId, ...record } = journey;
+      await firstValueFrom(
+        this.ownershipService.send(
+          { cmd: 'record_journey_entries' },
+          { userId: Number(userId), ownershipId, step, journey: record },
+        ),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Could not write journey ${journeyId} into its device's history: ${error?.message}`,
+      );
+    }
+  }
+
+  /**
    * The CO2e figure to freeze onto a journey being declared.
    *
    * Computed here rather than in repair-monitor-service, which owns no client
@@ -684,6 +717,7 @@ export class RepairMonitorController {
           { journeyId: id, dto, userId, impact },
         ),
       );
+      await this.recordInTracking(id, 'declared');
       const frozen = impact as {
         co2?: number;
         reference?: { category?: string };
@@ -851,6 +885,7 @@ export class RepairMonitorController {
       );
     }
     await this.updateCurrentState(owned.id, userId, linked);
+    await this.recordInTracking(id, 'linked');
     const { visualCondition, usageIntensity, ...journey } = linked;
     return journey;
   }

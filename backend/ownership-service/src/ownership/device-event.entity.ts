@@ -21,6 +21,11 @@ const amount = {
 /** An entry of a device's history (docs/device-tracking.md §4.2). */
 @Entity('device_events')
 @Index('IDX_device_events_timeline', ['ownershipId', 'occurredAt', 'createdAt'])
+// One entry of each kind per repair journey, however often it is recorded.
+@Index('UQ_device_events_journey', ['journeyId', 'type'], {
+  unique: true,
+  where: '"journeyId" IS NOT NULL',
+})
 export class DeviceEvent {
   @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'PK_device_events' })
   id: string;
@@ -61,9 +66,13 @@ export class DeviceEvent {
   @Column({ type: 'int', nullable: true })
   durationMinutes: number | null;
 
-  /** System entries only: `{from, to}` for a status. */
+  /** System entries: `{from, to}` for a status. A journey's: its issues, or its outcome. */
   @Column({ type: 'jsonb', nullable: true })
   data: Record<string, unknown> | null;
+
+  /** The repair journey that wrote it (docs/device-tracking.md §6.15). */
+  @Column({ type: 'uuid', nullable: true })
+  journeyId: string | null;
 
   @Column({ type: 'varchar' })
   source: string;

@@ -1204,7 +1204,8 @@
         "descTooltip": "Switch to ascending"
       },
       "scanBarcode": "Scan the barcode",
-      "scanWithPhone": "Scan with my phone"
+      "scanWithPhone": "Scan with my phone",
+      "myDevices": "One of my devices"
     },
     "manualEntry": {
       "title": "My device is not listed",
@@ -2160,7 +2161,8 @@
       "partsReplaced": "Parts replaced",
       "timeSpent": "Time spent",
       "totalCost": "Total cost",
-      "recent": "Latest entries"
+      "recent": "Latest entries",
+      "diagnose": "Diagnose a fault"
     },
     "events": {
       "add": "Add an event",
@@ -2647,6 +2649,12 @@
       "empty": "Interventions will appear here.",
       "membersOnly": "Display mode is for an organization's members.",
       "badDay": "This date is not valid: choose a past day."
+    },
+    "journey": {
+      "see": "See in My repairs",
+      "recycleAsk": "Has this device gone for recycling?",
+      "recycle": "Mark as recycled",
+      "keepStatus": "Not now"
     }
   }
 }

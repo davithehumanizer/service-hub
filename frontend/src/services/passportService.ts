@@ -15,6 +15,8 @@ export type PassportEntry = {
   occurredAt: string;
   description: string | null;
   status: { from: DeviceStatus | null; to: DeviceStatus | null } | null;
+  /** What the owner's repair journey said, never its free text (§6.15). */
+  journey: { issues: string[]; outcome: string | null; solutionTag: string | null } | null;
   parts: { name: string; condition: PartCondition | null }[];
   source: DeviceEventSource;
   /** The organization's name. */

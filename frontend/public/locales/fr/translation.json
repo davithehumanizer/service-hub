@@ -1204,7 +1204,8 @@
         "descTooltip": "Passer en ascendant"
       },
       "scanBarcode": "Scanner le code-barres",
-      "scanWithPhone": "Scanner avec mon téléphone"
+      "scanWithPhone": "Scanner avec mon téléphone",
+      "myDevices": "Un de mes appareils"
     },
     "manualEntry": {
       "title": "Mon appareil n'est pas dans la liste",
@@ -2160,7 +2161,8 @@
       "partsReplaced": "Pièces remplacées",
       "timeSpent": "Temps passé",
       "totalCost": "Coût total",
-      "recent": "Dernières entrées"
+      "recent": "Dernières entrées",
+      "diagnose": "Diagnostiquer une panne"
     },
     "events": {
       "add": "Ajouter un événement",
@@ -2647,6 +2649,12 @@
       "empty": "Les interventions apparaîtront ici.",
       "membersOnly": "Le mode affichage est réservé aux membres d'une organisation.",
       "badDay": "Cette date n'est pas valide : choisissez un jour passé."
+    },
+    "journey": {
+      "see": "Voir dans Mes réparations",
+      "recycleAsk": "Cet appareil part-il au recyclage ?",
+      "recycle": "Marquer comme recyclé",
+      "keepStatus": "Pas maintenant"
     }
   }
 }

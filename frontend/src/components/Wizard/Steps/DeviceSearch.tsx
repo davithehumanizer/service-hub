@@ -5,7 +5,7 @@ import { useHistory, useLocation } from "react-router-dom";
 import { RootState } from "../../../stores/globalStore";
 import {
   setDevice, setAllowNextStep, setHideStepNav, setSearchSelectedModel, setSelectedDeviceType,
-  clearCurrentDevice, nextStep,
+  clearCurrentDevice, nextStep, setWizardOwnership,
   setSearchFilters as setWizardSearchFilters,
   setSearchFoundModels as setWizardSearchFoundModels,
   setSearchPagination as setWizardSearchPagination,
@@ -22,6 +22,8 @@ import { DeviceModel } from "../../../models/deviceModel";
 import { DeviceOptionSelect } from "./DeviceSearch/types";
 import { returnToSearch } from "../../../utils/returnTo";
 import SearchMethodSelection from "./DeviceSearch/SearchMethodSelection";
+import MyDevicesPicker from "./DeviceSearch/MyDevicesPicker";
+import { pickOwnDevice } from "../../../utils/journeyFromDevice";
 import CategorySelection from "./DeviceSearch/CategorySelection";
 import BrandSelection from "./DeviceSearch/BrandSelection";
 import EanSearch from "./DeviceSearch/EanSearch";
@@ -462,6 +464,7 @@ export default function DeviceSearch({ showDeviceDetailButton = false, color = '
     }
     setCarriedId(null);
     dispatch(clearCurrentDevice());
+    dispatch(setWizardOwnership(undefined));
     dispatch(setSearchSelectedModel(null));
     dispatch(setAllowNextStep(false));
   };
@@ -644,6 +647,13 @@ export default function DeviceSearch({ showDeviceDetailButton = false, color = '
       )}
 
       {/* Method Selection (subStep 0) */}
+      {subStep === 0 && !showDeviceDetailButton && (
+        <MyDevicesPicker
+          onPick={(owned) =>
+            owned.model && pickOwnDevice(dispatch, { id: owned.id, model: owned.model, deviceId: owned.deviceId })
+          }
+        />
+      )}
       {subStep === 0 && <SearchMethodSelection onMethodSelect={(method) => {
         setSearchMode(method);
         if (method === 'guided') setSubStep(1);

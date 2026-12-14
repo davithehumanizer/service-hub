@@ -21,6 +21,8 @@ export interface CreateRepairJourneyDto {
   estimatedAge?: number;
   locale?: string;
   country?: string;
+  /** One of the signed-in user's devices: the journey goes into its history. */
+  ownershipId?: string;
 }
 
 export interface RepairJourneyCreated {

@@ -1204,7 +1204,8 @@
         "descTooltip": "Aufsteigend umschalten"
       },
       "scanBarcode": "Barcode scannen",
-      "scanWithPhone": "Mit meinem Telefon scannen"
+      "scanWithPhone": "Mit meinem Telefon scannen",
+      "myDevices": "Eines meiner Geräte"
     },
     "manualEntry": {
       "title": "Mein Gerät ist nicht aufgeführt",
@@ -2160,7 +2161,8 @@
       "partsReplaced": "Ersetzte Teile",
       "timeSpent": "Aufgewendete Zeit",
       "totalCost": "Gesamtkosten",
-      "recent": "Letzte Einträge"
+      "recent": "Letzte Einträge",
+      "diagnose": "Einen Defekt diagnostizieren"
     },
     "events": {
       "add": "Ereignis hinzufügen",
@@ -2647,6 +2649,12 @@
       "empty": "Eingriffe erscheinen hier.",
       "membersOnly": "Der Anzeigemodus ist Mitgliedern einer Organisation vorbehalten.",
       "badDay": "Dieses Datum ist ungültig: Wählen Sie einen vergangenen Tag."
+    },
+    "journey": {
+      "see": "In Meine Reparaturen ansehen",
+      "recycleAsk": "Geht dieses Gerät ins Recycling?",
+      "recycle": "Als recycelt markieren",
+      "keepStatus": "Nicht jetzt"
     }
   }
 }

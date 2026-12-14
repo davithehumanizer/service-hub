@@ -8,6 +8,7 @@ import {
   TransferData,
   TransferParty,
 } from "../../services/trackingService";
+import { ISSUE_CATEGORIES } from "../../utils/issueMapping";
 
 /** A page block: flat at rest, drawn by its rule (DESIGN.md, Elevation). */
 export const CARD = "bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm";
@@ -91,6 +92,31 @@ export const transferData = (event: Pick<DeviceEvent, "type" | "data">): Transfe
     ? (event.data as TransferData)
     : null;
 
+const ISSUE_LABELS: Record<string, string> = Object.fromEntries(
+  ISSUE_CATEGORIES.flatMap((category) => category.issues.map((issue) => [issue.key, issue.label])),
+);
+
+/** What an owner's repair journey said, in an entry it wrote (§6.15). */
+export type JourneySaid = { issues?: unknown; outcome?: unknown; solutionTag?: unknown };
+
+/** Its symptoms, or how the repair went; null when it said neither. */
+export const journeyTitle = (journey: JourneySaid | null | undefined, t: Translate): string | null => {
+  if (!journey) return null;
+  if (typeof journey.outcome === "string") {
+    return t(`myRepairs.outcomes.${journey.outcome}`, { defaultValue: "" }) || null;
+  }
+  const issues = Array.isArray(journey.issues)
+    ? journey.issues.filter((key): key is string => typeof key === "string" && key in ISSUE_LABELS)
+    : [];
+  return issues.length
+    ? issues.map((key) => t(`wizard.issue.issues.${key}`, { defaultValue: ISSUE_LABELS[key] })).join(", ")
+    : null;
+};
+
+/** The journey's words of an entry a repair journey wrote: an intervention's data is never anything else. */
+export const journeyOf = (event: Pick<DeviceEvent, "type" | "data">): JourneySaid | null =>
+  !isSystemEvent(event.type) && event.data ? (event.data as JourneySaid) : null;
+
 export const eventTitle = (event: Pick<DeviceEvent, "type" | "description" | "data">, t: Translate) => {
   const transfer = transferData(event);
   if (transfer) {
@@ -102,7 +128,7 @@ export const eventTitle = (event: Pick<DeviceEvent, "type" | "description" | "da
       to: t(`tracking.status.${event.data.to}`),
     });
   }
-  return event.description || t(`tracking.events.types.${event.type}`);
+  return event.description || journeyTitle(journeyOf(event), t) || t(`tracking.events.types.${event.type}`);
 };
 
 /** 75 → "1 h 15", 45 → "45 min". */

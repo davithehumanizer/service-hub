@@ -398,6 +398,51 @@ describe('RepairMonitorController (api-gateway)', () => {
       expect(mockRepairMonitorProxy.send).not.toHaveBeenCalled();
     });
 
+    it("writes a journey about a personal device into the device's history", async () => {
+      const tracked = {
+        id: 'j-1',
+        userId: '42',
+        ownershipId: 'own-1',
+        journeyDate: '2026-12-01T18:30:00.000Z',
+        issues: ['no_power'],
+        problem: 'It went dark',
+      };
+      mockRepairMonitorProxy.send.mockImplementation(({ cmd }) =>
+        cmd === 'get_journey_for_tracking'
+          ? of(tracked)
+          : of({ id: 'j-1', declarationToken: 't' }),
+      );
+      mockOwnershipProxy.send.mockImplementation(({ cmd }) =>
+        cmd === 'get_personal_device'
+          ? of({ id: 'own-1', modelId: 877165, deviceId: null })
+          : of({ entries: 1 }),
+      );
+
+      await controller.createJourney({ ownershipId: 'own-1' } as any, {
+        user: { id: 42 },
+      });
+
+      expect(mockRepairMonitorProxy.send).toHaveBeenCalledWith(
+        { cmd: 'get_journey_for_tracking' },
+        { journeyId: 'j-1' },
+      );
+      const { userId, ownershipId, ...journey } = tracked;
+      expect(mockOwnershipProxy.send).toHaveBeenCalledWith(
+        { cmd: 'record_journey_entries' },
+        { userId: 42, ownershipId: 'own-1', step: 'linked', journey },
+      );
+    });
+
+    it('writes nothing in a history for a journey about no personal device', async () => {
+      await controller.createJourney({ brand: 'Acme' } as any, {
+        user: { id: 42 },
+      });
+      expect(mockRepairMonitorProxy.send).not.toHaveBeenCalledWith(
+        { cmd: 'get_journey_for_tracking' },
+        expect.anything(),
+      );
+    });
+
     it('keeps the journey when the state cannot be updated', async () => {
       mockOwnershipProxy.send.mockImplementation(({ cmd }) =>
         cmd === 'get_personal_device'
@@ -497,6 +542,39 @@ describe('RepairMonitorController (api-gateway)', () => {
         modelId: 877165,
         deviceId: 7,
       });
+      expect(mockRepairMonitorProxy.send).toHaveBeenCalledWith(
+        { cmd: 'get_journey_for_tracking' },
+        { journeyId },
+      );
+    });
+
+    it("writes the journey into the device's history once tied", async () => {
+      mockOwnershipProxy.send.mockImplementation(({ cmd }) =>
+        cmd === 'get_personal_device'
+          ? of({ id: 'own-1', modelId: 877165, deviceId: 7 })
+          : of({}),
+      );
+      mockRepairMonitorProxy.send.mockImplementation(({ cmd }) =>
+        cmd === 'get_journey_for_tracking'
+          ? of({ id: journeyId, userId: '42', ownershipId: 'own-1', issues: [] })
+          : of(linked),
+      );
+
+      await controller.linkPersonalDevice(
+        journeyId,
+        { ownershipId: 'own-1' },
+        { user: { id: 42 } },
+      );
+
+      expect(mockOwnershipProxy.send).toHaveBeenCalledWith(
+        { cmd: 'record_journey_entries' },
+        {
+          userId: 42,
+          ownershipId: 'own-1',
+          step: 'linked',
+          journey: { id: journeyId, issues: [] },
+        },
+      );
     });
 
     it('refuses a guest', async () => {
@@ -645,6 +723,10 @@ describe('RepairMonitorController (api-gateway)', () => {
         modelId: 5120705,
         deviceId: null,
       });
+      expect(mockRepairMonitorProxy.send).toHaveBeenCalledWith(
+        { cmd: 'get_journey_for_tracking' },
+        { journeyId },
+      );
     });
 
     it("takes a picked device's model and variant, creating no model", async () => {
@@ -830,6 +912,51 @@ describe('RepairMonitorController (api-gateway)', () => {
         { cmd: 'declare_journey_outcome' },
         expect.objectContaining({ impact: null }),
       );
+    });
+
+    it("writes the answer into the history of the journey's device", async () => {
+      const tracked = {
+        id: 'j-1',
+        userId: '42',
+        ownershipId: 'own-1',
+        outcome: 'Fixed',
+      };
+      mockRepairMonitorProxy.send.mockImplementation((pattern: any) =>
+        pattern.cmd === 'get_journey_for_tracking'
+          ? of(tracked)
+          : of({ journeyId: 'j-1', repairRecordId: 'r-1' }),
+      );
+      mockExternalAdaptersProxy.send.mockReturnValue(of(null));
+      mockOwnershipProxy.send.mockReturnValue(of({ entries: 1 }));
+
+      await controller.declareOutcome('j-1', dto, {});
+
+      expect(mockOwnershipProxy.send).toHaveBeenCalledWith(
+        { cmd: 'record_journey_entries' },
+        {
+          userId: 42,
+          ownershipId: 'own-1',
+          step: 'declared',
+          journey: { id: 'j-1', outcome: 'Fixed' },
+        },
+      );
+    });
+
+    it("still declares when the device's history cannot be written", async () => {
+      mockRepairMonitorProxy.send.mockImplementation((pattern: any) =>
+        pattern.cmd === 'get_journey_for_tracking'
+          ? of({ id: 'j-1', userId: '42', ownershipId: 'own-1' })
+          : of({ journeyId: 'j-1', repairRecordId: 'r-1' }),
+      );
+      mockExternalAdaptersProxy.send.mockReturnValue(of(null));
+      mockOwnershipProxy.send.mockReturnValue(
+        throwError(() => new Error('Connection closed')),
+      );
+
+      await expect(controller.declareOutcome('j-1', dto, {})).resolves.toEqual({
+        journeyId: 'j-1',
+        repairRecordId: 'r-1',
+      });
     });
 
     it('declares with no figure when the category has no reference data', async () => {

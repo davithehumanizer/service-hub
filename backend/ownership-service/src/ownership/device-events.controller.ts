@@ -4,6 +4,8 @@ import {
   DeviceEventsService,
   EventInput,
   EventView,
+  JourneyRecord,
+  JourneyStep,
   TimelineQuery,
 } from './device-events.service';
 import { DeviceAttachmentsService } from './device-attachments.service';
@@ -82,6 +84,27 @@ export class DeviceEventsController {
       const event = await this.events.update(id, actor, changes);
       return (await this.withAttachments([event], actor))[0];
     });
+  }
+
+  /** From the gateway, once a repair journey is tied to its device or answered. */
+  @MessagePattern({ cmd: 'record_journey_entries' })
+  recordJourney(
+    @Payload()
+    {
+      userId,
+      ownershipId,
+      step,
+      journey,
+    }: {
+      userId: number;
+      ownershipId: string;
+      step: JourneyStep;
+      journey: JourneyRecord;
+    },
+  ) {
+    return rpc(() =>
+      this.events.recordJourney(userId, ownershipId, step, journey),
+    );
   }
 
   /** Its attachments go with it: their keys come back, for their files. */

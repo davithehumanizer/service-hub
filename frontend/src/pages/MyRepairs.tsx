@@ -13,6 +13,7 @@ import RepairDeclarationForm from '../components/RepairDeclaration/RepairDeclara
 import { useNotification } from '../context/NotificationContext';
 import { userDevicesUpdated } from '../stores/authSlice';
 import { PersonalDevice, personalDeviceService } from '../services/personalDeviceService';
+import { trackingService } from '../services/trackingService';
 import { getIssueTagInfo } from '../utils/issueTagMapping';
 import { returnToSearch } from '../utils/returnTo';
 
@@ -64,6 +65,11 @@ const MyRepairs: React.FC = () => {
   // A journey whose device's model is owned already: its devices, to choose
   // from, or another one.
   const [owned, setOwned] = useState<{ journeyId: string; devices: PersonalDevice[] } | null>(null);
+  // The user's devices' codes, to lead a journey to its device's page.
+  const [codes, setCodes] = useState<Record<string, string>>({});
+  // A device just answered "can't be repaired": offered, never imposed (§6.15).
+  const [recyclable, setRecyclable] = useState<string | null>(null);
+  const [recycling, setRecycling] = useState(false);
   const { showNotification } = useNotification();
 
   // Entries restored from the account carry no token; the session covers them.
@@ -88,6 +94,18 @@ const MyRepairs: React.FC = () => {
   }, [tokens, user]);
 
   useEffect(load, [load]);
+
+  useEffect(() => {
+    if (!user) return;
+    let current = true;
+    personalDeviceService
+      .list()
+      .then((all) => current && setCodes(Object.fromEntries(all.map((d) => [d.id, d.code]))))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [user, journeys]);
 
   const formatDate = (iso: string) =>
     new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(
@@ -134,9 +152,10 @@ const MyRepairs: React.FC = () => {
   const myDevice = (journey: JourneySummary) => {
     if (!user) return null;
     if (journey.ownershipId) {
+      const code = codes[journey.ownershipId];
       return (
         <Link
-          to="/app/tracking/devices"
+          to={code ? `/app/tracking/devices/${code}` : '/app/tracking/devices'}
           className="inline-flex items-center gap-1 text-xs font-medium text-customgreen-700 dark:text-customgreen-300 hover:underline"
         >
           <span className="material-symbols-outlined text-sm" aria-hidden="true">devices</span>
@@ -224,6 +243,43 @@ const MyRepairs: React.FC = () => {
         <span className="material-symbols-outlined text-sm" aria-hidden="true">add</span>
         {t('devicesComponent.addToMyDevices')}
       </button>
+    );
+  };
+
+  const recycleOffer = (journey: JourneySummary) => {
+    const code = journey.ownershipId && codes[journey.ownershipId];
+    if (recyclable !== journey.id || !code) return null;
+    const recycle = async () => {
+      setRecycling(true);
+      try {
+        await trackingService.changeStatus(code, 'recycled');
+        showNotification(t('tracking.device.statusSaved'), 'success');
+        setRecyclable(null);
+      } catch {
+        showNotification(t('tracking.device.statusFailed'), 'error');
+      } finally {
+        setRecycling(false);
+      }
+    };
+    return (
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <span className="text-gray-600 dark:text-gray-300">{t('tracking.journey.recycleAsk')}</span>
+        <button
+          type="button"
+          onClick={recycle}
+          disabled={recycling}
+          className="font-medium text-customgreen-700 dark:text-customgreen-300 hover:underline disabled:opacity-50"
+        >
+          {t('tracking.journey.recycle')}
+        </button>
+        <button
+          type="button"
+          onClick={() => setRecyclable(null)}
+          className="font-medium text-gray-500 dark:text-gray-400 hover:underline"
+        >
+          {t('tracking.journey.keepStatus')}
+        </button>
+      </div>
     );
   };
 
@@ -356,9 +412,10 @@ const MyRepairs: React.FC = () => {
                   journeyId={journey.id}
                   declarationToken={tokenFor(journey.id)}
                   deviceLabel={deviceLabel(journey)}
-                  onDeclared={() => {
+                  onDeclared={(outcome) => {
                     setThanked((ids) => [...ids, journey.id]);
                     setOpenFor(null);
+                    if (outcome === 'EndOfLife' && journey.ownershipId) setRecyclable(journey.id);
                     dispatch(markDeclarationDone(journey.id));
                     load();
                   }}
@@ -403,6 +460,7 @@ const MyRepairs: React.FC = () => {
                       })}
                   </p>
                   {myDevice(journey)}
+                  {recycleOffer(journey)}
                 </div>
                 <div className="flex items-center gap-3">
                   {journey.co2Avoided !== null && (

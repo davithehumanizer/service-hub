@@ -9,6 +9,7 @@ describe("RepairMonitorController", () => {
     linkPersonalDevice: jest.fn(),
     deviceOfJourney: jest.fn(),
     adoptModel: jest.fn(),
+    forTracking: jest.fn(),
   };
   const controller = new RepairMonitorController(
     {} as RepairMonitorService,
@@ -100,6 +101,27 @@ describe("RepairMonitorController", () => {
         modelId: 590,
       });
       expect(journeys.adoptModel).toHaveBeenCalledWith("journey-1", "42", 590);
+    });
+  });
+
+  describe("get_journey_for_tracking", () => {
+    it("reads what a journey brings to its device, a refusal with its status", async () => {
+      journeys.forTracking.mockResolvedValue({ id: "journey-1" });
+      await expect(
+        controller.getJourneyForTracking({ journeyId: "journey-1" }),
+      ).resolves.toEqual({ id: "journey-1" });
+      expect(journeys.forTracking).toHaveBeenCalledWith("journey-1");
+
+      journeys.forTracking.mockRejectedValue(
+        new NotFoundException("Journey not found"),
+      );
+      const error = await controller
+        .getJourneyForTracking({ journeyId: "journey-1" })
+        .catch((e: RpcException) => e);
+      expect((error as RpcException).getError()).toEqual({
+        message: "Journey not found",
+        status: 404,
+      });
     });
   });
 });

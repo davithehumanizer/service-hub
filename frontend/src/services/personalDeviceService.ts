@@ -7,6 +7,8 @@ import { UsageIntensity, VisualCondition } from "../stores/repairWorkflowSlice";
 /** One of the signed-in user's own devices: a model, its variant when known. */
 export type PersonalDevice = {
   id: string;
+  /** Its tracking code, the address of its page. */
+  code: string;
   /** Null when its model no longer exists. */
   modelId: number | null;
   deviceId: number | null;
