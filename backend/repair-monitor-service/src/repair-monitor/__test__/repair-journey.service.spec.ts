@@ -599,6 +599,74 @@ describe("RepairJourneyService", () => {
     });
   });
 
+  describe("forTracking", () => {
+    it("reads what a pending journey brings to its device", async () => {
+      const journeyDate = new Date("2026-12-01T18:30:00.000Z");
+      repo.findOne.mockResolvedValue(
+        pendingJourney({
+          userId: "42",
+          ownershipId: "own-1",
+          journeyDate,
+          issues: ["no_power"],
+          problem: "It went dark",
+        }),
+      );
+
+      await expect(service.forTracking("journey-1")).resolves.toEqual({
+        id: "journey-1",
+        userId: "42",
+        ownershipId: "own-1",
+        journeyDate,
+        issues: ["no_power"],
+        problem: "It went dark",
+        declaredAt: null,
+        outcome: null,
+        solutionTag: null,
+        repairSolution: null,
+      });
+      expect(dataSource.getRepository).not.toHaveBeenCalled();
+    });
+
+    it("reads the answer off the record a declared journey was promoted into", async () => {
+      const declaredAt = new Date("2026-12-09T08:00:00.000Z");
+      repo.findOne.mockResolvedValue(
+        pendingJourney({
+          status: JourneyStatus.Declared,
+          declaredAt,
+          repairRecordId: "record-1",
+        }),
+      );
+      const findOne = jest.fn(async () => ({
+        id: "record-1",
+        repairStatus: "Fixed",
+        solutionTag: "PartReplacement",
+        repairSolution: "New battery",
+      }));
+      dataSource.getRepository.mockReturnValueOnce({ findOne });
+
+      await expect(service.forTracking("journey-1")).resolves.toMatchObject({
+        userId: null,
+        ownershipId: null,
+        issues: [],
+        problem: null,
+        declaredAt,
+        outcome: "Fixed",
+        solutionTag: "PartReplacement",
+        repairSolution: "New battery",
+      });
+      expect(dataSource.getRepository).toHaveBeenCalledWith(RepairRecord);
+      expect(findOne).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: "record-1" } }),
+      );
+    });
+
+    it("answers an unknown journey as not found", async () => {
+      await expect(service.forTracking("journey-1")).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+  });
+
   describe("claim", () => {
     const givenUpdateAffecting = (affected: number) => {
       const execute = jest.fn().mockResolvedValue({ affected });

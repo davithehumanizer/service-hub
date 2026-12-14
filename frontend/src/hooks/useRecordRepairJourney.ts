@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { RootState } from "../stores/globalStore";
-import { setJourneyId } from "../stores/repairWorkflowSlice";
+import { setJourneyId, setJourneyOwnership } from "../stores/repairWorkflowSlice";
 import { addPendingDeclaration } from "../stores/pendingDeclarationsSlice";
 import {
   repairJourneyService,
@@ -50,7 +50,9 @@ export const useRecordRepairJourney = (
     dispatchChoice,
     selectedDeviceType,
     journeyId,
+    wizardOwnershipId,
   } = useSelector((state: RootState) => state.repairWorkflow);
+  const signedIn = useSelector((state: RootState) => Boolean(state.auth.user));
 
   useEffect(() => {
     if (journeyId || !dispatchChoice || !tagSettled || inFlight.current) return;
@@ -80,11 +82,20 @@ export const useRecordRepairJourney = (
       usageIntensity: productCondition?.usageIntensity,
       estimatedAge: productCondition?.estimatedAge,
       locale: i18n.language,
+      // Only an account owns a device.
+      ownershipId: signedIn ? wizardOwnershipId : undefined,
     };
 
-    repairJourneyService
-      .create(dto)
-      .then((created) => {
+    const create = (body: CreateRepairJourneyDto) =>
+      repairJourneyService.create(body).then((created) => ({ created, linked: body.ownershipId }));
+    create(dto)
+      // A device archived or given away since it was picked must not cost the journey.
+      .catch((error) =>
+        dto.ownershipId && error?.response?.status === 404
+          ? create({ ...dto, ownershipId: undefined })
+          : Promise.reject(error),
+      )
+      .then(({ created, linked }) => {
         dispatch(
           setJourneyId({
             id: created.id,
@@ -92,6 +103,7 @@ export const useRecordRepairJourney = (
             deviceName: [dto.brand, dto.modelType].filter(Boolean).join(" ") || null,
           }),
         );
+        if (linked) dispatch(setJourneyOwnership(linked));
         dispatch(
           addPendingDeclaration({
             journeyId: created.id,

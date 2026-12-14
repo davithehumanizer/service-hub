@@ -82,6 +82,8 @@ export type DeviceEvent = {
   /** A status change: `{from, to}`. A transfer: its two holders, and its status change. */
   data: { from?: DeviceStatus; to?: DeviceStatus } | TransferData | null;
   source: DeviceEventSource;
+  /** The repair journey that wrote it, for the space it belongs to (§6.15). */
+  journeyId: string | null;
   parts: DevicePart[];
   createdAt: string;
   edited: boolean;

@@ -26,7 +26,7 @@ interface Props {
   onDismiss?: () => void;
   /** Success is reported, never rendered: the caller decides what replaces the
    *  form, and knows whether the journey still exists in its own list. */
-  onDeclared: () => void;
+  onDeclared: (outcome: JourneyOutcome) => void;
 }
 
 /**
@@ -62,7 +62,7 @@ const RepairDeclarationForm: React.FC<Props> = ({
         solutionTag: outcome !== 'EndOfLife' ? solution || undefined : undefined,
         yearOfManufacture: year ? Number(year) : undefined,
       });
-      onDeclared();
+      onDeclared(outcome);
     } catch (error) {
       console.error('Could not declare the repair outcome:', error);
       setFailed(true);

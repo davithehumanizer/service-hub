@@ -58,6 +58,8 @@ interface RepairWorkflowState {
   accountPromptDismissed?: boolean;
   /** The personal device the journey went into the history of. */
   journeyOwnershipId?: string;
+  /** One of the user's devices, picked before the journey is recorded. */
+  wizardOwnershipId?: string;
   devicePromptDismissed?: boolean;
   ecoData?: CalculateRouteResponse | null;
   /** The model the answers were given for; kept when the device is unpicked. */
@@ -102,6 +104,7 @@ const initialState: RepairWorkflowState = {
   journeyDeviceName: null,
   accountPromptDismissed: false,
   journeyOwnershipId: undefined,
+  wizardOwnershipId: undefined,
   devicePromptDismissed: false,
   ecoData: null,
   state: "initial",
@@ -125,6 +128,7 @@ const answersCleared = (): Partial<RepairWorkflowState> => ({
   journeyDeviceName: null,
   accountPromptDismissed: false,
   journeyOwnershipId: undefined,
+  wizardOwnershipId: undefined,
   devicePromptDismissed: false,
 });
 
@@ -230,6 +234,10 @@ const repairWorkflowSlice = createSlice({
     },
     setJourneyOwnership: (state, action: PayloadAction<string>) => {
       state.journeyOwnershipId = action.payload;
+    },
+    // Another model forgets it, with the answers (setDevice).
+    setWizardOwnership: (state, action: PayloadAction<string | undefined>) => {
+      state.wizardOwnershipId = action.payload;
     },
     dismissDevicePrompt: (state) => {
       state.devicePromptDismissed = true;
@@ -339,6 +347,7 @@ export const {
   clearDispatchChoice,
   resetWorkflow,
   setJourneyOwnership,
+  setWizardOwnership,
   dismissDevicePrompt,
   setJourneyId,
   dismissAccountPrompt,

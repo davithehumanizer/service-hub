@@ -63,6 +63,8 @@ describe('DeviceEventsService', () => {
     update: jest.fn(),
     insert: jest.fn(),
     delete: jest.fn(),
+    findOne: jest.fn(),
+    query: jest.fn(async (): Promise<unknown[]> => [{ id: 'e1' }]),
   };
   const dataSource = { transaction: jest.fn(async (work: (m: typeof manager) => unknown) => work(manager)) };
   const events = { createQueryBuilder: jest.fn(), findOne: jest.fn(), delete: jest.fn() };
@@ -260,6 +262,7 @@ describe('DeviceEventsService', () => {
       source: 'user_reported',
       authorUserId,
       authorOrganizationId,
+      journeyId: `j-${id}`,
       createdAt: created,
       updatedAt: created,
     });
@@ -267,12 +270,14 @@ describe('DeviceEventsService', () => {
       builder({ many: [entry('mine', 7, ORG), entry('before', 42, null)] }).qb,
     );
     const page = await service.timeline('RC-7K3F9Q', member(7));
-    expect(page.items[0]).toMatchObject({ notes: 'Paid cash', cost: 45, durationMinutes: 30 });
+    expect(page.items[0]).toMatchObject({ notes: 'Paid cash', cost: 45, durationMinutes: 30, journeyId: 'j-mine' });
     expect(page.items[1]).toMatchObject({
       description: 'Screen replaced',
       notes: null,
       cost: null,
       durationMinutes: null,
+      // Someone else's repair journey.
+      journeyId: null,
     });
   });
 
@@ -457,6 +462,117 @@ describe('DeviceEventsService', () => {
     });
     expect(await service.summaries([])).toEqual({});
     expect(events.createQueryBuilder).toHaveBeenCalledTimes(1);
+  });
+
+  describe('a repair journey', () => {
+    const journey = {
+      id: 'j1',
+      journeyDate: '2026-12-01T18:30:00.000Z',
+      issues: ['no_power', 'screen_cracked'],
+      problem: '  It went dark  ',
+    };
+    const answered = {
+      ...journey,
+      outcome: 'Fixed',
+      declaredAt: '2026-12-09T08:00:00.000Z',
+      solutionTag: 'PartReplacement',
+      repairSolution: 'New battery',
+    };
+    const held = (status: string) => ({ ...device, status });
+    const inserted = (call: number) => manager.query.mock.calls[call] as unknown as [string, unknown[]];
+
+    it('writes its issue once tied, and the device it waits on is broken', async () => {
+      manager.findOne.mockResolvedValueOnce(held('in_use'));
+      expect(await controller.recordJourney({ userId: 42, ownershipId: 'o1', step: 'linked', journey })).toEqual({ entries: 1 });
+
+      expect(manager.findOne).toHaveBeenCalledWith(Ownership, {
+        where: { id: 'o1', userId: 42, archivedAt: IsNull() },
+      });
+      expect(inserted(0)[0]).toMatch(/ON CONFLICT DO NOTHING/);
+      expect(inserted(0)[1]).toEqual([
+        'o1',
+        'issue',
+        '2026-12-01',
+        'It went dark',
+        JSON.stringify({ issues: ['no_power', 'screen_cracked'] }),
+        'user_reported',
+        42,
+        'j1',
+      ]);
+      expect(manager.update).toHaveBeenCalledWith(Ownership, 'o1', expect.objectContaining({ status: 'broken' }));
+      expect(manager.insert).toHaveBeenCalledWith(DeviceEvent, expect.objectContaining({
+        type: 'status_changed',
+        data: { from: 'in_use', to: 'broken' },
+        authorUserId: 42,
+      }));
+    });
+
+    it('writes both entries of a journey answered before it was tied, and leaves the status', async () => {
+      manager.findOne.mockResolvedValueOnce(held('in_use'));
+      expect(await service.recordJourney(42, 'o1', 'linked', answered)).toEqual({ entries: 2 });
+
+      expect(inserted(1)[1]).toEqual([
+        'o1',
+        'repair',
+        '2026-12-09',
+        'New battery',
+        JSON.stringify({ outcome: 'Fixed', solutionTag: 'PartReplacement' }),
+        'user_reported',
+        42,
+        'j1',
+      ]);
+      expect(manager.update).not.toHaveBeenCalled();
+    });
+
+    it('writes its repair once answered, and the broken device is in use again', async () => {
+      manager.findOne.mockResolvedValueOnce(held('broken'));
+      expect(await service.recordJourney(42, 'o1', 'declared', answered)).toEqual({ entries: 1 });
+
+      // Its issue, written when it was tied or deleted since, is left alone.
+      expect(manager.query).toHaveBeenCalledTimes(1);
+      expect(inserted(0)[1][1]).toBe('repair');
+      expect(manager.insert).toHaveBeenCalledWith(DeviceEvent, expect.objectContaining({
+        data: { from: 'broken', to: 'in_use' },
+      }));
+    });
+
+    it('writes nothing twice, and moves no status for what was already written', async () => {
+      manager.findOne.mockResolvedValueOnce(held('broken'));
+      manager.query.mockResolvedValueOnce([]);
+      expect(await service.recordJourney(42, 'o1', 'declared', answered)).toEqual({ entries: 0 });
+      expect(manager.update).not.toHaveBeenCalled();
+
+      manager.findOne.mockResolvedValueOnce(held('in_use'));
+      manager.query.mockResolvedValueOnce([]);
+      expect(await service.recordJourney(42, 'o1', 'linked', journey)).toEqual({ entries: 0 });
+      expect(manager.update).not.toHaveBeenCalled();
+    });
+
+    it('never overrides a status changed by hand', async () => {
+      manager.findOne.mockResolvedValueOnce(held('in_repair'));
+      expect(await service.recordJourney(42, 'o1', 'linked', journey)).toEqual({ entries: 1 });
+      manager.findOne.mockResolvedValueOnce(held('in_repair'));
+      expect(await service.recordJourney(42, 'o1', 'declared', answered)).toEqual({ entries: 1 });
+      expect(manager.update).not.toHaveBeenCalled();
+    });
+
+    it('adds no entry for a device that could not be repaired, and none without symptoms', async () => {
+      manager.findOne.mockResolvedValueOnce(held('broken'));
+      expect(
+        await service.recordJourney(42, 'o1', 'declared', { ...answered, outcome: 'EndOfLife' }),
+      ).toEqual({ entries: 0 });
+      expect(manager.query).not.toHaveBeenCalled();
+
+      manager.findOne.mockResolvedValueOnce(held('broken'));
+      await service.recordJourney(42, 'o1', 'linked', { id: 'j2', journeyDate: '2026-12-01', problem: ' ' });
+      expect(inserted(0)[1].slice(3, 5)).toEqual([null, null]);
+    });
+
+    it('leaves alone a device that left its owner or was archived', async () => {
+      manager.findOne.mockResolvedValueOnce(null);
+      expect(await service.recordJourney(42, 'o1', 'linked', journey)).toEqual({ entries: 0 });
+      expect(manager.query).not.toHaveBeenCalled();
+    });
   });
 });
 

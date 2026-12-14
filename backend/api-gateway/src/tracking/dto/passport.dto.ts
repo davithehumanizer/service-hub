@@ -27,6 +27,28 @@ export class PassportStatusChangeDto {
   to: string | null;
 }
 
+export class PassportJourneyDto {
+  static name = 'Passport.Journey';
+
+  @ApiProperty({
+    type: [String],
+    description: "The symptoms ticked in the repair journey, as the wizard's keys",
+    example: ['no_power'],
+  })
+  issues: string[];
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    enum: ['Fixed', 'PartiallyFixed'],
+    description: 'Its answer, on the repair it wrote',
+  })
+  outcome: string | null;
+
+  @ApiProperty({ nullable: true, type: String, example: 'PartReplacement' })
+  solutionTag: string | null;
+}
+
 export class PassportEntryDto {
   static name = 'Passport.Entry';
 
@@ -49,6 +71,13 @@ export class PassportEntryDto {
     description: 'A status change',
   })
   status: PassportStatusChangeDto | null;
+
+  @ApiProperty({
+    type: PassportJourneyDto,
+    nullable: true,
+    description: 'What a repair journey of the owner said, never its free text',
+  })
+  journey: PassportJourneyDto | null;
 
   @ApiProperty({ type: [PassportPartDto] })
   parts: PassportPartDto[];

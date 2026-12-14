@@ -296,10 +296,18 @@ export class DeviceEventDto {
     nullable: true,
     type: Object,
     description:
-      'System entries: `{from, to}` for a status change. For a transfer, `{from, to, status}`, each holder as `{kind, name}`: an organization by its name, `you` for the reader, `person` for anyone else.',
+      'System entries: `{from, to}` for a status change. For a transfer, `{from, to, status}`, each holder as `{kind, name}`: an organization by its name, `you` for the reader, `person` for anyone else. An entry written by a repair journey: `{issues}`, the symptoms ticked, or `{outcome, solutionTag}`.',
     example: { from: 'in_use', to: 'broken' },
   })
   data: Record<string, unknown> | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description:
+      "The repair journey that wrote it, shown only to the space it belongs to: see `repair-monitor/journeys`",
+  })
+  journeyId: string | null;
 
   @ApiProperty({
     enum: EVENT_SOURCES,

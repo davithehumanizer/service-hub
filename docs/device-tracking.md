@@ -5,7 +5,9 @@ tracking** (Thomas More Mechelen-Antwerpen, période 5) et d'une lecture du
 code. Mis à jour le 03/12/2026, après la réunion du 24/11 avec l'auteur du
 livrable et une relecture du code : menu, rôle `contributor`, purge des données
 de démonstration, e-mails. Complété le 04/12/2026 : étiquette QR, passeport
-public, impact et mode affichage du tableau de bord (§2.4).
+public, impact et mode affichage du tableau de bord (§2.4). Complété le
+11/12/2026, après la mise en production du module : lot 9, le parcours de
+réparation dans le suivi de l'appareil (§2.6, §6.15), confirmé le même jour.
 
 Toutes les décisions sont au §2. Le développement se fait sur la branche
 `feat/device-tracking`, partie de `dev` le 03/12. Les lots 1 à 3 y sont écrits
@@ -60,7 +62,7 @@ La spec précise que ce système n'est pas le passeport produit européen (DPP).
 | Étiquette imprimée sur une imprimante Wi-Fi | **Étiquette QR à imprimer ou à télécharger**, depuis la fiche ou à la fin de l'enregistrement, sans imprimante imposée (§6.13) |
 | Scan de l'étiquette | **Par l'appareil photo du téléphone**, qui ouvre l'adresse du QR : pas de lecteur dans l'application (§6.13) |
 | Plus tard : le propriétaire final consulte le passeport | **Passeport public**, lisible par QR sans compte, quand le détenteur l'a rendu public (§6.14) |
-| — | **Séparé du parcours de réparation** et des statistiques du Repair Monitor (CO₂ compris) |
+| — | **Séparé des statistiques du Repair Monitor** (CO₂ compris). Le parcours de réparation, lui, entre dans la timeline au lot 9 (§6.15) |
 | — | **Impact et mode affichage** au tableau de bord de l'organisation (§6.7) |
 
 ### 1.3 v1 et plus tard
@@ -145,6 +147,23 @@ historique en scannant le même QR. Il doit aussi pouvoir montrer son impact.
 | Lecteur de QR dans l'application | **Abandonné** : l'appareil photo du téléphone ouvre l'adresse du QR. Le QR, lui, est généré sur l'étiquette (§6.13). |
 | Ordre de livraison | Lots 1-3, puis 4, 8 et 6, puis 5 et 7. **Une seule mise en production**, de tout le module à la fois. |
 
+### 2.6 Confirmés le 11/12/2026 : le parcours de réparation dans le suivi
+
+Un parcours de réparation peut déjà être rattaché à un appareil (§6.11), mais
+il ne laisse rien dans son suivi : ni entrée dans la timeline, ni changement de
+statut. Choix du lot 9 (§6.15) :
+
+| Sujet | Choix |
+|---|---|
+| Ajout aux appareils | **Toujours sur demande**, comme aujourd'hui : en fin de parcours et depuis « Mes réparations ». Jamais automatique : beaucoup de visiteurs essaient l'assistant avec des données inventées, et entre deux appareils du même modèle, rien ne dit lequel choisir. |
+| Partir de l'appareil | Un bouton « Diagnostiquer une panne » sur la fiche ouvre l'assistant avec l'appareil déjà choisi : le parcours lui est rattaché dès sa création, sans question. L'étape Appareil de l'assistant propose aussi « Un de mes appareils » à qui est connecté. |
+| Entrées de la timeline | Deux au plus par parcours, « Déclaré par le propriétaire » : **Problème constaté** au rattachement, à la date du parcours, avec les symptômes cochés ; **Réparation** quand il répond « Réparé » ou « En partie », à la date de sa réponse, avec l'issue et le type de solution. « Non réparable » n'ajoute pas d'entrée. |
+| Textes libres | La description de la panne et la solution saisies dans le parcours vont dans les **notes** : jamais sur le passeport public, jamais vues d'un détenteur suivant. |
+| Statut | Au rattachement d'un parcours encore sans réponse, un appareil « En service » passe « En panne ». À « Réparé » ou « En partie », un appareil encore « En panne » repasse « En service ». « Non réparable » propose « Recyclé » sans l'imposer. Un statut changé à la main entre-temps n'est jamais écrasé. |
+| Organisations | Hors périmètre : un parcours appartient à une personne. Le bouton n'apparaît que sur les appareils de l'espace personnel. |
+| Repair Monitor | Inchangé : rien du suivi n'entre dans ses statistiques, la réponse au parcours reste la seule source de ses chiffres. Le tableau de bord personnel n'a pas de chiffre d'impact : rien n'est compté deux fois. |
+| Parcours déjà rattachés | **Pas de rattrapage** : la production n'a que des appareils de test (relevé du 11/12). Les entrées commencent au déploiement du lot. |
+
 ---
 
 ## 3. Ce qui existe et ce qu'on réutilise
@@ -223,7 +242,8 @@ compter en lecture seule les lignes de production concernées.
 | `notes` | text, nullable | |
 | `cost` | numeric(10,2), nullable | En euros |
 | `durationMinutes` | int, nullable | De 1 à 10 000 |
-| `data` | jsonb, nullable | Types système uniquement : `{from, to}` pour un statut, détenteurs d'origine et d'arrivée pour un transfert |
+| `data` | jsonb, nullable | Types système : `{from, to}` pour un statut, détenteurs d'origine et d'arrivée pour un transfert. Entrées d'un parcours (lot 9) : `{issues}` ou `{outcome, solutionTag}` |
+| `journeyId` | uuid, nullable | **Nouvelle (lot 9).** Le parcours de réparation qui a écrit l'entrée. Index unique partiel sur `(journeyId, type)` : une entrée de chaque sorte par parcours, même si l'appel est rejoué |
 | `source` | varchar `verified` / `user_reported` / `system` | **Déduite par le serveur**, jamais envoyée par le client |
 | `authorUserId` | int | |
 | `authorOrganizationId` | uuid, nullable | Fixé à la création. C'est lui qui décide de la visibilité après un transfert. |
@@ -622,7 +642,7 @@ Une facture ou un n° de série ne doit pas être lisible par une simple URL.
 | Onglet « Mes appareils » de la Device Library | Renvoie vers `/app/tracking/devices` |
 | `UserDevices.tsx` | Retiré au lot 7 : la nouvelle liste fait tout ce qu'il faisait (nom, état, usage, date, variante, archivage) |
 | « Ajouter à mes appareils » (fiche modèle), `JourneyDevicePrompt`, « Mes réparations » | Continuent de créer des appareils, qui reçoivent maintenant un code. Les liens « Voir mes appareils » pointent vers le nouveau module. |
-| Parcours de réparation | Toujours liés par `ownershipId`. Ils n'entrent pas dans la timeline ; la vue d'ensemble affiche seulement un lien vers eux. |
+| Parcours de réparation | Toujours liés par `ownershipId`. Jusqu'au lot 9, ils n'entrent pas dans la timeline ; la vue d'ensemble affiche seulement un lien vers eux (§6.15). |
 
 ### 6.12 Purge des données de démonstration
 
@@ -692,6 +712,59 @@ l'historique d'un appareil bien réel. Décision du 03/12 (§2.2) :
     même 404.
   - Le throttler de la gateway s'applique déjà à toutes les routes.
 - Éteindre l'interrupteur ou archiver l'appareil coupe l'accès aussitôt.
+
+### 6.15 Parcours de réparation (lot 9, §2.6)
+
+**Rattacher un parcours à un appareil**, pour un particulier connecté :
+- **depuis la fiche** : « Diagnostiquer une panne », sur un appareil actif de
+  l'espace personnel, ouvre l'assistant avec cet appareil choisi, comme
+  « Réparer » depuis l'accueil. L'assistant passe directement à l'étape
+  Panne, et le parcours est créé avec son `ownershipId`, que l'API acceptait
+  déjà et que l'assistant n'envoyait pas ;
+- **dans l'assistant** : l'étape Appareil propose « Un de mes appareils »,
+  parmi les appareils personnels actifs ;
+- **après coup**, comme aujourd'hui : « Ajouter à mes appareils » ou « Est-ce
+  le vôtre ? » en fin de parcours (`JourneyDevicePrompt`) et dans « Mes
+  réparations ». Un invité qui crée son compte retrouve ses parcours là.
+
+**Ce que le rattachement écrit**, dans une transaction :
+- une entrée « Problème constaté » (`issue`), `user_reported`, au nom du
+  particulier, datée du jour du parcours. `data.issues` garde les symptômes
+  cochés, que le navigateur traduit (`utils/issueMapping.ts`) ; la description
+  libre va dans `notes` ;
+- si le parcours attend encore sa réponse et que l'appareil est « En
+  service », le passage à « En panne », avec son entrée `status_changed` ;
+- si le parcours a déjà sa réponse, son entrée « Réparation » aussi, sans
+  toucher au statut.
+
+**À la réponse** « Réparé » ou « En partie » : une entrée « Réparation »
+(`repair`), datée du jour de la réponse, `data` avec l'issue et le type de
+solution, la solution libre dans `notes`. Un appareil encore « En panne »
+repasse « En service ». Après « Non réparable », « Mes réparations » propose
+« Marquer comme recyclé », qui passe par la route de statut existante. Le
+bandeau de rappel ne le propose pas : il ne sait pas à quel appareil le
+parcours est rattaché.
+
+**Garde-fous :**
+- rien n'est écrit si l'appareil a été transféré ou archivé depuis : le
+  parcours et sa réponse suivent leur cours, comme aujourd'hui. S'il l'a été
+  pendant l'assistant, le parcours est enregistré sans rattachement ;
+- l'index unique `(journeyId, type)` empêche toute entrée en double, même si
+  un rattachement ou une réponse est rejoué ;
+- ce sont les entrées du particulier : il les modifie ou les supprime comme
+  les autres. En supprimer une ne détache pas le parcours ;
+- un échec d'écriture dans le suivi est journalisé et ne bloque ni le
+  parcours ni la réponse, comme la mise à jour de l'état visuel aujourd'hui.
+
+**À l'affichage :**
+- dans la timeline, le titre d'une entrée de parcours est fait des symptômes
+  (« Ne s'allume plus, Écran fissuré ») ou de l'issue (« Réparé »), avec un
+  lien « Voir dans Mes réparations » ;
+- le passeport public les montre avec la source « Déclaré par le
+  propriétaire » : symptômes et issue, ajoutés champ par champ à sa réponse
+  (§6.14), jamais les notes ;
+- dans « Mes réparations », « Dans mes appareils » mène à la fiche de
+  l'appareil, et non plus à la liste.
 
 ---
 
@@ -778,6 +851,7 @@ un champ absent du DTO est supprimé sans erreur.
 | 6 | **Tableau de bord** : personnel, puis organisation avec temps passé, délai moyen, impact (appareils réparés, CO₂ estimé, pièces réemployées) et mode affichage (§6.7) | M | 2, 4 |
 | 7 | **Finitions** : traductions finalisées, vérification complète, retrait de `UserDevices.tsx` | M | tous |
 | 8 | **Étiquette et passeport public** : étiquette QR imprimable et téléchargeable, page `/p/:code` et sa redirection, colonne `passportPublic` et interrupteur, proposition au passage à « Prêt à la vente », routes publiques (§6.13, §6.14) | M | 3 |
+| 9 | **Parcours de réparation dans le suivi** : entrées et statut écrits au rattachement et à la réponse, assistant ouvert depuis la fiche, « Un de mes appareils », lien vers la fiche depuis « Mes réparations » (§2.6, §6.15) | M | 2, 5, 8 |
 
 Les lots 1 à 3 donnent un module utilisable par les particuliers. Le lot 4
 l'ouvre aux organisations, et le lot 5 relie les deux.
@@ -959,6 +1033,31 @@ et 7.
 - sur téléphone, l'en-tête montre aussi le nom de l'organisation, en petit
   sous « Service Hub ».
 
+**Lot 9, plan (11/12)** : après la mise en production du module, sur une
+branche `feat/journey-tracking` partie de `dev`, avec sa propre PR et sa
+propre mise en production.
+- `ownership-service` : la colonne `journeyId` et son index (§4.2), dans une
+  migration ; une commande `record_journey_entries` qui écrit les entrées et
+  le statut selon les règles du §6.15 ; les entrées de parcours dans la
+  réponse du passeport public ;
+- `repair-monitor-service` : une commande `get_journey_for_tracking` qui
+  rend le parcours avec son `ownershipId`, son `userId` et, s'il a sa
+  réponse, l'issue et la solution, pour que la gateway sache quel appareil
+  suivre et quoi y écrire ;
+- `api-gateway` : appelle `record_journey_entries` après les trois chemins de
+  rattachement (création avec `ownershipId`, `PATCH` et `POST`
+  `repair-monitor/journeys/:id/personal-device`) et après la réponse. Aucune
+  nouvelle route ;
+- frontend : « Diagnostiquer une panne » sur la fiche, « Un de mes appareils »,
+  `ownershipId` envoyé par `useRecordRepairJourney`, rendu des entrées de
+  parcours dans la timeline et le passeport, lien vers la fiche dans « Mes
+  réparations », « Marquer comme recyclé » ;
+- six clés de traduction, dans les quatre langues : l'issue reprend celles
+  de « Mes réparations », les symptômes celles de l'assistant ;
+- tests : entrées sans doublon, règles de statut, appareil transféré ou
+  archivé, passeport sans notes ; à la gateway, les quatre appels et un échec
+  qui ne bloque rien.
+
 Chaque lot fait l'objet de ses propres commits (conventional commits, corps qui
 explique pourquoi) et n'est commité qu'après relecture.
 
@@ -1012,6 +1111,19 @@ explique pourquoi) et n'est commité qu'après relecture.
      récente et l'impact à jour en moins de 15 secondes ;
   6. un passeport privé et un code inconnu affichent la même page « n'existe
      pas ou n'est pas public ».
+- **Scénario du parcours de réparation (lot 9)** :
+  1. un particulier ouvre la fiche de son appareil « En service » et lance
+     « Diagnostiquer une panne » : l'assistant démarre sans l'étape Appareil.
+     À la fin, l'appareil est « En panne » et la timeline montre « Problème
+     constaté » avec les symptômes ;
+  2. il répond « Réparé » depuis « Mes réparations » : une entrée
+     « Réparation » apparaît et l'appareil repasse « En service » ;
+  3. il rend le passeport public : les deux entrées y figurent, « Déclaré par
+     le propriétaire », sans la description libre ;
+  4. un invité fait un parcours, crée son compte et le rattache depuis « Mes
+     réparations » : les entrées apparaissent, et le statut ne change que si le
+     parcours attend encore sa réponse ;
+  5. un rattachement rejoué ne crée aucune entrée en double.
 
 ---
 

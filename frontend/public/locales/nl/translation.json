@@ -1204,7 +1204,8 @@
         "descTooltip": "Overschakelen naar oplopend"
       },
       "scanBarcode": "Streepjescode scannen",
-      "scanWithPhone": "Scannen met mijn telefoon"
+      "scanWithPhone": "Scannen met mijn telefoon",
+      "myDevices": "Een van mijn apparaten"
     },
     "manualEntry": {
       "title": "Mijn apparaat staat niet in de lijst",
@@ -2160,7 +2161,8 @@
       "partsReplaced": "Vervangen onderdelen",
       "timeSpent": "Bestede tijd",
       "totalCost": "Totale kosten",
-      "recent": "Laatste items"
+      "recent": "Laatste items",
+      "diagnose": "Een storing vaststellen"
     },
     "events": {
       "add": "Gebeurtenis toevoegen",
@@ -2647,6 +2649,12 @@
       "empty": "Ingrepen verschijnen hier.",
       "membersOnly": "De weergavemodus is voorbehouden aan leden van een organisatie.",
       "badDay": "Deze datum is ongeldig: kies een dag in het verleden."
+    },
+    "journey": {
+      "see": "Bekijken in Mijn reparaties",
+      "recycleAsk": "Gaat dit apparaat naar de recycling?",
+      "recycle": "Markeren als gerecycled",
+      "keepStatus": "Nu niet"
     }
   }
 }

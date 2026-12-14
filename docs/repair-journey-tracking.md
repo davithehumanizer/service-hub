@@ -181,6 +181,14 @@ instruments de musique n'ont de référence, et un calcul indisponible ne doit
 pas faire échouer une déclaration. Les consommateurs doivent ignorer les
 `null` plutôt que les compter comme des zéros.
 
+**Seul un appareil réparé reçoit un chiffre** (« Réparé » ou « En partie ») :
+un « Non réparé » n'a rien évité, son `co2Avoided` reste `null` et il n'entre
+pas dans le total de « Mes réparations ». Jusqu'au 11/12/2026, la gateway
+figeait le chiffre de la catégorie quelle que soit l'issue ; la migration
+`ClearCo2OfUnrepairedJourneys` l'efface des parcours déjà déclarés, et les
+panneaux CO₂ du tableau de bord Kibana excluent `EndOfLife`, dont les
+événements passés portent encore le chiffre.
+
 L'impact est calculé **par la gateway**, jamais reçu du navigateur — sans quoi
 n'importe qui gonflerait son propre bilan — et `repair-monitor-service` le
 reçoit en paramètre distinct du corps de la requête.

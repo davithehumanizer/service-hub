@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, IsNull, Repository } from 'typeorm';
 import { Ownership } from './ownership.entity';
 import { DeviceEvent } from './device-event.entity';
 import { DeviceEventPart } from './device-event-part.entity';
@@ -48,6 +48,8 @@ export interface EventView {
   durationMinutes: number | null;
   data: Record<string, unknown> | null;
   source: string;
+  /** The repair journey that wrote it, for the space that has it. */
+  journeyId: string | null;
   parts: PartInput[];
   createdAt: Date;
   /** Changed after it was entered. */
@@ -76,6 +78,25 @@ export interface InterventionSummary {
   interventions: number;
   lastInterventionAt: string | null;
 }
+
+/** What a repair journey brings to its device's history (§6.15). */
+export interface JourneyRecord {
+  id: string;
+  journeyDate: string | Date;
+  issues?: string[] | null;
+  problem?: string | null;
+  /** Its answer, once given. */
+  outcome?: string | null;
+  declaredAt?: string | Date | null;
+  solutionTag?: string | null;
+  repairSolution?: string | null;
+}
+
+/** When a journey is tied to its device, or answered. */
+export type JourneyStep = 'linked' | 'declared';
+
+/** The answers that are a repair. */
+const REPAIRED = ['Fixed', 'PartiallyFixed'];
 
 /**
  * A device's history (docs/device-tracking.md §6.4 to §6.6): its holder, a
@@ -214,6 +235,83 @@ export class DeviceEventsService {
     // Its parts go with it, by cascade.
     await this.events.delete(event.id);
     return { success: true };
+  }
+
+  /**
+   * Writes a repair journey into its device's history: its issue once tied,
+   * its repair once answered, each at most once (§6.15). Nothing when the
+   * device has left its owner or been archived since.
+   */
+  async recordJourney(
+    userId: number,
+    ownershipId: string,
+    step: JourneyStep,
+    journey: JourneyRecord,
+  ): Promise<{ entries: number }> {
+    return this.dataSource.transaction(async (manager) => {
+      const device = await manager.findOne(Ownership, {
+        where: { id: ownershipId, userId, archivedAt: IsNull() },
+      });
+      if (!device) return { entries: 0 };
+      let entries = 0;
+      let status: string | null = null;
+      if (step === 'linked') {
+        const issues = (journey.issues ?? []).filter((i) => typeof i === 'string');
+        const added = await this.addOnce(manager, device, journey.id, {
+          type: DeviceEventType.Issue,
+          occurredAt: dayOf(new Date(journey.journeyDate)) as string,
+          notes: journey.problem,
+          data: issues.length ? { issues: issues.slice(0, 30) } : null,
+        });
+        entries += added;
+        // Still waiting for its answer: the device is broken now.
+        if (added && !journey.outcome && device.status === DeviceStatus.InUse) {
+          status = DeviceStatus.Broken;
+        }
+      }
+      if (REPAIRED.includes(journey.outcome ?? '')) {
+        const added = await this.addOnce(manager, device, journey.id, {
+          type: DeviceEventType.Repair,
+          occurredAt: dayOf(new Date(journey.declaredAt ?? Date.now())) as string,
+          notes: journey.repairSolution,
+          data: { outcome: journey.outcome, solutionTag: journey.solutionTag ?? null },
+        });
+        entries += added;
+        // Answered now, and not changed by hand in the meantime.
+        if (added && step === 'declared' && device.status === DeviceStatus.Broken) {
+          status = DeviceStatus.InUse;
+        }
+      }
+      if (status) await this.recordStatus(manager, device, status, { userId });
+      return { entries };
+    });
+  }
+
+  /** 1 when the entry is new, 0 when the journey already wrote it. */
+  private async addOnce(
+    manager: EntityManager,
+    device: Ownership,
+    journeyId: string,
+    entry: { type: string; occurredAt: string; notes?: string | null; data: object | null },
+  ): Promise<number> {
+    const rows: unknown[] = await manager.query(
+      `INSERT INTO "device_events"
+         ("ownershipId", "type", "occurredAt", "notes", "data", "source", "authorUserId", "journeyId")
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       ON CONFLICT DO NOTHING
+       RETURNING "id"`,
+      [
+        device.id,
+        entry.type,
+        entry.occurredAt,
+        entry.notes?.trim() || null,
+        entry.data ? JSON.stringify(entry.data) : null,
+        DeviceEventSource.UserReported,
+        device.userId,
+        journeyId,
+      ],
+    );
+    return rows.length;
   }
 
   /** The overview's figures, interventions only. */
@@ -404,6 +502,7 @@ export class DeviceEventsService {
       durationMinutes: own ? (event.durationMinutes ?? null) : null,
       data: event.data ?? null,
       source: event.source,
+      journeyId: own ? (event.journeyId ?? null) : null,
       parts: (event.parts ?? []).map(({ name, partNumber, condition }) => ({
         name,
         partNumber,

@@ -26,6 +26,7 @@ describe('PassportsController', () => {
         occurredAt: '2026-12-02',
         description: 'Heating element replaced',
         status: null,
+        journey: null,
         parts: [{ name: 'Heating element', condition: 'reused' }],
         source: 'verified',
         verifiedBy: ORG,
@@ -36,6 +37,7 @@ describe('PassportsController', () => {
         occurredAt: '2026-11-30',
         description: 'Does not heat',
         status: null,
+        journey: { issues: ['no_heat'], outcome: null, solutionTag: null },
         parts: [],
         source: 'user_reported',
         verifiedBy: null,
@@ -97,6 +99,8 @@ describe('PassportsController', () => {
       acquiredYear: 2021,
     });
     expect(passport.entries.map((e) => e.verifiedBy)).toEqual(['Atelier Nord', null]);
+    // What the owner's repair journey said.
+    expect(passport.entries[1].journey).toEqual({ issues: ['no_heat'], outcome: null, solutionTag: null });
     // The model's id and the organization's stay inside.
     expect(JSON.stringify(passport)).not.toContain(ORG);
     expect(passport).not.toHaveProperty('modelId');

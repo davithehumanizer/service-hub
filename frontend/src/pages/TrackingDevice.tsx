@@ -7,6 +7,9 @@ import { useMediaQuery } from "@mantine/hooks";
 import { AppDispatch, RootState } from "../stores/globalStore";
 import { selectUserType } from "../stores/authSlice";
 import { selectSpace, setSpace } from "../stores/trackingSlice";
+import { setSearchFoundModels } from "../stores/repairWorkflowSlice";
+import { startNewJourney } from "../utils/journeySession";
+import { pickOwnDevice } from "../utils/journeyFromDevice";
 import { useNotification } from "../context/NotificationContext";
 import {
   DEVICE_STATUSES,
@@ -177,6 +180,15 @@ const TrackingDevice = () => {
     }
   };
 
+  // The wizard, this device picked: the journey goes into its history (§6.15).
+  const diagnose = async () => {
+    if (!device?.model) return;
+    startNewJourney(dispatch);
+    dispatch(setSearchFoundModels([]));
+    await pickOwnDevice(dispatch, { id: device.id, model: device.model, deviceId: device.deviceId });
+    history.push("/app/wizard");
+  };
+
   const archive = async () => {
     if (!device || busy) return;
     setBusy(true);
@@ -215,6 +227,13 @@ const TrackingDevice = () => {
 
   const name = device.nickname || modelName(device) || t("personalDevices.modelGone");
   const category = device.model?.categories[0];
+  // A person's own device, still in use somewhere; a repairer's wizard is about a customer's.
+  const diagnosable =
+    device.space === "personal" &&
+    Boolean(device.model) &&
+    userType !== "repairer" &&
+    device.status !== "left" &&
+    device.status !== "recycled";
   const figures = device.indicators;
 
   return (
@@ -332,6 +351,16 @@ const TrackingDevice = () => {
               ))}
             </Menu.Dropdown>
           </Menu>
+          {diagnosable && (
+            <Button
+              variant="default"
+              className="col-span-2 sm:w-auto"
+              leftSection={<span className="material-symbols-outlined text-base">build</span>}
+              onClick={diagnose}
+            >
+              {t("tracking.device.diagnose")}
+            </Button>
+          )}
           <Button
             variant="default"
             className="w-full sm:w-auto"

@@ -365,6 +365,45 @@ export class RepairJourneyService {
   }
 
   /**
+   * What a journey brings to the history of the device it is tied to
+   * (docs/device-tracking.md §6.15): what went wrong and, once answered, how
+   * it went. For the gateway, after it has tied or answered the journey.
+   */
+  async forTracking(journeyId: string): Promise<{
+    id: string;
+    userId: string | null;
+    ownershipId: string | null;
+    journeyDate: Date;
+    issues: string[];
+    problem: string | null;
+    declaredAt: Date | null;
+    outcome: string | null;
+    solutionTag: string | null;
+    repairSolution: string | null;
+  }> {
+    const journey = await this.journeyRepo.findOne({ where: { id: journeyId } });
+    if (!journey) throw new NotFoundException('Journey not found');
+    const record = journey.repairRecordId
+      ? await this.dataSource.getRepository(RepairRecord).findOne({
+          where: { id: journey.repairRecordId },
+          select: ['id', 'repairStatus', 'solutionTag', 'repairSolution'],
+        })
+      : null;
+    return {
+      id: journey.id,
+      userId: journey.userId ?? null,
+      ownershipId: journey.ownershipId ?? null,
+      journeyDate: journey.journeyDate,
+      issues: journey.issues ?? [],
+      problem: journey.problem ?? null,
+      declaredAt: journey.declaredAt ?? null,
+      outcome: record?.repairStatus ?? null,
+      solutionTag: record?.solutionTag ?? null,
+      repairSolution: record?.repairSolution ?? null,
+    };
+  }
+
+  /**
    * Gives a journey whose device was typed in by hand the catalogue's model
    * of that device, found under its name or made from it by the gateway.
    * A journey that already names a model keeps it.

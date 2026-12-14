@@ -98,6 +98,7 @@ export class PassportsController {
         occurredAt: e.occurredAt,
         description: e.description,
         status: e.status,
+        journey: e.journey,
         parts: e.parts,
         source: e.source,
         verifiedBy: (e.verifiedBy && names[e.verifiedBy]) || null,
