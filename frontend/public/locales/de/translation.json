@@ -731,7 +731,24 @@
     "languageHint": "Die Einladung, dann jede E-Mail, die das Konto erhält.",
     "emailsIn": "E-Mails: {{language}}",
     "entries": "Seine Eingaben",
-    "noEntries": "Dieses Konto hat noch nichts eingegeben."
+    "noEntries": "Dieses Konto hat noch nichts eingegeben.",
+    "apiAccess": {
+      "title": "API-Zugang",
+      "explain": "Damit kann das Unternehmen im Namen dieses Kontos Daten über die API erfassen: Was es so anlegt, wird als Demonstrationsdaten markiert und bei der Bereinigung gelöscht, wie das, was es auf der Website erfasst.",
+      "create": "API-Zugang erstellen",
+      "clientId": "Client-ID",
+      "secret": "Client-Secret",
+      "secretOnce": "Kopieren Sie das Secret jetzt und geben Sie es dem Unternehmen über einen sicheren Kanal weiter: Es wird nicht mehr angezeigt.",
+      "howTo": "Das Unternehmen erhält ein Token über den OAuth2-Flow „Client Credentials“ (POST /api/v1/auth/oauth2/token), eine Stunde gültig, und sendet es im Authorization-Header. Die API-Referenz beschreibt, was es anlegen kann.",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "renew": "für ein neues Secret diesen Zugang widerrufen und einen neuen erstellen",
+      "revoke": "Widerrufen",
+      "revokeConfirm": "Diesen Zugang widerrufen? Das Unternehmen erhält kein Token mehr; ein bereits erhaltenes bleibt höchstens eine Stunde gültig.",
+      "loadError": "Der API-Zugang konnte nicht geladen werden.",
+      "createError": "Der API-Zugang konnte nicht erstellt werden.",
+      "revokeError": "Der API-Zugang konnte nicht widerrufen werden."
+    }
   },
   "apiToolDetail": {
     "backToCatalog": "Zurück zum Katalog",

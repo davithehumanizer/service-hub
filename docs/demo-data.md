@@ -16,7 +16,9 @@ Lire d'abord `CLAUDE.md` (pièges qui échouent en silence),
 ## 1. Le besoin
 
 Des entreprises externes, rémunérées pour cela, remplissent le Service Hub de
-données fictives, **par le site** et non par l'API, avec des comptes dédiés.
+données fictives, **par le site**, avec des comptes dédiés. Depuis le
+15/12/2026, elles peuvent aussi le faire par l'API, au nom de ces mêmes
+comptes (§10).
 Le but : que le site soit utilisable et ne paraisse plus vide.
 
 - Données visées : appareils (modèles, variantes) et réparateurs.
@@ -73,6 +75,15 @@ Le but : que le site soit utilisable et ne paraisse plus vide.
   passeport avec un historique, il est détaché de la variante fictive et
   garde son historique. Il n'est supprimé que si son modèle est fictif
   (`docs/device-tracking.md` §6.12).
+
+### Corentin, 15/12/2026
+
+- Une entreprise de démonstration peut **saisir par l'API**. Son accès est un
+  client OAuth2 **lié à son compte contributeur** : ce qu'il crée est au nom du
+  compte, marqué et purgé comme ce qui est saisi sur le site.
+- L'accès se crée et se révoque **depuis la fiche du contributeur**, par un
+  administrateur, et non par du SQL : sinon, chaque accès donné serait une
+  écriture en base de production.
 
 ---
 
@@ -347,7 +358,7 @@ Aucune au 26/10. Tranchées par Corentin ce jour-là :
   - Un jeton OAuth2 utilisateur d'une application tierce passe par
     `validate_token`, qui ne renseigne pas `req.user` : ce qu'il crée n'a ni
     auteur ni marqueur. Les contributeurs se connectent par le site, pas par une
-    application tierce.
+    application tierce. Corrigé par la saisie par l'API (§10).
   - Si deux envois simultanés portent le même code nouveau, le second reçoit le
     modèle du premier au lieu d'un 409.
   - notifications-service écrit le contenu des e-mails, liens compris, dans
@@ -639,3 +650,51 @@ compte, écarté : l'équipe sait à qui elle donne les accès).
   échoue, la modification redevient refusée mais au nom du dernier
   administrateur ; une modification refusée redevient applicable si son auteur
   en a envoyé une autre puis est revenu à la version publiée.
+
+---
+
+## 10. Saisie par l'API (15/12/2026)
+
+Un ajout à part, après les lots 1 à 5 : les contributeurs peuvent aussi
+saisir par l'API, au nom de leur compte (décision du 15/12/2026, §2).
+
+- **Le lien** : `oauth_clients.user_id`, un client au plus par compte, et
+  `created_at` (migration `LinkOauthClientsToAccounts`, oauth-service). Pas de
+  clé étrangère vers `users`, comme les autres tables d'oauth-service.
+- **Le jeton** : pour un client lié, oauth-service relit le compte à chaque
+  jeton et le refuse si le compte n'existe plus. Les droits accordés sont ceux
+  du client limités à ceux du rôle (`effectiveUserScope`, déjà utilisé pour
+  OIDC) ; aucun droit restant, pas de jeton. Le jeton porte l'id du compte et
+  le nom de son rôle.
+- **La passerelle** : `validate_token` renvoie le compte, que
+  `FlexibleAuthGuard` place dans `req.user` (`id`, rôle par son nom). Les
+  droits restent vérifiés sur la portée du jeton ; `authorOf`, « Mes
+  contributions », les e-mails de décision, l'EAN en 2 et la purge suivent
+  sans autre changement. Le jeton OIDC d'une application tierce en profite :
+  ce qu'il crée a désormais son auteur et son marqueur.
+- **La fiche du contributeur** : bloc « Accès API ». Créer (identifiant et
+  secret affichés une seule fois, à copier), révoquer après confirmation ; un
+  nouveau secret demande de révoquer puis recréer. Routes
+  `GET|POST|DELETE /v1/admin/demo-data/contributors/:id/api-access`,
+  permission `contributor.admin` (déjà semée). Le secret est stocké haché.
+- **La purge** retire les accès des contributeurs juste après leurs sessions,
+  avant le reste : plus aucun jeton ne s'obtient pendant qu'elle tourne. Un
+  jeton déjà obtenu expire dans l'heure, comme une session.
+- **Documentation** : section « Entering demonstration data through the API »
+  de la référence Scalar (portée, modèles sans `source`, EAN en 2,
+  réparateurs par `POST /repairers/proposals`).
+- **Déploiement** : la migration d'oauth-service (le workflow l'applique).
+  Aucune permission nouvelle.
+- Vérifié : tests unitaires et couverture d'oauth-service et d'api-gateway ;
+  la migration sur la base locale, relancée sans effet, les clients existants
+  sans compte ni date ; sur la stack locale, avec le contributeur de test :
+  accès créé depuis sa fiche, secret affiché une fois puis plus jamais ; le
+  jeton porte le compte, son rôle et les seuls droits du rôle ; un modèle avec
+  sa variante créé par l'API, marqué et au nom du compte, badge « Démo » sur
+  sa page, présent dans « Mes contributions » et sur la fiche ; EAN réel
+  refusé (400), `source` refusée (403), `POST /repairers` refusé (403), une
+  proposition de réparateur en attente et marquée ; après révocation, plus de
+  jeton (401), celui déjà obtenu valable jusqu'à son expiration ; un client
+  ordinaire inchangé ; ordinateur et mobile, clair et sombre. Données de test
+  supprimées ensuite. Non vérifiés hors tests unitaires : le jeton OIDC d'une
+  application tierce, et la purge réelle (seul son ordre est testé).

@@ -86,6 +86,27 @@ describe('FlexibleAuthGuard', () => {
       const result = await guard.canActivate(context);
       expect(result).toBe(true);
       expect(context.switchToHttp().getRequest().client).toBe('test_client');
+      expect(context.switchToHttp().getRequest().user).toBeUndefined();
+    });
+
+    it('puts the account a token acts for in user, the rights staying in the scope', async () => {
+      jest
+        .spyOn(AuthGuard('jwt').prototype, 'canActivate')
+        .mockImplementationOnce(async () => null);
+      jest.spyOn(authService, 'send').mockReturnValueOnce(
+        of({
+          active: true,
+          client: 'account-1a2b',
+          scope: 'device.create',
+          user: { id: 42, role: 'contributor' },
+        }),
+      );
+
+      const context = mockContext('Bearer account_token');
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+      const request = context.switchToHttp().getRequest();
+      expect(request.user).toEqual({ id: 42, role: 'contributor' });
+      expect(request.scope).toBe('device.create');
     });
 
     it('should assign guest role if no token is provided', async () => {

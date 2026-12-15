@@ -731,7 +731,24 @@
     "languageHint": "The invitation, then every email the account receives.",
     "emailsIn": "emails: {{language}}",
     "entries": "What it entered",
-    "noEntries": "This account has not entered anything yet."
+    "noEntries": "This account has not entered anything yet.",
+    "apiAccess": {
+      "title": "API access",
+      "explain": "Lets the company enter data through the API on behalf of this account: what it creates that way is marked as demonstration data and removed by the purge, like what it enters on the site.",
+      "create": "Create an API access",
+      "clientId": "Client ID",
+      "secret": "Secret",
+      "secretOnce": "Copy the secret now and pass it to the company through a safe channel: it will not be shown again.",
+      "howTo": "The company gets a token with the OAuth2 client credentials flow (POST /api/v1/auth/oauth2/token), valid for one hour, and sends it in the Authorization header. The API reference describes what it can create.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "renew": "for a new secret, revoke this access and create another",
+      "revoke": "Revoke",
+      "revokeConfirm": "Revoke this access? The company can no longer get a token; one it already has stays valid for an hour at most.",
+      "loadError": "Could not load the API access.",
+      "createError": "Could not create the API access.",
+      "revokeError": "Could not revoke the API access."
+    }
   },
   "apiToolDetail": {
     "backToCatalog": "Back to catalog",

@@ -74,6 +74,11 @@ export class FlexibleAuthGuard extends AuthGuard(['jwt']) {
         if (result && result.active) {
           request.client = result.client;
           request.scope = result.scope;
+          // A token acting for an account: the account authors what it
+          // creates; its role comes by name, so rights stay the scope's.
+          if (result.user) {
+            request.user = result.user;
+          }
           this.logger.log('Client credentials validation successful.');
           return true;
         }

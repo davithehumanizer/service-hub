@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Text } from "@mantine/core";
 import ReportGroups, { ReportGroup } from "../components/DemoData/ReportGroups";
 import ContributionsList from "../components/Contributions/ContributionsList";
+import ApiAccessCard from "../components/DemoData/ApiAccessCard";
 import { ContributorStats, demoDataService } from "../services/demoDataService";
 import { contributionsService } from "../services/contributionsService";
 import { LANGUAGES } from "./AdminContributorsPage";
@@ -106,6 +107,11 @@ const AdminContributorDetailsPage: React.FC = () => {
               </p>
             </div>
           </div>
+
+          <section className="space-y-3">
+            <h2 className={HEADING}>{t("adminContributors.apiAccess.title")}</h2>
+            <ApiAccessCard contributorId={stats.contributor.id} />
+          </section>
 
           <section className="space-y-3">
             <h2 className={HEADING}>{t("adminContributors.wouldRemove")}</h2>
