@@ -731,7 +731,24 @@
     "languageHint": "L’invitation, puis chaque e-mail que le compte recevra.",
     "emailsIn": "e-mails : {{language}}",
     "entries": "Ses saisies",
-    "noEntries": "Ce compte n’a encore rien saisi."
+    "noEntries": "Ce compte n’a encore rien saisi.",
+    "apiAccess": {
+      "title": "Accès API",
+      "explain": "Permet à l’entreprise de saisir par l’API au nom de ce compte : ce qu’elle crée ainsi est marqué comme données de démonstration et supprimé à la purge, comme ce qu’elle saisit sur le site.",
+      "create": "Créer un accès API",
+      "clientId": "Identifiant client",
+      "secret": "Secret",
+      "secretOnce": "Copiez le secret maintenant et transmettez-le à l’entreprise par un canal sûr : il ne sera plus affiché.",
+      "howTo": "L’entreprise obtient un jeton par le flux OAuth2 « client credentials » (POST /api/v1/auth/oauth2/token), valable une heure, et l’envoie dans l’en-tête Authorization. La référence de l’API décrit ce qu’elle peut créer.",
+      "copy": "Copier",
+      "copied": "Copié",
+      "renew": "pour un nouveau secret, révoquez cet accès puis créez-en un autre",
+      "revoke": "Révoquer",
+      "revokeConfirm": "Révoquer cet accès ? L’entreprise ne pourra plus obtenir de jeton ; celui qu’elle a déjà reste valable une heure au plus.",
+      "loadError": "Impossible de charger l’accès API.",
+      "createError": "Impossible de créer l’accès API.",
+      "revokeError": "Impossible de révoquer l’accès API."
+    }
   },
   "apiToolDetail": {
     "backToCatalog": "Retour au catalogue",

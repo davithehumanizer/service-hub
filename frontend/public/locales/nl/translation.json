@@ -731,7 +731,24 @@
     "languageHint": "De uitnodiging, daarna elke e-mail die het account ontvangt.",
     "emailsIn": "e-mails: {{language}}",
     "entries": "Wat het heeft ingevoerd",
-    "noEntries": "Dit account heeft nog niets ingevoerd."
+    "noEntries": "Dit account heeft nog niets ingevoerd.",
+    "apiAccess": {
+      "title": "API-toegang",
+      "explain": "Laat het bedrijf via de API gegevens invoeren namens dit account: wat het zo aanmaakt, wordt als demonstratiegegevens gemarkeerd en bij het opschonen verwijderd, net als wat het op de site invoert.",
+      "create": "API-toegang aanmaken",
+      "clientId": "Client-ID",
+      "secret": "Geheim",
+      "secretOnce": "Kopieer het geheim nu en geef het via een veilig kanaal aan het bedrijf door: het wordt niet meer getoond.",
+      "howTo": "Het bedrijf krijgt een token via de OAuth2-flow ‘client credentials’ (POST /api/v1/auth/oauth2/token), één uur geldig, en stuurt het mee in de Authorization-header. De API-referentie beschrijft wat het kan aanmaken.",
+      "copy": "Kopiëren",
+      "copied": "Gekopieerd",
+      "renew": "voor een nieuw geheim trekt u deze toegang in en maakt u een nieuwe aan",
+      "revoke": "Intrekken",
+      "revokeConfirm": "Deze toegang intrekken? Het bedrijf kan geen token meer krijgen; een token dat het al heeft, blijft hoogstens een uur geldig.",
+      "loadError": "De API-toegang kon niet worden geladen.",
+      "createError": "De API-toegang kon niet worden aangemaakt.",
+      "revokeError": "De API-toegang kon niet worden ingetrokken."
+    }
   },
   "apiToolDetail": {
     "backToCatalog": "Terug naar catalogus",

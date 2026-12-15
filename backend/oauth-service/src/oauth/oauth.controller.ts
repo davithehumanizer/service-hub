@@ -36,6 +36,25 @@ export class OauthController {
   }
 
   // ────────────────────────────────────────────────────────────────────────────
+  // Clients acting for an account (docs/demo-data.md, §10)
+  // ────────────────────────────────────────────────────────────────────────────
+
+  @MessagePattern({ cmd: 'get_account_client' })
+  getAccountClient(@Payload() data: { userId: number }) {
+    return this.oauthService.getAccountClient(data.userId);
+  }
+
+  @MessagePattern({ cmd: 'create_account_client' })
+  createAccountClient(@Payload() data: { userId: number }) {
+    return this.oauthService.createAccountClient(data.userId);
+  }
+
+  @MessagePattern({ cmd: 'delete_account_clients' })
+  deleteAccountClients(@Payload() data: { userIds: number[] }) {
+    return this.oauthService.deleteAccountClients(data.userIds);
+  }
+
+  // ────────────────────────────────────────────────────────────────────────────
   // Authorization Code Flow: request validation
   // ────────────────────────────────────────────────────────────────────────────
 

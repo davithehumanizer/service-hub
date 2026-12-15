@@ -10,6 +10,9 @@ const mockOauthService = {
   getUserInfo: jest.fn(),
   socialLogin: jest.fn(),
   getJwks: jest.fn(),
+  getAccountClient: jest.fn(),
+  createAccountClient: jest.fn(),
+  deleteAccountClients: jest.fn(),
 };
 
 describe('OauthController', () => {
@@ -26,6 +29,21 @@ describe('OauthController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  describe('clients acting for an account', () => {
+    it('reads, creates and deletes them through the service', () => {
+      mockOauthService.getAccountClient.mockReturnValue('read');
+      mockOauthService.createAccountClient.mockReturnValue('created');
+      mockOauthService.deleteAccountClients.mockReturnValue('deleted');
+
+      expect(controller.getAccountClient({ userId: 42 })).toBe('read');
+      expect(controller.createAccountClient({ userId: 42 })).toBe('created');
+      expect(controller.deleteAccountClients({ userIds: [42] })).toBe('deleted');
+      expect(mockOauthService.getAccountClient).toHaveBeenCalledWith(42);
+      expect(mockOauthService.createAccountClient).toHaveBeenCalledWith(42);
+      expect(mockOauthService.deleteAccountClients).toHaveBeenCalledWith([42]);
+    });
   });
 
   describe('handleOauth2Token', () => {

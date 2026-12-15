@@ -10,6 +10,7 @@ import { RpcException } from '@nestjs/microservices';
 import { ClientProxy } from '@nestjs/microservices';
 import { of } from 'rxjs';
 import * as bcrypt from 'bcryptjs';
+import * as jwt from 'jsonwebtoken';
 
 // ── Test RSA keypair (generated once at module load) ─────────────────────────
 const { privateKey: _privKey, publicKey: _pubKey } = crypto.generateKeyPairSync(
@@ -54,6 +55,9 @@ const mockClient = {
 
 const mockClientRepository = {
   findOne: jest.fn(),
+  create: jest.fn(),
+  save: jest.fn(),
+  delete: jest.fn(),
 };
 
 const mockAuthCodeRepository = {
@@ -226,6 +230,155 @@ describe('OauthService', () => {
   it('should return inactive for invalid token', () => {
     const result = service.validateToken('invalid.token');
     expect(result.active).toBe(false);
+  });
+
+  // ── Clients acting for an account (docs/demo-data.md, §10) ──────────────────
+  describe('clients acting for an account', () => {
+    const contributor = {
+      id: 42,
+      email: 'demo@example.com',
+      role: {
+        name: 'contributor',
+        permissions: [{ name: 'device.create' }, { name: 'repairer.propose' }],
+      },
+    };
+    const accountClient = {
+      ...mockClient,
+      scopes: ['device.create', 'repairer.propose', 'device.source.set'],
+      user_id: 42,
+    };
+    const issue = () =>
+      service.generateToken({
+        client_id: 'test-client',
+        client_secret: 'test-secret',
+        grant_type: 'client_credentials',
+      }) as Promise<{ access_token: string; scope: string; permissions: string[] }>;
+
+    it('gives the token the account, and only the rights its role still holds', async () => {
+      mockClientRepository.findOne.mockResolvedValue(accountClient);
+      mockUserService.send.mockReturnValue(of(contributor));
+
+      const result = await issue();
+
+      expect(mockUserService.send).toHaveBeenCalledWith({ cmd: 'find_user_by_id' }, 42);
+      expect(result.scope).toBe('device.create repairer.propose');
+      expect(result.permissions).toEqual(['device.create', 'repairer.propose']);
+      expect(service.validateToken(result.access_token)).toMatchObject({
+        active: true,
+        client: 'test-client',
+        scope: 'device.create repairer.propose',
+        user: { id: 42, role: 'contributor' },
+      });
+    });
+
+    it('refuses a token once the account is gone', async () => {
+      mockClientRepository.findOne.mockResolvedValue(accountClient);
+      mockUserService.send.mockReturnValue(of(null));
+
+      await expect(issue()).rejects.toThrow('Invalid client credentials');
+    });
+
+    it('refuses a token when the role holds none of the client scopes', async () => {
+      mockClientRepository.findOne.mockResolvedValue(accountClient);
+      mockUserService.send.mockReturnValue(
+        of({ ...contributor, role: { name: 'contributor', permissions: [] } }),
+      );
+
+      await expect(issue()).rejects.toThrow(RpcException);
+    });
+
+    it('names no account for a client acting for itself', async () => {
+      mockClientRepository.findOne.mockResolvedValue(mockClient);
+
+      const result = await issue();
+
+      expect(mockUserService.send).not.toHaveBeenCalled();
+      expect(service.validateToken(result.access_token).user).toBeUndefined();
+    });
+
+    it("names the user of an authorization code token, its role by name", () => {
+      const token = jwt.sign(
+        {
+          sub: '7',
+          email: 'someone@example.com',
+          role: { name: 'contributor', permissions: [{ name: 'device.create' }] },
+          scope: 'openid device.create',
+        },
+        TEST_PRIVATE_KEY_PEM,
+        { algorithm: 'RS256', expiresIn: '1h' },
+      );
+
+      expect(service.validateToken(token).user).toEqual({ id: 7, role: 'contributor' });
+    });
+
+    it('reads the client of an account without its secret', async () => {
+      const created_at = new Date('2026-12-15T10:00:00Z');
+      mockClientRepository.findOne.mockResolvedValue({ ...accountClient, created_at });
+
+      await expect(service.getAccountClient(42)).resolves.toEqual({
+        client_id: 'test-client',
+        created_at,
+      });
+      expect(mockClientRepository.findOne).toHaveBeenCalledWith({ where: { user_id: 42 } });
+    });
+
+    it('answers null for an account without a client', async () => {
+      mockClientRepository.findOne.mockResolvedValue(null);
+
+      await expect(service.getAccountClient(42)).resolves.toBeNull();
+    });
+
+    it('creates a client with the role permissions, returns the secret and stores its hash', async () => {
+      mockUserService.send.mockReturnValue(of(contributor));
+      mockClientRepository.findOne.mockResolvedValue(null);
+      mockClientRepository.create.mockImplementation((r) => r);
+      mockClientRepository.save.mockImplementation((r) =>
+        Promise.resolve({ ...r, created_at: new Date() }),
+      );
+
+      const result = await service.createAccountClient(42);
+
+      const stored = mockClientRepository.save.mock.calls[0][0];
+      expect(stored).toMatchObject({
+        client_id: result.client_id,
+        scopes: ['device.create', 'repairer.propose'],
+        user_id: 42,
+      });
+      expect(result.client_id).toMatch(/^account-[0-9a-f]{16}$/);
+      expect(result.client_secret.length).toBeGreaterThanOrEqual(40);
+      expect(stored.client_secret).not.toBe(result.client_secret);
+      await expect(bcrypt.compare(result.client_secret, stored.client_secret)).resolves.toBe(true);
+    });
+
+    it('refuses a second client for the same account', async () => {
+      mockUserService.send.mockReturnValue(of(contributor));
+      mockClientRepository.findOne.mockResolvedValue(accountClient);
+
+      await expect(service.createAccountClient(42)).rejects.toThrow(
+        'This account already has a client',
+      );
+      expect(mockClientRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('refuses a client for an unknown account', async () => {
+      mockUserService.send.mockReturnValue(of(null));
+
+      await expect(service.createAccountClient(42)).rejects.toThrow('User not found');
+    });
+
+    it('deletes the clients of the accounts named', async () => {
+      mockClientRepository.delete.mockResolvedValue({ affected: 2 });
+
+      await expect(service.deleteAccountClients([42, 43])).resolves.toEqual({ deleted: 2 });
+      expect(mockClientRepository.delete).toHaveBeenCalledWith({
+        user_id: expect.objectContaining({ _type: 'in', _value: [42, 43] }),
+      });
+    });
+
+    it('deletes nothing for no account', async () => {
+      await expect(service.deleteAccountClients([])).resolves.toEqual({ deleted: 0 });
+      expect(mockClientRepository.delete).not.toHaveBeenCalled();
+    });
   });
 
   // ── Authorization Code Flow ─────────────────────────────────────────────────

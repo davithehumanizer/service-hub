@@ -4,7 +4,7 @@ import { Injectable, Inject, OnModuleInit, Logger } from '@nestjs/common';
 import * as jwt from 'jsonwebtoken';
 import * as crypto from 'crypto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, LessThan } from 'typeorm';
+import { Repository, LessThan, In } from 'typeorm';
 import { OauthClient } from './oauth.entity';
 import { OauthAuthorizationCode } from './oauth-authorization-code.entity';
 import { OauthRefreshToken } from './oauth-refresh-token.entity';
@@ -90,6 +90,22 @@ function effectiveUserScope(requestedScope: string, user: any): string {
   return requested
     .filter((s) => PROTOCOL_SCOPES.has(s) || userPermissions.includes(s))
     .join(' ');
+}
+
+/**
+ * The account a token acts for: a user's token from the authorization code
+ * flow (`sub` is the user, `email` set), or a client tied to an account
+ * (`uid`). The role by its name only, so that the gateway checks the
+ * token's scope, not the role's permissions. Undefined for a client acting
+ * for itself.
+ */
+function accountOf(
+  decoded: jwt.JwtPayload,
+): { id: number; role: string | undefined } | undefined {
+  const id = Number(decoded.uid ?? (decoded.email ? decoded.sub : NaN));
+  if (!Number.isInteger(id)) return undefined;
+  const role = decoded.role;
+  return { id, role: typeof role === 'string' ? role : role?.name };
 }
 
 // ─── Client secret comparison ────────────────────────────────────────────────
@@ -671,8 +687,24 @@ export class OauthService implements OnModuleInit {
         throw new RpcException('Invalid client credentials');
       }
 
+      // A client tied to an account acts for it: the rights it still holds,
+      // and its id and role in the token for the gateway to mark creations.
+      const account = client.user_id
+        ? await firstValueFrom(
+            this.userService.send({ cmd: 'find_user_by_id' }, client.user_id),
+          )
+        : null;
+      if (client.user_id && !account) {
+        throw new RpcException('Invalid client credentials');
+      }
+      const scope = account
+        ? effectiveUserScope(client.scopes.join(' '), account)
+        : client.scopes.join(' ');
+      if (account && !scope) {
+        throw new RpcException('No scope left to the account of this client');
+      }
+
       const now = Math.floor(Date.now() / 1000);
-      const scope = client.scopes.join(' ');
       const payload: Record<string, unknown> = {
         jti: crypto.randomUUID(),
         iss: this.issuer,
@@ -680,6 +712,7 @@ export class OauthService implements OnModuleInit {
         aud: client.client_id,
         iat: now,
         scope,
+        ...(account && { uid: account.id, role: account.role?.name }),
       };
       const access_token = this.signOAuth2Token(payload, '1h');
       return {
@@ -687,7 +720,7 @@ export class OauthService implements OnModuleInit {
         token_type: 'Bearer',
         expires_in: 3600,
         scope,
-        permissions: client.scopes,
+        permissions: scope.split(' ').filter(Boolean),
       };
     }
 
@@ -705,6 +738,7 @@ export class OauthService implements OnModuleInit {
         active: true,
         client: decoded.sub,
         scope: decoded.scope as string | undefined,
+        user: accountOf(decoded),
         iss: decoded.iss,
         aud: decoded.aud,
         exp: decoded.exp,
@@ -712,6 +746,59 @@ export class OauthService implements OnModuleInit {
     } catch {
       return { active: false };
     }
+  }
+
+  // ==========================================
+  // Clients acting for an account
+  // ==========================================
+
+  /** The client of an account, without its secret; null if it has none. */
+  async getAccountClient(userId: number) {
+    const client = await this.clientRepository.findOne({
+      where: { user_id: userId },
+    });
+    return client
+      ? { client_id: client.client_id, created_at: client.created_at }
+      : null;
+  }
+
+  /**
+   * Creates the client of an account, with the permissions of its role as
+   * ceiling. The secret is returned here only: it is stored hashed.
+   */
+  async createAccountClient(userId: number) {
+    const account = await firstValueFrom(
+      this.userService.send({ cmd: 'find_user_by_id' }, userId),
+    );
+    if (!account) {
+      throw new RpcException('User not found');
+    }
+    if (await this.clientRepository.findOne({ where: { user_id: userId } })) {
+      throw new RpcException('This account already has a client');
+    }
+    const client_secret = crypto.randomBytes(32).toString('base64url');
+    const saved = await this.clientRepository.save(
+      this.clientRepository.create({
+        client_id: `account-${crypto.randomBytes(8).toString('hex')}`,
+        client_secret: await bcrypt.hash(client_secret, 10),
+        scopes: (account.role?.permissions ?? []).map(
+          (p: { name: string }) => p.name,
+        ),
+        user_id: userId,
+      }),
+    );
+    return {
+      client_id: saved.client_id,
+      client_secret,
+      created_at: saved.created_at,
+    };
+  }
+
+  /** Deletes the clients of these accounts; a token already issued runs out within the hour. */
+  async deleteAccountClients(userIds: number[]) {
+    if (!userIds?.length) return { deleted: 0 };
+    const result = await this.clientRepository.delete({ user_id: In(userIds) });
+    return { deleted: result.affected ?? 0 };
   }
 
   // ==========================================

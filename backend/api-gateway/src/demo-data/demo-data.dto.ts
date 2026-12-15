@@ -142,3 +142,39 @@ export class ContributorStatsDto {
   @ApiProperty({ type: ContributorRepairersDto })
   repairers: ContributorRepairersDto;
 }
+
+/** An OAuth2 client acting for a contributor: what its tokens create is theirs. */
+export class ApiAccessDto {
+  static name = 'DemoData.ApiAccess';
+
+  @ApiProperty({ description: 'The client id, for the client credentials flow.' })
+  client_id: string;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  created_at: Date;
+}
+
+export class ApiAccessStateDto {
+  static name = 'DemoData.ApiAccessState';
+
+  @ApiProperty({
+    type: ApiAccessDto,
+    nullable: true,
+    description: 'Null when the contributor has none.',
+  })
+  access: ApiAccessDto | null;
+}
+
+export class CreatedApiAccessDto extends ApiAccessDto {
+  static name = 'DemoData.CreatedApiAccess';
+
+  @ApiProperty({ description: 'Given in this answer only: it is stored hashed.' })
+  client_secret: string;
+}
+
+export class RevokedApiAccessDto {
+  static name = 'DemoData.RevokedApiAccess';
+
+  @ApiProperty({ description: 'False when there was none.' })
+  revoked: boolean;
+}

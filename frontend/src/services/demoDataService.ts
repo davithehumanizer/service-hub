@@ -37,6 +37,9 @@ export type ContributorStats = {
   repairers: { repairers: number; pending: number; published: number; rejected: number; revisions: number };
 };
 
+/** An OAuth2 client acting for a contributor; the secret comes once, at creation. */
+export type ApiAccess = { client_id: string; created_at: string; client_secret?: string };
+
 const message = (error: any) => {
   const text = error?.response?.data?.message;
   return Array.isArray(text) ? text.join(" · ") : text || "Request failed";
@@ -53,6 +56,27 @@ export const demoDataService = {
   async contributor(id: number): Promise<ContributorStats> {
     try {
       return (await api.get(`${API_URL}/v1/admin/demo-data/contributors/${id}`)).data;
+    } catch (error: any) {
+      throw message(error);
+    }
+  },
+  async apiAccess(id: number): Promise<ApiAccess | null> {
+    try {
+      return (await api.get(`${API_URL}/v1/admin/demo-data/contributors/${id}/api-access`)).data.access;
+    } catch (error: any) {
+      throw message(error);
+    }
+  },
+  async createApiAccess(id: number): Promise<ApiAccess> {
+    try {
+      return (await api.post(`${API_URL}/v1/admin/demo-data/contributors/${id}/api-access`)).data;
+    } catch (error: any) {
+      throw message(error);
+    }
+  },
+  async revokeApiAccess(id: number): Promise<void> {
+    try {
+      await api.delete(`${API_URL}/v1/admin/demo-data/contributors/${id}/api-access`);
     } catch (error: any) {
       throw message(error);
     }

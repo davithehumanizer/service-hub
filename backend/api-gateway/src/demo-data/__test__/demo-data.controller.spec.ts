@@ -24,6 +24,7 @@ describe('DemoDataController', () => {
   let devices: { send: jest.Mock };
   let repairers: { send: jest.Mock };
   let storage: { deleteFile: jest.Mock };
+  let auth: { send: jest.Mock };
   let controller: DemoDataController;
   let order: string[];
 
@@ -48,7 +49,14 @@ describe('DemoDataController', () => {
     });
     repairers = client({ purge_demo_repairers: () => ({ repairers: 3 }) });
     storage = { deleteFile: jest.fn() };
-    controller = new DemoDataController(users as any, devices as any, repairers as any, storage as any);
+    auth = client({ delete_account_clients: ({ userIds }) => ({ deleted: userIds.length }) });
+    controller = new DemoDataController(
+      users as any,
+      devices as any,
+      repairers as any,
+      storage as any,
+      auth as any,
+    );
   });
 
   it('previews, removing nothing', async () => {
@@ -61,6 +69,7 @@ describe('DemoDataController', () => {
       { contributorIds: [9, 12], contributorEmails: ['a@demo.test', 'b@demo.test'], dryRun: true },
     );
     expect(storage.deleteFile).not.toHaveBeenCalled();
+    expect(auth.send).not.toHaveBeenCalled();
   });
 
   it('purges in order: sessions, what they entered, then the accounts it started with', async () => {
@@ -74,6 +83,8 @@ describe('DemoDataController', () => {
     expect(order).toEqual([
       'purge_contributors?',
       'revoke_contributor_sessions',
+      // No new token while the rest goes.
+      'delete_account_clients',
       'purge_demo_catalogue',
       // At once: a second run would not name these files again.
       'file',
@@ -90,6 +101,7 @@ describe('DemoDataController', () => {
     expect(storage.deleteFile).toHaveBeenCalledWith('device-models/5/b.jpg');
     expect(storage.deleteFile).toHaveBeenCalledWith('private/tracking/c.pdf');
     expect(report).toEqual({ accounts: 2, ...CATALOGUE, repairers: 3, filesLeft: 0 });
+    expect(auth.send).toHaveBeenCalledWith({ cmd: 'delete_account_clients' }, { userIds: [9, 12] });
   });
 
   it('counts a file it could not delete, and goes on', async () => {
@@ -180,6 +192,57 @@ describe('DemoDataController', () => {
         total: 1,
       });
       expect(repairers.send).toHaveBeenCalledWith({ cmd: 'get_repairers_of_author' }, { authorId: 9 });
+    });
+
+    describe('its API access', () => {
+      const access = { client_id: 'account-1a2b', created_at: '2026-12-15T10:00:00Z' };
+
+      it('reads it without its secret, or null', async () => {
+        auth.send.mockReturnValueOnce(of(access)).mockReturnValueOnce(of(null));
+
+        expect(await controller.apiAccess(9)).toEqual({ access });
+        expect(await controller.apiAccess(9)).toEqual({ access: null });
+        expect(auth.send).toHaveBeenCalledWith({ cmd: 'get_account_client' }, { userId: 9 });
+      });
+
+      it('creates it, the secret given once', async () => {
+        auth.send.mockReturnValue(of({ ...access, client_secret: 's3cret' }));
+
+        expect(await controller.createApiAccess(9)).toEqual({ ...access, client_secret: 's3cret' });
+        expect(auth.send).toHaveBeenCalledWith({ cmd: 'create_account_client' }, { userId: 9 });
+      });
+
+      it('answers 409 to a second one', async () => {
+        auth.send.mockReturnValue(
+          throwError(() => ({ status: 'error', message: 'This account already has a client' })),
+        );
+
+        await expect(controller.createApiAccess(9)).rejects.toMatchObject({ status: 409 });
+      });
+
+      it('answers 500 when oauth-service fails', async () => {
+        auth.send.mockReturnValue(throwError(() => new Error('connection refused')));
+
+        await expect(controller.apiAccess(9)).rejects.toMatchObject({
+          status: 500,
+          message: 'connection refused',
+        });
+      });
+
+      it('revokes it, saying whether there was one', async () => {
+        auth.send.mockReturnValueOnce(of({ deleted: 1 })).mockReturnValueOnce(of({ deleted: 0 }));
+
+        expect(await controller.revokeApiAccess(9)).toEqual({ revoked: true });
+        expect(await controller.revokeApiAccess(9)).toEqual({ revoked: false });
+        expect(auth.send).toHaveBeenCalledWith({ cmd: 'delete_account_clients' }, { userIds: [9] });
+      });
+
+      it('answers 404 for an account that is not a contributor, asking nothing', async () => {
+        await expect(controller.apiAccess(4)).rejects.toMatchObject({ status: 404 });
+        await expect(controller.createApiAccess(4)).rejects.toMatchObject({ status: 404 });
+        await expect(controller.revokeApiAccess(4)).rejects.toMatchObject({ status: 404 });
+        expect(auth.send).not.toHaveBeenCalled();
+      });
     });
   });
 

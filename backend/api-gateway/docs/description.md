@@ -102,7 +102,7 @@ Rules:
 - `source` is a code: capitals, digits and `_`, starting with a letter, 2 to 32 characters. `MANUAL`, `ICECAT` and `UNKNOWN` are the catalogue's own and are refused (`400`).
 - Without the `device.source.set` scope, a request that names a source is refused (`403`) and nothing is created. Without a source, the record counts as entered by hand.
 - The source is set at creation and never changed afterwards. Once created, a model or variant from a source is changed by the platform administrators only.
-- Records created with client credentials have no user as their author: the source is what identifies them.
+- Records created with client credentials have no user as their author: the source is what identifies them. A client tied to an account is the exception (below).
 
 ### 3. Repairers
 
@@ -129,3 +129,13 @@ Rules:
 - Send `name`, `address`, `city`, `country`, `latitude` and `longitude`: the map needs them all.
 - A repairer created this way is **published at once**, without the review that proposals made on the site go through.
 - Nothing checks for duplicates: the hub already lists tens of thousands of repairers. Search before creating, with [`POST /api/v1/repairers/search`](#tag/repairers/POST/api/v1/repairers/search) or by area.
+
+## Entering demonstration data through the API
+
+A company paid to fill the hub with demonstration data can enter it through the API as well as on the site. Its access is an OAuth2 client **tied to its contributor account**, created by the platform administrators on the account's page; the secret is given once.
+
+- The token comes from the client credentials flow, as above, and lasts one hour. It acts for the account: what it creates is the account's, shown with a *Demo* badge, listed in the account's contributions, and removed with it when the demonstration data is purged.
+- Its scopes are those of the contributor role, among them `device.create`, `device.photos.upload` and `repairer.propose`. Anything beyond is refused (`403`).
+- **Models and variants**: the routes above, **without `source`** (refused, `403`). A demonstration barcode starts with `2`, a range kept for in-store use, so that it never names a real product; another is refused (`400`).
+- **Repairers**: [`POST /api/v1/repairers/proposals`](#tag/repairers/POST/api/v1/repairers/proposals). They wait for an administrator's review, as proposals made on the site do; `POST /api/v1/repairers` is refused.
+- Revoking the access, or purging the account, stops new tokens at once; a token already issued runs out within the hour.

@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import {
   Body,
+  ConflictException,
   Controller,
+  Delete,
   Get,
   HttpException,
   HttpStatus,
@@ -30,9 +32,12 @@ import { PermissionsGuard } from 'src/auth/permission.guard';
 import { Permissions } from 'src/auth/permission.decorator';
 import { StorageService } from 'src/storage/storage.service';
 import {
+  ApiAccessStateDto,
   ContributorStatsDto,
+  CreatedApiAccessDto,
   DemoDataReportDto,
   PurgeDemoDataDto,
+  RevokedApiAccessDto,
 } from './demo-data.dto';
 import {
   ContributionsPageDto,
@@ -55,6 +60,7 @@ export class DemoDataController {
     @Inject('DEVICES_SERVICE') private readonly devices: ClientProxy,
     @Inject('REPAIRERS_SERVICE') private readonly repairers: ClientProxy,
     private readonly storage: StorageService,
+    @Inject('AUTH_SERVICE') private readonly auth: ClientProxy,
   ) {}
 
   @UseGuards(FlexibleAuthGuard, PermissionsGuard)
@@ -148,6 +154,60 @@ export class DemoDataController {
   }
 
   @UseGuards(FlexibleAuthGuard, PermissionsGuard)
+  @Permissions('contributor.admin')
+  @ApiBearerAuth()
+  @Version('1')
+  @Get('contributors/:id/api-access')
+  @ApiOperation({ summary: "A contributor's API access, without its secret (admin)" })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({ status: 200, type: ApiAccessStateDto })
+  @ApiResponse({ status: 404, description: 'No contributor account with that id.' })
+  async apiAccess(@Param('id', ParseIntPipe) id: number): Promise<ApiAccessStateDto> {
+    await this.contributorOf(id);
+    return { access: await this.ask('get_account_client', { userId: id }) };
+  }
+
+  @UseGuards(FlexibleAuthGuard, PermissionsGuard)
+  @Permissions('contributor.admin')
+  @ApiBearerAuth()
+  @Version('1')
+  @Post('contributors/:id/api-access')
+  @ApiOperation({
+    summary: 'Give a contributor an API access (admin)',
+    description:
+      'An OAuth2 client acting for the account, with the permissions of its ' +
+      'role: what its tokens create is the contributor’s, marked as ' +
+      'demonstration data and purged with it. The secret is given in this ' +
+      'answer only.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({ status: 201, type: CreatedApiAccessDto })
+  @ApiResponse({ status: 404, description: 'No contributor account with that id.' })
+  @ApiResponse({ status: 409, description: 'The contributor already has one: revoke it first.' })
+  async createApiAccess(@Param('id', ParseIntPipe) id: number): Promise<CreatedApiAccessDto> {
+    await this.contributorOf(id);
+    return this.ask('create_account_client', { userId: id });
+  }
+
+  @UseGuards(FlexibleAuthGuard, PermissionsGuard)
+  @Permissions('contributor.admin')
+  @ApiBearerAuth()
+  @Version('1')
+  @Delete('contributors/:id/api-access')
+  @ApiOperation({
+    summary: "Revoke a contributor's API access (admin)",
+    description: 'A token already issued runs out within the hour.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({ status: 200, type: RevokedApiAccessDto })
+  @ApiResponse({ status: 404, description: 'No contributor account with that id.' })
+  async revokeApiAccess(@Param('id', ParseIntPipe) id: number): Promise<RevokedApiAccessDto> {
+    await this.contributorOf(id);
+    const { deleted } = await this.ask('delete_account_clients', { userIds: [id] });
+    return { revoked: deleted > 0 };
+  }
+
+  @UseGuards(FlexibleAuthGuard, PermissionsGuard)
   @Permissions('demo_data.purge')
   @ApiBearerAuth()
   @Version('1')
@@ -155,8 +215,9 @@ export class DemoDataController {
   @ApiOperation({
     summary: 'Purge the demonstration data and the contributor accounts (admin)',
     description:
-      'Irreversible: take a dump first. Catalogue and what names it go in ' +
-      'one transaction, then the repairers, the files of the photos and ' +
+      'Irreversible: take a dump first. Sessions and API access are cut ' +
+      'first. Catalogue and what names it go in one transaction, then the ' +
+      'repairers, the files of the photos and ' +
       'of the deleted devices’ attachments, and the ' +
       'accounts. A purge stopped on an error is finished by running it again.',
   })
@@ -187,6 +248,7 @@ export class DemoDataController {
     );
     if (!dryRun) {
       await this.step(dryRun, 'sessions', this.users, 'revoke_contributor_sessions', { ids });
+      await this.step(dryRun, 'API access', this.auth, 'delete_account_clients', { userIds: ids });
     }
     const catalogue = await this.step(dryRun, 'catalogue', this.devices, 'purge_demo_catalogue', {
       contributorIds: ids,
@@ -218,6 +280,27 @@ export class DemoDataController {
 
     await this.step(dryRun, 'accounts', this.users, 'purge_contributors', { dryRun: false, ids });
     return { ...report, filesLeft };
+  }
+
+  private async contributorOf(id: number): Promise<void> {
+    const contributors: any[] = await this.ask('get_contributors', {}, this.users);
+    if (!contributors.some((c) => c.id === id)) {
+      throw new NotFoundException('No contributor account with that id');
+    }
+  }
+
+  /** An API access call; oauth-service refuses a second access by name. */
+  private async ask(cmd: string, payload: unknown, client = this.auth): Promise<any> {
+    try {
+      return await firstValueFrom(client.send({ cmd }, payload));
+    } catch (error) {
+      const reason = error?.message ?? 'unknown error';
+      if (reason.includes('already has a client')) {
+        throw new ConflictException('This contributor already has an API access');
+      }
+      this.logger.error(`API access ${cmd} failed`, error?.stack, error);
+      throw new HttpException(reason, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   private async step(
