@@ -8,6 +8,9 @@ import { OrganizationMember } from './organization-member.entity';
 import { OrganizationInvitation } from './organization-invitation.entity';
 import { OrganizationsService } from './organizations.service';
 import { OrganizationsController } from './organizations.controller';
+import { OrganizationRequest } from './organization-request.entity';
+import { OrganizationRequestsService } from './organization-requests.service';
+import { OrganizationRequestsController } from './organization-requests.controller';
 
 @Module({
   imports: [
@@ -15,12 +18,13 @@ import { OrganizationsController } from './organizations.controller';
       Organization,
       OrganizationMember,
       OrganizationInvitation,
+      OrganizationRequest,
       User,
     ]),
     UserModule,
     ConfigModule,
   ],
-  providers: [OrganizationsService],
-  controllers: [OrganizationsController],
+  providers: [OrganizationsService, OrganizationRequestsService],
+  controllers: [OrganizationsController, OrganizationRequestsController],
 })
 export class OrganizationsModule {}

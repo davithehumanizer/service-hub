@@ -7,6 +7,10 @@ import {
   OrganizationsController,
 } from './organizations.controller';
 import { AdminOrganizationsController } from './admin-organizations.controller';
+import {
+  AdminOrganizationRequestsController,
+  OrganizationRequestsController,
+} from './organization-requests.controller';
 
 /** Organizations live in user-management; the tracking routes ask who acts here. */
 @Module({
@@ -15,6 +19,8 @@ import { AdminOrganizationsController } from './admin-organizations.controller';
     OrganizationsController,
     InvitationsController,
     AdminOrganizationsController,
+    OrganizationRequestsController,
+    AdminOrganizationRequestsController,
   ],
   providers: [ActorResolver],
   exports: [ActorResolver],

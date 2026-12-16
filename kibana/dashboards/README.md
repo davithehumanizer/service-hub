@@ -279,7 +279,8 @@ journeys written into device histories, by space and by organization.
 Every event carries `metadata.category: device_tracking`. Those of a signed-in
 user also carry `space` (`personal` or `organization`), `userId`, and
 `organizationCode`, the organization's code prefix, for its space only. None
-carries a nickname, a note, a cost, an e-mail address or a transfer token.
+carries a nickname, a note, a cost, an e-mail address, a transfer token, or
+the message and reason of an organization request.
 
 | Event | Emitted when | Notable fields |
 |-------|--------------|----------------|
@@ -292,6 +293,8 @@ carries a nickname, a note, a cost, an e-mail address or a transfer token.
 | `tracking_transfer_accepted` | An offer is accepted, into a space | `code`, `space` |
 | `tracking_transfer_declined` / `_cancelled` | An offer is declined, or withdrawn | `transferId` (withdrawn only) |
 | `tracking_journey_recorded` | A repair journey writes into its device's history | `journeyId`, `step` (`linked` or `declared`), `entries` |
+| `tracking_organization_requested` | Someone in no organization asks for one | `requestId`, `organizationCode` (the code asked for), `organizationType` |
+| `tracking_organization_request_approved` / `_rejected` | An administrator creates the organization asked for, or refuses it | `requestId`, `organizationCode`, `organizationType`, `emailSent` |
 
 The field names avoid those other events already use with another meaning
 (`status`, `type`, `method`): the indices are mapped dynamically, and a field

@@ -16,6 +16,7 @@ import {
 } from "../services/organizationService";
 import { useMembership } from "../components/Tracking/SpaceSelector";
 import InvitationLinkModal from "../components/Tracking/InvitationLinkModal";
+import OrganizationRequestPanel from "../components/Tracking/OrganizationRequestPanel";
 import { memberName, organizationError } from "../components/Tracking/organizationLabels";
 import { CARD, formatDay } from "../components/Tracking/trackingLabels";
 
@@ -24,6 +25,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /**
  * An organization's team (docs/device-tracking.md §6.8): any member sees
  * who is in it; a manager changes roles, removes members, and invites.
+ * Someone in none asks for one here (§6.16).
  */
 const TrackingOrganization = () => {
   const { t, i18n } = useTranslation();
@@ -105,16 +107,17 @@ const TrackingOrganization = () => {
     });
   };
 
+  // Someone in none may ask for one, or join one by its invitation (§6.16).
   if (!membership) {
     return (
-      <div className="w-full max-w-3xl mx-auto py-8">
-        <section className={`${CARD} px-4 py-10 sm:p-10 text-center space-y-3`}>
-          <span className="material-symbols-outlined text-4xl text-gray-400" aria-hidden="true">
-            apartment
-          </span>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-white">{t("tracking.organization.none.title")}</h1>
-          <p className="text-gray-600 dark:text-gray-400">{t("tracking.organization.none.text")}</p>
-        </section>
+      <div className="w-full max-w-3xl mx-auto py-8 space-y-6">
+        <header className="space-y-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
+            {t("tracking.organization.none.title")}
+          </h1>
+          <p className="text-sm text-gray-600 dark:text-gray-400">{t("tracking.organization.none.text")}</p>
+        </header>
+        <OrganizationRequestPanel />
       </div>
     );
   }
