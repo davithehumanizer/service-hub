@@ -620,12 +620,22 @@ export class RepairMonitorController {
       );
       if (!journey?.ownershipId || !journey.userId) return;
       const { userId, ownershipId, ...record } = journey;
-      await firstValueFrom(
-        this.ownershipService.send(
+      const { entries } = await firstValueFrom(
+        this.ownershipService.send<{ entries: number }>(
           { cmd: 'record_journey_entries' },
           { userId: Number(userId), ownershipId, step, journey: record },
         ),
       );
+      if (entries > 0) {
+        this.fluentLogger.log("Repair journey written into its device's history", {
+          event: 'tracking_journey_recorded',
+          category: 'device_tracking',
+          journeyId,
+          step,
+          entries,
+          userId: Number(userId),
+        });
+      }
     } catch (error) {
       this.logger.warn(
         `Could not write journey ${journeyId} into its device's history: ${error?.message}`,

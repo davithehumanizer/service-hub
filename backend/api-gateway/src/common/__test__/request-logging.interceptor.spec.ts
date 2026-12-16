@@ -11,12 +11,13 @@ describe('RequestLoggingInterceptor', () => {
   let interceptor: RequestLoggingInterceptor;
   let fluentLogger: jest.Mocked<Pick<FluentLoggerService, 'log' | 'error'>>;
 
-  const contextFor = (originalUrl: string, statusCode = 200) =>
+  const contextFor = (originalUrl: string, statusCode = 200, query = {}) =>
     ({
       switchToHttp: () => ({
         getRequest: () => ({
           method: 'GET',
           originalUrl,
+          query,
           ip: '127.0.0.1',
           get: () => 'jest',
         }),
@@ -105,6 +106,24 @@ describe('RequestLoggingInterceptor', () => {
       .subscribe(() => {
         expect(fluentLogger.log).toHaveBeenCalled();
         done();
+      });
+  });
+
+  it('skips the automatic refreshes of a tracking dashboard, not its first read', (done) => {
+    const url = '/api/v1/tracking/dashboard?space=organization';
+    interceptor
+      .intercept(
+        contextFor(`${url}&refresh=auto`, 200, { space: 'organization', refresh: 'auto' }),
+        handlerOf(of('ok')),
+      )
+      .subscribe(() => {
+        expect(fluentLogger.log).not.toHaveBeenCalled();
+        interceptor
+          .intercept(contextFor(url, 200, { space: 'organization' }), handlerOf(of('ok')))
+          .subscribe(() => {
+            expect(fluentLogger.log).toHaveBeenCalledTimes(1);
+            done();
+          });
       });
   });
 

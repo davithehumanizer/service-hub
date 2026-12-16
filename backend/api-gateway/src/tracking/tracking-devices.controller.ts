@@ -36,7 +36,13 @@ import {
   UpdateTrackedDeviceDto,
 } from './dto/tracked-device.dto';
 import { ChangeStatusDto } from './dto/device-event.dto';
-import { callService, localeOf, NOT_SIGNED_IN, User } from './tracking-rpc';
+import {
+  byWhom,
+  callService,
+  localeOf,
+  NOT_SIGNED_IN,
+  User,
+} from './tracking-rpc';
 import { ActorResolver } from 'src/organizations/actor';
 
 type Stored = Omit<TrackedDeviceDto, 'model' | 'variant' | 'space'> & {
@@ -88,9 +94,11 @@ export class TrackingDevicesController {
   ): Promise<TrackedDeviceDto> {
     const actor = await this.actors.of(req);
     const { typed, space, ...given } = body;
+    const byHand =
+      given.modelId == null && given.deviceId == null ? typed : undefined;
     const { modelId, deviceId } = await this.resolver.resolve(
-      given.modelId == null && given.deviceId == null && typed
-        ? { modelId: await this.modelOfTyped(typed, authorOf(req)) }
+      byHand
+        ? { modelId: await this.modelOfTyped(byHand, authorOf(req)) }
         : given,
     );
     const device = await this.call<Stored>('tracking_register_device', {
@@ -99,6 +107,15 @@ export class TrackingDevicesController {
       device: { ...given, modelId, deviceId },
     });
     const [withModel] = await this.withModels([device], acceptLanguage);
+    this.logger.log('Device registered for tracking', {
+      event: 'tracking_device_registered',
+      ...byWhom(actor, withModel.space),
+      code: withModel.code,
+      modelEntry: byHand ? 'typed' : 'catalogue',
+      modelId,
+      brand: withModel.model?.brand ?? null,
+      productCategory: withModel.model?.categories?.[0]?.canonicalName ?? null,
+    });
     return withModel;
   }
 
@@ -210,11 +227,13 @@ export class TrackingDevicesController {
   ): Promise<TrackedDeviceDto> {
     const actor = await this.actors.of(req);
     const changes: UpdateTrackedDeviceDto = { ...body };
-    if (body.modelId != null || body.deviceId != null) {
-      const current = await this.call<Stored>('tracking_get_device', {
-        code,
-        actor,
-      });
+    const newModel = body.modelId != null || body.deviceId != null;
+    // Read first to tell a passport opened or closed from one left as it was.
+    const current =
+      newModel || body.passportPublic !== undefined
+        ? await this.call<Stored>('tracking_get_device', { code, actor })
+        : null;
+    if (current && newModel) {
       if (body.deviceId != null) {
         // A variant of the model given, or of the device's own.
         Object.assign(
@@ -236,6 +255,18 @@ export class TrackingDevicesController {
       changes,
     });
     const [withModel] = await this.withModels([device], acceptLanguage);
+    if (current && device.passportPublic !== current.passportPublic) {
+      this.logger.log(
+        device.passportPublic ? 'Passport made public' : 'Passport made private',
+        {
+          event: device.passportPublic
+            ? 'tracking_passport_published'
+            : 'tracking_passport_unpublished',
+          ...byWhom(actor, withModel.space),
+          code: device.code,
+        },
+      );
+    }
     return withModel;
   }
 
@@ -258,12 +289,27 @@ export class TrackingDevicesController {
     @Body() body: ChangeStatusDto,
     @Headers('accept-language') acceptLanguage?: string,
   ): Promise<TrackedDeviceDto> {
+    const actor = await this.actors.of(req);
+    // Read first: the same status changes nothing, and is no change to log.
+    const before = await this.call<Stored>('tracking_get_device', {
+      code,
+      actor,
+    });
     const device = await this.call<Stored>('tracking_change_status', {
       code,
-      actor: await this.actors.of(req),
+      actor,
       status: body.status,
     });
     const [withModel] = await this.withModels([device], acceptLanguage);
+    if (device.status !== before.status) {
+      this.logger.log('Tracked device status changed', {
+        event: 'tracking_status_changed',
+        ...byWhom(actor, withModel.space),
+        code: device.code,
+        fromStatus: before.status,
+        toStatus: device.status,
+      });
+    }
     return withModel;
   }
 

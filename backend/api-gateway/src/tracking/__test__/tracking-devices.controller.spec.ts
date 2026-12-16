@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { HttpStatus } from '@nestjs/common';
+import { HttpStatus, Logger } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { of, throwError } from 'rxjs';
@@ -37,6 +37,10 @@ describe('TrackingDevicesController', () => {
     serialNumber: 'F17',
     status: 'in_use',
   };
+
+  const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+  const logged = (event: string) =>
+    log.mock.calls.find(([, data]) => (data as { event?: string })?.event === event)?.[1];
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -154,6 +158,54 @@ describe('TrackingDevicesController', () => {
     expect(resolver.resolve).toHaveBeenCalledWith({ modelId: 1, deviceId: 8 });
   });
 
+  it('logs a registration, from the catalogue or typed in, and nothing the holder wrote', async () => {
+    resolver.resolve.mockResolvedValue({ modelId: 1, deviceId: 7 });
+    resolver.models.mockResolvedValue([{ ...iphone, categories: [{ canonicalName: 'Mobile', name: 'Mobile' }] }]);
+    ownership.send.mockReturnValue(of({ ...stored, nickname: 'Window phone' }));
+
+    await controller.register(user, { deviceId: 7, nickname: 'Window phone' } as RegisterTrackedDeviceDto);
+
+    expect(logged('tracking_device_registered')).toEqual({
+      event: 'tracking_device_registered',
+      category: 'device_tracking',
+      space: 'personal',
+      userId: 42,
+      organizationCode: null,
+      code: 'SH-7K3F9Q',
+      modelEntry: 'catalogue',
+      modelId: 1,
+      brand: 'Apple',
+      productCategory: 'Mobile',
+    });
+
+    log.mockClear();
+    devices.send.mockReturnValue(of({ created: true, model: { id: 9 } }));
+    resolver.resolve.mockResolvedValue({ modelId: 9, deviceId: null });
+    resolver.models.mockResolvedValue([]);
+    ownership.send.mockReturnValue(of({ ...stored, modelId: 9, deviceId: null }));
+    await controller.register(user, { typed: { brand: 'Fairphone', name: '5' } });
+    expect(logged('tracking_device_registered')).toMatchObject({ modelEntry: 'typed', modelId: 9, brand: null, productCategory: null });
+  });
+
+  it('logs a passport opened or closed, not one left as it was', async () => {
+    const answer = (before: boolean, after: boolean) =>
+      ownership.send.mockImplementation(({ cmd }) =>
+        of({ ...stored, passportPublic: cmd === 'tracking_get_device' ? before : after }),
+      );
+    answer(false, true);
+    await controller.update(user, 'sh7k3f9q', { passportPublic: true });
+    expect(logged('tracking_passport_published')).toMatchObject({ code: 'SH-7K3F9Q', space: 'personal' });
+
+    answer(true, false);
+    await controller.update(user, 'SH-7K3F9Q', { passportPublic: false });
+    expect(logged('tracking_passport_unpublished')).toMatchObject({ code: 'SH-7K3F9Q' });
+
+    log.mockClear();
+    answer(true, true);
+    await controller.update(user, 'SH-7K3F9Q', { passportPublic: true });
+    expect(logged('tracking_passport_published')).toBeUndefined();
+  });
+
   it('changes a serial number without reading the device first', async () => {
     ownership.send.mockReturnValue(of(stored));
     await controller.update(user, 'SH-7K3F9Q', { serialNumber: null });
@@ -182,6 +234,7 @@ describe('TrackingDevicesController', () => {
     );
     expect(device).toMatchObject({ code: 'RC-7K3F9Q', space: 'organization' });
     expect(device).not.toHaveProperty('organizationId');
+    expect(logged('tracking_device_registered')).toMatchObject({ space: 'organization', organizationCode: 'RC' });
 
     ownership.send.mockReset();
     ownership.send.mockImplementation(({ cmd }) =>

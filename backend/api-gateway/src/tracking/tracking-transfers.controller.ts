@@ -34,7 +34,7 @@ import {
   TransferRefDto,
   TransfersQueryDto,
 } from './dto/transfer.dto';
-import { callService, localeOf, NOT_SIGNED_IN, User, userOf } from './tracking-rpc';
+import { byWhom, callService, localeOf, NOT_SIGNED_IN, User, userOf } from './tracking-rpc';
 
 /** A transfer as ownership-service gives it. */
 type Stored = Omit<TransferDto, 'model' | 'from'> & {
@@ -90,12 +90,20 @@ export class TrackingTransfersController {
     @Body() body: CreateTransferDto,
     @Headers('accept-language') acceptLanguage?: string,
   ): Promise<SentTransferDto> {
+    const actor = await this.actors.of(req);
     const issued = await this.call<Issued>('tracking_transfer_create', {
       code,
-      actor: await this.actors.of(req),
+      actor,
       toEmail: body.email,
     });
-    return this.send(issued, acceptLanguage, true);
+    const sent = await this.send(issued, acceptLanguage, true);
+    this.logger.log('Tracked device offered', {
+      event: 'tracking_transfer_offered',
+      ...byWhom(actor, issued.transfer.from.organizationId ? 'organization' : 'personal'),
+      code: issued.transfer.code,
+      emailSent: sent.emailSent,
+    });
+    return sent;
   }
 
   @Permissions('tracking.use')
@@ -131,10 +139,15 @@ export class TrackingTransfersController {
   @ApiResponse({ status: 403, description: NOT_SIGNED_IN })
   @ApiResponse({ status: 404, description: NO_TRANSFER })
   async cancel(@Request() req: User, @Param('id', ParseUUIDPipe) id: string) {
-    return this.call('tracking_transfer_cancel', {
-      id,
-      actor: await this.actors.of(req),
+    const actor = await this.actors.of(req);
+    const result = await this.call('tracking_transfer_cancel', { id, actor });
+    this.logger.log('Tracked device offer withdrawn', {
+      event: 'tracking_transfer_cancelled',
+      category: 'device_tracking',
+      userId: actor.userId,
+      transferId: id,
     });
+    return result;
   }
 
   @Permissions('tracking.use')
@@ -218,12 +231,18 @@ export class TrackingTransfersController {
   @ApiResponse({ status: 410, description: 'TRANSFER_CLOSED or TRANSFER_EXPIRED.' })
   async accept(@Request() req: User, @Body() body: AcceptTransferDto): Promise<AcceptedTransferDto> {
     const actor = await this.actors.of(req);
-    return this.call('tracking_transfer_accept', {
+    const accepted = await this.call<AcceptedTransferDto>('tracking_transfer_accept', {
       ref: this.ref(body),
       actor,
       email: (await this.account(actor.userId))?.email ?? '',
       space: body.space,
     });
+    this.logger.log('Tracked device offer accepted', {
+      event: 'tracking_transfer_accepted',
+      ...byWhom(actor, accepted.space),
+      code: accepted.code,
+    });
+    return accepted;
   }
 
   @Permissions('tracking.use')
@@ -236,10 +255,17 @@ export class TrackingTransfersController {
   @ApiResponse({ status: 404, description: 'No such offer.' })
   @ApiResponse({ status: 410, description: 'TRANSFER_CLOSED or TRANSFER_EXPIRED.' })
   async decline(@Request() req: User, @Body() body: TransferRefDto) {
-    return this.call('tracking_transfer_decline', {
+    const userId = userOf(req);
+    const result = await this.call('tracking_transfer_decline', {
       ref: this.ref(body),
-      email: (await this.account(userOf(req)))?.email ?? '',
+      email: (await this.account(userId))?.email ?? '',
     });
+    this.logger.log('Tracked device offer declined', {
+      event: 'tracking_transfer_declined',
+      category: 'device_tracking',
+      userId,
+    });
+    return result;
   }
 
   /** The email offering it, and the link: a failed email leaves the offer standing. */

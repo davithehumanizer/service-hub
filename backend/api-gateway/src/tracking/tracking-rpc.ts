@@ -2,6 +2,7 @@ import { HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { StorageService } from 'src/storage/storage.service';
+import type { Actor } from 'src/organizations/actor';
 
 export type User = { user?: { id?: number; sub?: string } };
 
@@ -22,6 +23,17 @@ export const userOf = (req: User): number => {
   }
   return id;
 };
+
+/** Who acted, as a device tracking log event carries it: an organization by its code. */
+export const byWhom = (actor: Actor, space: string) => ({
+  category: 'device_tracking',
+  space,
+  userId: actor.userId,
+  organizationCode: space === 'organization' ? actor.organizationCode : null,
+});
+
+/** Parts given a second life, as the dashboard counts them. */
+export const REUSED_PARTS = ['reused', 'refurbished'];
 
 /** The language of the request, for what a service writes in it. */
 export const localeOf = (acceptLanguage?: string) =>
