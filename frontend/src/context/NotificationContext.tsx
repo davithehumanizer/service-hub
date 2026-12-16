@@ -58,15 +58,18 @@ import React, {
     return (
       <NotificationContext.Provider value={{ showNotification }}>
         {children}
-        {notifications.map((notification) => (
-          <Notification
-            key={notification.id}
-            message={notification.message}
-            type={notification.type}
-            duration={notification.duration}
-            onClose={() => removeNotification(notification.id)}
-          />
-        ))}
+        {/* Stacked: two in a row would otherwise cover each other. */}
+        <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 flex flex-col items-center space-y-2">
+          {notifications.map((notification) => (
+            <Notification
+              key={notification.id}
+              message={notification.message}
+              type={notification.type}
+              duration={notification.duration}
+              onClose={() => removeNotification(notification.id)}
+            />
+          ))}
+        </div>
       </NotificationContext.Provider>
     );
   };
