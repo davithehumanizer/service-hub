@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { Logger } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { of, throwError } from 'rxjs';
@@ -57,6 +58,10 @@ describe('TrackingTransfersController', () => {
     ...over,
   });
   const model = { id: 1, brand: 'Apple', name: 'iPhone 14' };
+
+  const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+  const logged = (event: string) =>
+    log.mock.calls.find(([, data]) => (data as { event?: string })?.event === event)?.[1];
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -129,6 +134,39 @@ describe('TrackingTransfersController', () => {
     ownership.send.mockReturnValue(of({ success: true }));
     expect(await controller.cancel(user, 't1')).toEqual({ success: true });
     expect(ownership.send).toHaveBeenLastCalledWith({ cmd: 'tracking_transfer_cancel' }, { id: 't1', actor });
+  });
+
+  it('logs each step of an offer, never an address nor a token', async () => {
+    membership = atelier;
+    ownership.send.mockReturnValue(of({ transfer: stored(), token: 'tok' }));
+    await controller.create(user, 'TST-Z9XWRW', { email: 'sam@example.org' });
+    expect(logged('tracking_transfer_offered')).toEqual({
+      event: 'tracking_transfer_offered',
+      category: 'device_tracking',
+      space: 'organization',
+      userId: 42,
+      organizationCode: 'TST',
+      code: 'TST-Z9XWRW',
+      emailSent: true,
+    });
+
+    ownership.send.mockReturnValue(of({ success: true }));
+    await controller.cancel(user, 't1');
+    expect(logged('tracking_transfer_cancelled')).toEqual(
+      expect.objectContaining({ userId: 42, transferId: 't1' }),
+    );
+
+    ownership.send.mockReturnValue(of({ code: 'TST-Z9XWRW', space: 'personal' }));
+    await controller.accept(user, { token: 'tok', space: 'personal' });
+    expect(logged('tracking_transfer_accepted')).toMatchObject({ space: 'personal', organizationCode: null, code: 'TST-Z9XWRW' });
+
+    ownership.send.mockReturnValue(of({ success: true }));
+    await controller.decline(user, { token: 'tok' });
+    expect(logged('tracking_transfer_declined')).toMatchObject({ category: 'device_tracking', userId: 42 });
+
+    const everything = JSON.stringify(log.mock.calls);
+    expect(everything).not.toContain('@example.org');
+    expect(everything).not.toContain('tok"');
   });
 
   it('lists the offers to the account’s address, with who offers each', async () => {

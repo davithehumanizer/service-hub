@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { HttpException, HttpStatus, StreamableFile } from '@nestjs/common';
+import { HttpException, HttpStatus, Logger, StreamableFile } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { RpcException } from '@nestjs/microservices';
 import { of, throwError } from 'rxjs';
@@ -104,6 +104,27 @@ describe('PassportsController', () => {
     // The model's id and the organization's stay inside.
     expect(JSON.stringify(passport)).not.toContain(ORG);
     expect(passport).not.toHaveProperty('modelId');
+  });
+
+  it('logs a view of a public passport, and not of one refused', async () => {
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    ownership.send.mockReturnValue(of(stored));
+    await controller.get('rc-7k3f9q');
+    expect(log).toHaveBeenCalledWith('Public passport viewed', {
+      event: 'tracking_passport_viewed',
+      category: 'device_tracking',
+      code: 'RC-7K3F9Q',
+      deviceStatus: 'ready_for_sale',
+      interventions: 1,
+    });
+
+    log.mockClear();
+    ownership.send.mockReturnValue(
+      throwError(() => new RpcException({ message: 'PASSPORT_NOT_FOUND', status: 404 }).getError()),
+    );
+    await controller.get('SH-AAAAAA').catch(() => undefined);
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
   });
 
   it('asks no names when nothing was verified, and shows a model gone from the catalogue as unknown', async () => {

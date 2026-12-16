@@ -18,6 +18,15 @@ export class DashboardQueryDto {
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'since must be a day, 2026-11-01' })
   since?: string;
+
+  @ApiPropertyOptional({
+    enum: ['auto'],
+    description:
+      'An automatic re-read, as a display screen does every 15 s: answered alike, and left out of the request logs.',
+  })
+  @IsOptional()
+  @IsIn(['auto'])
+  refresh?: 'auto';
 }
 
 export class DashboardStatusChangeDto {

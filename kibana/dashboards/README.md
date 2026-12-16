@@ -268,7 +268,40 @@ Frontend-only actions, filtered on `message` (they never reach a controller):
 | Repairers Reported | Data table | `metadata.event: repairer_reported` |
 | Assistant Opened by Locale | Donut | `message: "[Frontend] assistant_opened"`, split by `metadata.locale.keyword` |
 
-## Step 8: Export Dashboards
+## Step 8: Dashboard 7 - Device Tracking
+
+**Ready to import**: `device-tracking-dashboard.ndjson`, in this folder, the
+same way as dashboards 5 and 6 (it binds to the same `api-gateway-*` data
+view). 16 panels: devices registered, interventions and the parts they gave a
+second life, statuses reached, transfers, public passports and the repair
+journeys written into device histories, by space and by organization.
+
+Every event carries `metadata.category: device_tracking`. Those of a signed-in
+user also carry `space` (`personal` or `organization`), `userId`, and
+`organizationCode`, the organization's code prefix, for its space only. None
+carries a nickname, a note, a cost, an e-mail address or a transfer token.
+
+| Event | Emitted when | Notable fields |
+|-------|--------------|----------------|
+| `tracking_device_registered` | A device is registered | `code`, `modelEntry` (`catalogue` or `typed`), `modelId`, `brand`, `productCategory` (the category's canonical name) |
+| `tracking_event_added` | An intervention is added | `eventType`, `parts`, `partsReused` (reused or refurbished, as the in-app dashboard counts them) |
+| `tracking_status_changed` | A holder changes a status, by itself or with an intervention, to another one | `code`, `fromStatus`, `toStatus` |
+| `tracking_passport_published` / `_unpublished` | A passport is opened to anyone, or closed | `code` |
+| `tracking_passport_viewed` | A public passport is read, without an account | `code`, `deviceStatus`, `interventions` |
+| `tracking_transfer_offered` | A device is offered to someone | `code`, `emailSent` |
+| `tracking_transfer_accepted` | An offer is accepted, into a space | `code`, `space` |
+| `tracking_transfer_declined` / `_cancelled` | An offer is declined, or withdrawn | `transferId` (withdrawn only) |
+| `tracking_journey_recorded` | A repair journey writes into its device's history | `journeyId`, `step` (`linked` or `declared`), `entries` |
+
+The field names avoid those other events already use with another meaning
+(`status`, `type`, `method`): the indices are mapped dynamically, and a field
+holding a number in one event and a word in another breaks its panels.
+
+> **The display mode's refreshes are not logged.** A dashboard left on a screen
+> re-reads itself every 15 s; those requests say `refresh=auto` and the request
+> logger skips them. Its first read stays, so a screen switched on shows once.
+
+## Step 9: Export Dashboards
 
 After creating dashboards manually:
 
