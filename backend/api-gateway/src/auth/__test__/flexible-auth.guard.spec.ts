@@ -3,7 +3,11 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 /* eslint-disable @typescript-eslint/require-await */
-import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ClientProxy } from '@nestjs/microservices';
 import { of, throwError } from 'rxjs';
@@ -148,6 +152,88 @@ describe('FlexibleAuthGuard', () => {
       expect(context.switchToHttp().getRequest().user).toEqual({
         role: 'guest',
       });
+    });
+  });
+
+  describe('logs', () => {
+    let log: jest.SpyInstance;
+    let warn: jest.SpyInstance;
+
+    beforeEach(() => {
+      log = jest
+        .spyOn(Logger.prototype, 'log')
+        .mockImplementation(() => undefined);
+      warn = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('writes nothing for a signed-in user, and never their e-mail', async () => {
+      const user = { id: 1, email: 'someone@example.org', role: 'user' };
+      jest
+        .spyOn(AuthGuard('jwt').prototype, 'canActivate')
+        .mockImplementationOnce(async (context: ExecutionContext) => {
+          const req = context.switchToHttp().getRequest();
+          req.user = guard.handleRequest(null, user, { name: 'jwt' }, context);
+          return true;
+        });
+
+      await expect(
+        guard.canActivate(mockContext('Bearer valid_jwt_token')),
+      ).resolves.toBe(true);
+      expect(log).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('writes nothing for an OAuth2 token, refused by the JWT strategy first', async () => {
+      jest
+        .spyOn(AuthGuard('jwt').prototype, 'canActivate')
+        .mockImplementationOnce(async () => {
+          throw new UnauthorizedException('invalid algorithm');
+        });
+      jest
+        .spyOn(authService, 'send')
+        .mockReturnValueOnce(of({ active: true, client: 'test_client' }));
+
+      await expect(
+        guard.canActivate(mockContext('Bearer oauth_token')),
+      ).resolves.toBe(true);
+      expect(log).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('writes nothing for a guest', async () => {
+      jest
+        .spyOn(AuthGuard('jwt').prototype, 'canActivate')
+        .mockImplementationOnce(async (context: ExecutionContext) => {
+          const req = context.switchToHttp().getRequest();
+          req.user = guard.handleRequest(
+            null,
+            false,
+            new Error('No auth token'),
+            context,
+          );
+          return true;
+        });
+
+      await expect(guard.canActivate(mockContext())).resolves.toBe(true);
+      expect(log).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('warns of an unexpected authentication failure', async () => {
+      jest
+        .spyOn(AuthGuard('jwt').prototype, 'canActivate')
+        .mockImplementationOnce(async () => {
+          throw new Error('strategy unavailable');
+        });
+
+      await guard.canActivate(mockContext());
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('strategy unavailable'),
+      );
     });
   });
 
