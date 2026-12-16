@@ -82,6 +82,13 @@ export class PassportsController {
         : {},
     ]);
     const model = models[0];
+    this.logger.log('Public passport viewed', {
+      event: 'tracking_passport_viewed',
+      category: 'device_tracking',
+      code: passport.code,
+      deviceStatus: passport.status,
+      interventions: passport.interventions,
+    });
     return {
       code: passport.code,
       brand: model?.brand || null,

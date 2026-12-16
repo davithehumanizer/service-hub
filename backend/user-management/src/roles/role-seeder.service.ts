@@ -38,6 +38,8 @@ const permissionsUser = [
   'repairer.propose',
   // device tracking: one's own devices, their history (docs/device-tracking.md)
   'tracking.use',
+  // ask for an organization, which an administrator creates (docs/device-tracking.md §6.16)
+  'organization.request',
 ];
 
 const permissionsRepairer = [...permissionsUser, 'repairer.profile.manage'];

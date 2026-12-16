@@ -25,6 +25,14 @@ const UNLOGGED_ROUTES = [
   /^\/api\/v\d+\/identification\/handoff\/[^/]+\/status$/,
 ];
 
+/**
+ * A tracking dashboard left on a screen re-reads itself every 15 s, all day:
+ * its first read is logged, not the refreshes, which say `refresh=auto`.
+ */
+const isAutoRefresh = (path: string, query: Request['query'] | undefined) =>
+  /^\/api\/v\d+\/tracking\/dashboard$/.test(path) &&
+  query?.refresh === 'auto';
+
 @Injectable()
 export class RequestLoggingInterceptor implements NestInterceptor {
   private readonly logger = new Logger(RequestLoggingInterceptor.name);
@@ -38,7 +46,10 @@ export class RequestLoggingInterceptor implements NestInterceptor {
     const { method, originalUrl, ip } = request;
 
     const path = originalUrl.split('?')[0];
-    if (UNLOGGED_ROUTES.some((route) => route.test(path))) {
+    if (
+      UNLOGGED_ROUTES.some((route) => route.test(path)) ||
+      isAutoRefresh(path, request.query)
+    ) {
       return next.handle();
     }
 

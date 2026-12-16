@@ -431,6 +431,17 @@ describe('RepairMonitorController (api-gateway)', () => {
         { cmd: 'record_journey_entries' },
         { userId: 42, ownershipId: 'own-1', step: 'linked', journey },
       );
+      expect(mockFluentLogger.log).toHaveBeenCalledWith(
+        "Repair journey written into its device's history",
+        {
+          event: 'tracking_journey_recorded',
+          category: 'device_tracking',
+          journeyId: 'j-1',
+          step: 'linked',
+          entries: 1,
+          userId: 42,
+        },
+      );
     });
 
     it('writes nothing in a history for a journey about no personal device', async () => {
@@ -566,6 +577,11 @@ describe('RepairMonitorController (api-gateway)', () => {
         { user: { id: 42 } },
       );
 
+      // Nothing new written (an archived device, or already there): no event.
+      expect(mockFluentLogger.log).not.toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ event: 'tracking_journey_recorded' }),
+      );
       expect(mockOwnershipProxy.send).toHaveBeenCalledWith(
         { cmd: 'record_journey_entries' },
         {

@@ -330,11 +330,14 @@ export const trackingService = {
     }
   },
 
-  /** A space at a glance; an organization's impact since `since`, 30 days ago by default. */
-  dashboard: async (space: Space, since?: string): Promise<Dashboard> => {
+  /**
+   * A space at a glance; an organization's impact since `since`, 30 days ago
+   * by default. `refresh`: an automatic re-read, left out of the request logs.
+   */
+  dashboard: async (space: Space, since?: string, refresh = false): Promise<Dashboard> => {
     try {
       const response = await api.get(`${API_URL}/v1/tracking/dashboard`, {
-        params: { space, since },
+        params: { space, since, refresh: refresh ? "auto" : undefined },
         headers: locale(),
       });
       return response.data;

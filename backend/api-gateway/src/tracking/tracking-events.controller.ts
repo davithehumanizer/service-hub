@@ -33,15 +33,19 @@ import {
 } from './dto/device-event.dto';
 import { StorageService } from 'src/storage/storage.service';
 import {
+  byWhom,
   callService,
   deleteFiles,
   NOT_SIGNED_IN,
+  REUSED_PARTS,
   User,
 } from './tracking-rpc';
 import { ActorResolver } from 'src/organizations/actor';
 
 /** A holder, as ownership-service records a transfer: one of the two. */
 type Holder = { userId?: number; organizationId?: string };
+/** A device as it stands, for its status. */
+type Held = { code: string; status: string };
 
 const NO_DEVICE = 'No such device within the signed-in user’s reach.';
 
@@ -84,11 +88,37 @@ export class TrackingEventsController {
     @Param('code') code: string,
     @Body() body: CreateDeviceEventDto,
   ): Promise<DeviceEventDto> {
-    return this.call('tracking_add_event', {
+    const actor = await this.actors.of(req);
+    // Read first when it may change the status: the same one is no change.
+    const before = body.status
+      ? await this.call<Held>('tracking_get_device', { code, actor })
+      : null;
+    const event = await this.call<DeviceEventDto>('tracking_add_event', {
       code,
-      actor: await this.actors.of(req),
+      actor,
       event: body,
     });
+    const parts = body.parts ?? [];
+    // An organization's entries are the verified ones.
+    const space = event.source === 'verified' ? 'organization' : 'personal';
+    this.logger.log('Intervention added to a tracked device', {
+      event: 'tracking_event_added',
+      ...byWhom(actor, space),
+      eventType: event.type,
+      parts: parts.length,
+      partsReused: parts.filter((p) => REUSED_PARTS.includes(p.condition ?? ''))
+        .length,
+    });
+    if (before && body.status !== before.status) {
+      this.logger.log('Tracked device status changed', {
+        event: 'tracking_status_changed',
+        ...byWhom(actor, space),
+        code: before.code,
+        fromStatus: before.status,
+        toStatus: body.status,
+      });
+    }
+    return event;
   }
 
   @Permissions('tracking.use')

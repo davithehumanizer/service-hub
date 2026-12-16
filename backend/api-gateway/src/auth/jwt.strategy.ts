@@ -20,11 +20,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
   // eslint-disable-next-line @typescript-eslint/require-await
   async validate(payload: any) {
-    console.log('JwtStrategy: validate method called with payload:', payload);
-
     // Check if this is an OAuth2 client credentials token (has 'sub' and 'scope')
     if (payload.sub && payload.scope && !payload.email) {
-      console.log('JwtStrategy: Detected OAuth2 client credentials token');
       // Return a structure that the FlexibleAuthGuard can recognize
       // We'll set client and scope on the request in the guard
       return {
@@ -35,8 +32,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     // Otherwise, it's a regular user JWT
-    console.log('JwtStrategy: Detected user JWT token');
-
     return {
       id: payload.id ?? payload.sub,
       email: payload.email,

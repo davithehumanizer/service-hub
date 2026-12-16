@@ -2389,7 +2389,45 @@
         "INVITATION_CLOSED": "Diese Einladung wurde bereits beantwortet oder zurückgezogen.",
         "INVITATION_FOR_ANOTHER_EMAIL": "Diese Einladung gilt für eine andere E-Mail-Adresse.",
         "ORGANIZATION_CODE_TAKEN": "Dieser Code gehört bereits einer anderen Organisation.",
-        "ORGANIZATION_CODE_INVALID": "2 bis 6 Buchstaben oder Ziffern, außer SH."
+        "ORGANIZATION_CODE_INVALID": "2 bis 6 Buchstaben oder Ziffern, außer SH.",
+        "REQUEST_ALREADY_PENDING": "Sie haben bereits einen Antrag, der auf eine Administration wartet.",
+        "ORGANIZATION_CODE_REQUESTED": "Ein anderer Antrag beansprucht dieses Kürzel bereits.",
+        "REQUEST_NOT_FOUND": "Dieser Antrag existiert nicht mehr.",
+        "REQUEST_CLOSED": "Über diesen Antrag wurde bereits entschieden.",
+        "ORGANIZATION_NAME_REQUIRED": "Geben Sie den Namen der Organisation an.",
+        "ORGANIZATION_CITY_REQUIRED": "Geben Sie den Ort an.",
+        "ORGANIZATION_TYPE_INVALID": "Wählen Sie eine Art."
+      },
+      "request": {
+        "title": "Eine Organisation beantragen",
+        "intro": "Eine Organisation verfolgt ihre Geräte im Team, und ihr Name erscheint auf deren öffentlichen Pässen. Eine Administratorin oder ein Administrator des Service Hub prüft jeden Antrag.",
+        "fields": {
+          "name": "Name",
+          "code": "Kürzel",
+          "type": "Art",
+          "city": "Ort",
+          "website": "Website",
+          "vatNumber": "USt-IdNr.",
+          "message": "Nachricht an die Administration"
+        },
+        "optional": "optional",
+        "types": {
+          "repair_workshop": "Reparaturwerkstatt",
+          "refurbisher": "Aufbereitungszentrum",
+          "reuse_shop": "Gebrauchtwarenkaufhaus",
+          "other": "Andere"
+        },
+        "prefilled": "Aus Ihrem Reparaturprofil übernommen.",
+        "codeWarning": "Dieses Kürzel steht am Anfang des Codes jedes Ihrer Geräte und auf deren Etiketten. Es kann nie mehr geändert werden.",
+        "codeChecking": "Das Kürzel wird geprüft…",
+        "codeAvailable": "Dieses Kürzel ist frei.",
+        "send": "Antrag senden",
+        "sent": "Antrag gesendet. Sie erhalten eine E-Mail, sobald die Administration entschieden hat.",
+        "pendingTitle": "Ihr Antrag wartet",
+        "pendingText": "Gesendet am {{date}}. Die Administration legt die Organisation an oder teilt Ihnen per E-Mail mit, warum nicht.",
+        "rejectedTitle": "Ihr Antrag wurde nicht angenommen",
+        "rejectedReason": "Angegebener Grund: {{reason}}",
+        "rejectedAgain": "Sie können ihn korrigieren und erneut senden."
       }
     },
     "invitation": {
@@ -2527,7 +2565,21 @@
       "renameTitle": "Organisation umbenennen",
       "inviteTitle": "Verantwortliche Person für {{name}} einladen",
       "codeStays": "Ihr Kürzel, {{code}}, bleibt.",
-      "save": "Speichern"
+      "save": "Speichern",
+      "requests": {
+        "title": "Offene Anträge",
+        "none": "Kein Antrag wartet.",
+        "by": "Beantragt von {{who}} am {{date}}",
+        "approve": "Annehmen",
+        "reject": "Ablehnen",
+        "approveTitle": "{{name}} anlegen",
+        "approveText": "{{who}} wird die verantwortliche Person, ohne Einladung. Das Kürzel kann danach nie mehr geändert werden.",
+        "rejectTitle": "Antrag für {{name}} ablehnen",
+        "reason": "Grund, an die antragstellende Person gesendet (optional)",
+        "approved": "{{name}} ist angelegt, mit {{who}} als verantwortlicher Person.",
+        "rejected": "Der Antrag ist abgelehnt.",
+        "emailLost": "Die E-Mail an die antragstellende Person ist nicht abgegangen: Benachrichtigen Sie sie selbst."
+      }
     },
     "label": {
       "title": "Etikett des Geräts",
@@ -2653,7 +2705,14 @@
       "co2On_other": "Geschätzt anhand von {{count}} Geräten von {{total}}.",
       "co2Estimate": "Eine Schätzung auf Grundlage von Durchschnittswerten je Kategorie.",
       "partsReused": "Wiederverwendete Teile",
-      "partsReusedHint": "Wiederverwendet oder generalüberholt."
+      "partsReusedHint": "Wiederverwendet oder generalüberholt.",
+      "askOrganization": {
+        "title": "Sind Sie eine Reparaturwerkstatt, ein Aufbereitungszentrum, ein Gebrauchtwarenkaufhaus?",
+        "text": "Beantragen Sie eine Organisation, um Ihre Geräte im Team zu verfolgen.",
+        "button": "Eine Organisation beantragen",
+        "pending": "Ihr Antrag für {{name}} wartet auf die Administration.",
+        "see": "Ihren Antrag ansehen"
+      }
     },
     "display": {
       "since": "Wirkung seit dem {{date}}",

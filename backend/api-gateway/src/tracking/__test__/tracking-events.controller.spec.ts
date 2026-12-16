@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { HttpStatus } from '@nestjs/common';
+import { HttpStatus, Logger } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { of, throwError } from 'rxjs';
@@ -27,6 +27,10 @@ describe('TrackingEventsController', () => {
   const storage = { deleteFile: jest.fn() };
   const resolver = { resolve: jest.fn(), models: jest.fn(), variants: jest.fn() };
   const user = { user: { id: 42 } };
+
+  const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+  const logged = (event: string) =>
+    log.mock.calls.find(([, data]) => (data as { event?: string })?.event === event)?.[1];
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -57,6 +61,57 @@ describe('TrackingEventsController', () => {
       { cmd: 'tracking_add_event' },
       { code: 'SH-7K3F9Q', actor, event: body },
     );
+  });
+
+  it('logs an intervention by its type and parts, never its text nor its cost', async () => {
+    ownership.send.mockReturnValue(of({ id: 'e1', type: 'repair', source: 'verified' }));
+    await controller.add(user, 'rc-7k3f9q', {
+      type: 'repair',
+      occurredAt: '2026-11-30',
+      description: 'Screen replaced',
+      cost: 89,
+      parts: [
+        { name: 'Screen', condition: 'reused' },
+        { name: 'Battery', condition: 'refurbished' },
+        { name: 'Glue', condition: 'new' },
+        { name: 'Screws' },
+      ],
+    });
+    expect(logged('tracking_event_added')).toEqual({
+      event: 'tracking_event_added',
+      category: 'device_tracking',
+      space: 'organization',
+      userId: 42,
+      // Not a member here: the actor carries no code.
+      organizationCode: null,
+      eventType: 'repair',
+      parts: 4,
+      partsReused: 2,
+    });
+    // No status asked: the device is not read, and no change is logged.
+    expect(ownership.send).toHaveBeenCalledTimes(1);
+    expect(logged('tracking_status_changed')).toBeUndefined();
+  });
+
+  it('logs the change of status an intervention brings, not the same status again', async () => {
+    const answer = (status: string) =>
+      ownership.send.mockImplementation(({ cmd }) =>
+        of(cmd === 'tracking_get_device' ? { code: 'SH-7K3F9Q', status } : { id: 'e1', type: 'repair', source: 'user_reported' }),
+      );
+    answer('broken');
+    await controller.add(user, 'sh7k3f9q', { type: 'repair', occurredAt: '2026-11-30', status: 'in_use' });
+    expect(logged('tracking_status_changed')).toMatchObject({
+      space: 'personal',
+      code: 'SH-7K3F9Q',
+      fromStatus: 'broken',
+      toStatus: 'in_use',
+    });
+
+    log.mockClear();
+    answer('in_use');
+    await controller.add(user, 'SH-7K3F9Q', { type: 'maintenance', occurredAt: '2026-11-30', status: 'in_use' });
+    expect(logged('tracking_event_added')).toMatchObject({ eventType: 'repair' });
+    expect(logged('tracking_status_changed')).toBeUndefined();
   });
 
   it('reads the history with its filters, the OAuth2 user by its sub', async () => {
@@ -149,6 +204,21 @@ describe('TrackingEventsController', () => {
     );
     expect(device).toMatchObject({ status: 'broken', model: { brand: 'Apple' } });
     expect(device).not.toHaveProperty('userId');
+    // Already broken: nothing changed, nothing logged.
+    expect(logged('tracking_status_changed')).toBeUndefined();
+  });
+
+  it('logs a change of status, from and to', async () => {
+    ownership.send.mockImplementation(({ cmd }) =>
+      of({ code: 'SH-7K3F9Q', modelId: 1, deviceId: null, status: cmd === 'tracking_get_device' ? 'broken' : 'repaired' }),
+    );
+    await devices.changeStatus(user, 'SH-7K3F9Q', { status: 'repaired' });
+    expect(logged('tracking_status_changed')).toMatchObject({
+      space: 'personal',
+      code: 'SH-7K3F9Q',
+      fromStatus: 'broken',
+      toStatus: 'repaired',
+    });
   });
 
   describe('DTOs', () => {

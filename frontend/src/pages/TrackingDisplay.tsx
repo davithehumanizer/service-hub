@@ -33,9 +33,9 @@ const TrackingDisplay = () => {
   const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement));
 
   const read = useCallback(
-    () =>
+    (refresh = false) =>
       trackingService
-        .dashboard("organization", since)
+        .dashboard("organization", since, refresh)
         .then((found) => {
           setDashboard(found);
           setRefusal(null);
@@ -53,7 +53,7 @@ const TrackingDisplay = () => {
   useEffect(() => {
     if (!allowed) return;
     read();
-    const timer = setInterval(read, REFRESH_MS);
+    const timer = setInterval(() => read(true), REFRESH_MS);
     return () => clearInterval(timer);
   }, [allowed, read]);
 

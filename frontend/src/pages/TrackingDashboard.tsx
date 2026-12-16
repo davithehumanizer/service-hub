@@ -17,7 +17,7 @@ import {
   Transfer,
   trackingService,
 } from "../services/trackingService";
-import { organizationService } from "../services/organizationService";
+import { OrganizationRequest, organizationService } from "../services/organizationService";
 import SpaceSelector from "../components/Tracking/SpaceSelector";
 import DevicePicture from "../components/Tracking/DevicePicture";
 import {
@@ -77,6 +77,7 @@ const TrackingDashboard = () => {
   const [incoming, setIncoming] = useState<Transfer[]>([]);
   const [outgoing, setOutgoing] = useState<Transfer[]>([]);
   const [typed, setTyped] = useState("");
+  const [asked, setAsked] = useState<OrganizationRequest | null>(null);
   const since = sinceOf(period, chosen);
   const sinceValid = DAY.test(since) && since <= todayLocal();
   const manager = space === "organization" && membership?.role === "manager";
@@ -109,6 +110,21 @@ const TrackingDashboard = () => {
       current = false;
     };
   }, [manager, membership]);
+
+  // Someone in no organization may ask for one: the card says when a request waits.
+  const inNone = allowed && !membership;
+  useEffect(() => {
+    setAsked(null);
+    if (!inNone) return;
+    let current = true;
+    organizationService.requests
+      .mine()
+      .then(({ request }) => current && setAsked(request))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [inNone]);
 
   // Offers to the account, whatever the space; and this space's own, still pending.
   useEffect(() => {
@@ -232,6 +248,8 @@ const TrackingDashboard = () => {
 
       {shown && !shown.organization && <Personal dashboard={shown} />}
 
+      {shown && !shown.organization && inNone && <AskOrganization asked={asked} />}
+
       {shown?.organization && (
         <OrganizationView
           dashboard={shown}
@@ -302,6 +320,34 @@ const Personal = ({ dashboard }: { dashboard: Dashboard }) => {
         )}
       </section>
     </>
+  );
+};
+
+/** For someone in no organization (docs/device-tracking.md §6.16). */
+const AskOrganization = ({ asked }: { asked: OrganizationRequest | null }) => {
+  const { t } = useTranslation();
+  const pending = asked?.status === "pending";
+  return (
+    <section className={`${CARD} p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4`}>
+      <span className="flex flex-shrink-0 items-center justify-center w-11 h-11 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600 dark:from-blue-900 dark:to-blue-800 dark:text-blue-300">
+        <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+          {pending ? "hourglass_top" : "apartment"}
+        </span>
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-base font-semibold text-gray-900 dark:text-white">
+          {pending
+            ? t("tracking.dashboard.askOrganization.pending", { name: asked.name })
+            : t("tracking.dashboard.askOrganization.title")}
+        </h2>
+        {!pending && (
+          <p className="text-sm text-gray-600 dark:text-gray-400">{t("tracking.dashboard.askOrganization.text")}</p>
+        )}
+      </div>
+      <Button component={Link} to="/app/tracking/organization" variant={pending ? "default" : "filled"} className="flex-shrink-0">
+        {pending ? t("tracking.dashboard.askOrganization.see") : t("tracking.dashboard.askOrganization.button")}
+      </Button>
+    </section>
   );
 };
 

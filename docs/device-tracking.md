@@ -8,6 +8,8 @@ de démonstration, e-mails. Complété le 04/12/2026 : étiquette QR, passeport
 public, impact et mode affichage du tableau de bord (§2.4). Complété le
 11/12/2026, après la mise en production du module : lot 9, le parcours de
 réparation dans le suivi de l'appareil (§2.6, §6.15), confirmé le même jour.
+Complété le 16/12/2026 : lot 10, la demande d'organisation validée par l'admin
+(§2.7, §6.16).
 
 Toutes les décisions sont au §2. Le développement se fait sur la branche
 `feat/device-tracking`, partie de `dev` le 03/12. Les lots 1 à 3 y sont écrits
@@ -114,7 +116,7 @@ La spec précise que ce système n'est pas le passeport produit européen (DPP).
 | Modifier un événement | Son auteur, et le responsable de l'organisation pour les événements de l'organisation, peuvent le modifier ou le supprimer. La mention « modifié » reste visible. Les événements d'un ancien détenteur sont en lecture seule. |
 | Après un transfert | **Le nouveau détenteur voit** le type, la date, la description, les pièces et les photos de tous les événements. **Les coûts, les notes, les durées et les PDF** restent visibles seulement par l'espace qui les a saisis. **L'ancien détenteur perd tout accès.** |
 | Appartenance | **Une organisation par utilisateur en v1**, en plus de son espace personnel. |
-| Admin Service Hub | Il crée les organisations, mais son rôle ne lui donne **aucun accès** aux appareils des particuliers ni à ceux des organisations. |
+| Admin Service Hub | Il crée les organisations, ou valide les demandes depuis le lot 10 (§2.7), mais son rôle ne lui donne **aucun accès** aux appareils des particuliers ni à ceux des organisations. |
 | Coûts | En euros, visibles seulement dans l'espace qui les a saisis. |
 | Pièces jointes | Photos (jpeg, png, webp) et PDF, 10 Mo chacune, 10 par événement. Elles sont **privées** : servies uniquement après vérification des droits. |
 | Expiration des liens | Invitation : 7 jours. Transfert : 14 jours. |
@@ -163,6 +165,24 @@ statut. Choix du lot 9 (§6.15) :
 | Organisations | Hors périmètre : un parcours appartient à une personne. Le bouton n'apparaît que sur les appareils de l'espace personnel. |
 | Repair Monitor | Inchangé : rien du suivi n'entre dans ses statistiques, la réponse au parcours reste la seule source de ses chiffres. Le tableau de bord personnel n'a pas de chiffre d'impact : rien n'est compté deux fois. |
 | Parcours déjà rattachés | **Pas de rattrapage** : la production n'a que des appareils de test (relevé du 11/12). Les entrées commencent au déploiement du lot. |
+
+### 2.7 Confirmés le 16/12/2026 : la demande d'organisation
+
+Seul l'admin crée une organisation (§6.8), et le site n'offre aucun moyen de
+lui en demander une : il faut savoir à qui écrire. En production réelle,
+l'admin n'aura pas toujours le temps de tout saisir. Choix du lot 10 (§6.16) :
+
+| Sujet | Choix |
+|---|---|
+| Création libre ou demande | **Une demande, validée par l'admin.** La création libre est écartée : n'importe qui obtiendrait le badge « Vérifié par » sur les passeports, pourrait prendre le sigle d'une autre structure et l'imprimer sur des étiquettes dont le code ne change plus (§4.4), et une organisation ne se supprime pas. |
+| Qui peut demander | **Tout compte qui a `tracking.use`** (particulier, réparateur) et n'est membre d'aucune organisation. Pas seulement les réparateurs : le rôle se coche librement à l'inscription (§3), un compte ne peut pas le prendre après coup, et les centres de reconditionnement ou les ressourceries ne sont pas tous des réparateurs. |
+| Demandes à la fois | **Une seule en attente par compte**, et aucune pour un compte déjà membre d'une organisation. |
+| Champs | **Obligatoires** : nom, sigle, type (atelier de réparation, centre de reconditionnement, ressourcerie, autre), ville. **Facultatifs** : site web, n° de TVA (les associations et les repair cafés n'en ont souvent pas), message à l'admin. Préremplis depuis le profil réparateur quand il existe. |
+| Sigle | **Suggéré depuis le nom** (ses initiales) et modifiable. Sa disponibilité est vérifiée pendant la saisie, contre les organisations **et** les demandes en attente : deux demandes ne visent jamais le même sigle. Le formulaire prévient qu'il ouvre le code de chaque appareil et ne changera plus. L'admin peut le corriger avant de valider ; il est figé ensuite, comme aujourd'hui. |
+| Qui est prévenu | **Tous les comptes admin**, par e-mail, avec un lien direct vers la demande. Rien à configurer, donc rien à oublier. |
+| Validation | L'organisation est créée et le demandeur en devient **directement responsable**, sans invitation. Il est prévenu par e-mail. |
+| Refus | Avec un motif facultatif, envoyé par e-mail au demandeur, qui peut refaire une demande. |
+| Création par l'admin | **Inchangée** : l'admin peut toujours créer une organisation et inviter son premier responsable (§6.8). |
 
 ---
 
@@ -283,6 +303,7 @@ nullable), `storageKey`, `mimeType`, `kind` (`photo` / `document`),
 | `organizations` | `id` uuid, `name` varchar(255), `code` varchar(6), unique, `[A-Z0-9]{2,6}`, `SH` réservé, `createdAt` |
 | `organization_members` | `id`, `organizationId` (FK), `userId` (FK `users`, **unique** : une organisation par utilisateur en v1), `role` (`manager` / `member`), `createdAt` |
 | `organization_invitations` | `id`, `organizationId`, `email`, `role`, `tokenHash`, `status` (`pending` / `accepted` / `declined` / `cancelled`), `expiresAt` (7 jours), `invitedByUserId`, `createdAt`, `resolvedAt` |
+| `organization_requests` (lot 10) | `id` uuid, `userId` (FK `users`, suppression en cascade), `name` varchar(255), `code` varchar(6), `type` (`repair_workshop` / `refurbisher` / `reuse_shop` / `other`), `city`, `website` et `vatNumber` nullables, `message` nullable (1 000 caractères au plus), `status` (`pending` / `approved` / `rejected`), `reason` nullable, `decidedByUserId` et `decidedAt` nullables, `organizationId` nullable (l'organisation créée), `createdAt`. Index uniques partiels sur `userId` et sur `code` `WHERE status = 'pending'` |
 
 ### 4.4 L'identifiant
 
@@ -323,7 +344,8 @@ nullable), `storageKey`, `mimeType`, `kind` (`photo` / `document`),
 | Permission | Rôles | Couvre |
 |---|---|---|
 | `tracking.use` | `user`, donc aussi `repairer` et `admin`. Pas `contributor`, qui n'hérite pas de `user` (§2.2). | Toutes les routes `tracking/*`, `organizations/*`, `invitations/*` |
-| `organization.admin` | `admin` | `admin/organizations` |
+| `organization.admin` | `admin` | `admin/organizations`, `admin/organization-requests` |
+| `organization.request` (lot 10) | `user`, donc aussi `repairer` et `admin`. Pas `contributor`. | `organization-requests/*` |
 
 Le seed ne fait qu'ajouter. Après un déploiement, il faut redémarrer
 `user-management` puis la gateway, et **les utilisateurs doivent se
@@ -347,7 +369,7 @@ ligne, donc les règles suivantes s'ajoutent à la permission :
 | Particulier | Tout faire sur les appareils dont il est détenteur |
 | Membre d'une organisation | Tout faire sur les appareils de l'organisation, sauf modifier ou supprimer les événements des autres |
 | Responsable | Comme un membre, plus modifier ou supprimer tout événement de l'organisation, et gérer les membres et les invitations |
-| Admin Service Hub | Créer des organisations et inviter leur premier responsable. **Aucun accès aux appareils** au titre de ce rôle |
+| Admin Service Hub | Créer des organisations et inviter leur premier responsable, valider ou refuser les demandes (§6.16). **Aucun accès aux appareils** au titre de ce rôle |
 | N'importe qui, même sans compte | Lire le passeport public d'un appareil dont le détenteur l'a rendu public (§6.14). Un passeport privé et un code inconnu renvoient la même 404 |
 | Nouveau détenteur après un transfert | Voir tout l'historique, sauf les coûts, notes, durées et PDF des autres espaces. Il ne peut pas modifier les événements d'avant le transfert |
 | Ancien détenteur | Plus rien |
@@ -550,7 +572,9 @@ Tout est calculé en une seule route, par des agrégats SQL dans
 ### 6.8 Organisations et invitations
 
 1. **L'admin Service Hub** crée l'organisation (nom, sigle) et invite son
-   premier responsable (`/app/admin/organizations`).
+   premier responsable (`/app/admin/organizations`). Depuis le lot 10, il
+   peut aussi valider la demande d'un utilisateur, qui en devient
+   responsable sans invitation (§6.16).
 2. **Le responsable** saisit un e-mail et un rôle. Un e-mail part dans la
    langue de l'interface, avec un lien vers
    `/app/tracking/invitation#<jeton>`.
@@ -766,6 +790,71 @@ parcours est rattaché.
 - dans « Mes réparations », « Dans mes appareils » mène à la fiche de
   l'appareil, et non plus à la liste.
 
+### 6.16 Demande d'organisation (lot 10, §2.7)
+
+**L'entrée.** Le tableau de bord de l'espace personnel montre, à qui n'est
+membre d'aucune organisation, une carte « Vous êtes un atelier, un centre de
+reconditionnement, une ressourcerie ? » avec un bouton « Demander une
+organisation ». Il mène à `/app/tracking/organization`, qui sert la demande
+aux non-membres et reste la page Membres pour les membres. Selon l'état de la
+demande, la page montre :
+- **aucune demande** : le formulaire ;
+- **en attente** : ce qui a été demandé, et la date ;
+- **refusée** : le motif s'il y en a un, et le formulaire pour en refaire une,
+  prérempli avec la demande refusée.
+
+**Le formulaire.** Les champs du §2.7. Un compte qui a un profil réparateur
+le trouve prérempli : nom commercial, ville, site web, n° de TVA, et le type
+« atelier de réparation ». Tout reste modifiable.
+
+**Le sigle :**
+- **suggéré** à partir du nom : les initiales de ses mots, sans accents, en
+  majuscules, coupées à 6 caractères ; d'un seul mot, ses premières lettres.
+  La suggestion suit le nom tant que le demandeur n'a pas touché au sigle ;
+- **même format** qu'aujourd'hui : 2 à 6 lettres ou chiffres, `SH` réservé ;
+- **disponibilité** vérifiée pendant la saisie (`code-availability`) et de
+  nouveau à l'envoi, contre les organisations et les demandes en attente. Les
+  sigles sont déjà publics, sur les passeports et les étiquettes : dire si
+  l'un est pris ne révèle rien ;
+- **un avertissement** sous le champ : « Ce sigle apparaîtra au début du code
+  de chacun de vos appareils et sur leurs étiquettes. Il ne pourra plus
+  changer. »
+
+**L'envoi.** La demande est enregistrée, puis un e-mail part à **chaque compte
+admin**, dans sa langue : nom, sigle, type, ville, site web, n° de TVA,
+message, demandeur (son nom, sinon son e-mail), et un lien vers
+`/app/admin/organizations?request=<id>`. Un échec d'envoi n'annule pas la
+demande : il est journalisé, et la demande attend sur la page d'admin.
+
+**La décision**, en tête de `/app/admin/organizations`, dans une section
+« Demandes en attente » qui dit combien il y en a :
+- **Valider** : le nom et le sigle sont modifiables juste avant. Dans une
+  transaction, `user-management` revérifie que le sigle est libre et que le
+  demandeur n'est toujours membre d'aucune organisation, crée l'organisation,
+  y inscrit le demandeur comme `manager` et marque la demande `approved`.
+  Un e-mail prévient le demandeur, avec un lien vers `/app/tracking` ;
+- **Refuser** : un motif facultatif. La demande passe `rejected`, et un
+  e-mail transmet le motif au demandeur.
+
+**Garde-fous :**
+- deux index uniques partiels, sur `userId` et sur `code` des demandes en
+  attente, tiennent les règles même face à deux envois simultanés ;
+- un demandeur entré entre-temps dans une organisation par invitation : la
+  validation est refusée (`ALREADY_IN_AN_ORGANIZATION`), l'admin refuse la
+  demande ;
+- un sigle pris entre-temps par une création directe de l'admin : la
+  validation est refusée (`ORGANIZATION_CODE_TAKEN`), l'admin corrige le
+  sigle ;
+- un compte supprimé emporte sa demande ;
+- les refus sont des codes que le front traduit, comme au lot 4.
+
+**Les journaux.** Trois événements, comme les autres du suivi
+(`metadata.category: device_tracking`, `kibana/dashboards/README.md`) :
+`tracking_organization_requested`, `tracking_organization_request_approved`
+et `tracking_organization_request_rejected`, avec le sigle et le type
+(`organizationCode`, `organizationType` : `type` sert déjà ailleurs avec un
+autre sens), sans le message ni le motif.
+
 ---
 
 ## 7. API (gateway, `/api/v1/…`)
@@ -800,6 +889,11 @@ un champ absent du DTO est supprimé sans erreur.
 | POST, DELETE | `organizations/:id/invitations[/:invitationId]`, POST `…/resend` | `tracking.use` + responsable | Invitations |
 | POST | `invitations/lookup`, `…/accept`, `…/decline` (jeton dans le corps) | `tracking.use` | Côté invité |
 | GET, POST, PATCH | `admin/organizations` | `organization.admin` | Administration |
+| POST | `organization-requests` | `organization.request` | Faire une demande (lot 10) |
+| GET | `organization-requests/mine` | `organization.request` | Ma demande en attente, ou la dernière refusée |
+| GET | `organization-requests/code-availability?code=` | `organization.request` | Sigle libre, pris, réservé ou mal formé |
+| GET | `admin/organization-requests` | `organization.admin` | Demandes en attente |
+| POST | `admin/organization-requests/:id/approve` (nom et sigle facultatifs), `…/reject` (motif facultatif) | `organization.admin` | Décision |
 
 ---
 
@@ -852,6 +946,7 @@ un champ absent du DTO est supprimé sans erreur.
 | 7 | **Finitions** : traductions finalisées, vérification complète, retrait de `UserDevices.tsx` | M | tous |
 | 8 | **Étiquette et passeport public** : étiquette QR imprimable et téléchargeable, page `/p/:code` et sa redirection, colonne `passportPublic` et interrupteur, proposition au passage à « Prêt à la vente », routes publiques (§6.13, §6.14) | M | 3 |
 | 9 | **Parcours de réparation dans le suivi** : entrées et statut écrits au rattachement et à la réponse, assistant ouvert depuis la fiche, « Un de mes appareils », lien vers la fiche depuis « Mes réparations » (§2.6, §6.15) | M | 2, 5, 8 |
+| 10 | **Demande d'organisation** : table et migration, permission, formulaire prérempli et sigle suggéré, e-mail aux admins, validation ou refus, demandeur responsable, e-mails de décision (§2.7, §6.16) | M | 4 |
 
 Les lots 1 à 3 donnent un module utilisable par les particuliers. Le lot 4
 l'ouvre aux organisations, et le lot 5 relie les deux.
@@ -1058,6 +1153,31 @@ propre mise en production.
   archivé, passeport sans notes ; à la gateway, les quatre appels et un échec
   qui ne bloque rien.
 
+**Lot 10, plan (16/12)** : sur une branche `feat/organization-requests`
+partie de `dev`, avec sa propre PR et sa propre mise en production.
+- `user-management` : l'entité `OrganizationRequest` et sa migration, après
+  un `schema:log` (§4.5) ; les commandes de demande, de lecture, de
+  disponibilité du sigle, de liste et de décision, la validation créant
+  l'organisation et le responsable dans la même transaction ; trois e-mails
+  dans les quatre langues (demande aux admins, validation, refus) ; la
+  permission `organization.request` dans le seed ;
+- `api-gateway` : les routes du §7 avec leurs DTO et leurs annotations
+  Swagger, les trois événements de journal, et leur ligne dans
+  `kibana/dashboards/README.md` ;
+- frontend : la carte du tableau de bord personnel, la demande sur
+  `/app/tracking/organization` pour les non-membres, la section « Demandes en
+  attente » de l'admin, ouverte sur la demande du lien
+  (`?request=<id>`) ; les clés de traduction ajoutées dans les quatre
+  langues en même temps ;
+- tests : une seule demande en attente par compte, aucune pour un membre,
+  sigle unique contre les organisations et les demandes en attente, `SH`
+  refusé, revérifications à la validation, responsable inscrit, pas d'accès
+  pour `contributor` ni sans `organization.admin`, e-mail aux admins dont
+  l'échec n'annule pas la demande ;
+- déploiement : une nouvelle permission. Redémarrer `user-management` puis la
+  gateway ; les utilisateurs doivent se reconnecter pour pouvoir demander
+  (`docs/OPERATIONS.md` § Permissions).
+
 Chaque lot fait l'objet de ses propres commits (conventional commits, corps qui
 explique pourquoi) et n'est commité qu'après relecture.
 
@@ -1124,6 +1244,21 @@ explique pourquoi) et n'est commité qu'après relecture.
      réparations » : les entrées apparaissent, et le statut ne change que si le
      parcours attend encore sa réponse ;
   5. un rattachement rejoué ne crée aucune entrée en double.
+- **Scénario de la demande d'organisation (lot 10)** :
+  1. un particulier sans organisation ouvre « Demander une organisation »
+     depuis son tableau de bord. Un compte réparateur trouve le formulaire
+     prérempli depuis son profil ;
+  2. il tape le nom : le sigle suggéré le suit. Un sigle déjà pris, ou visé
+     par une autre demande en attente, est signalé avant l'envoi ;
+  3. il envoie : la page montre la demande en attente, et une seconde demande
+     est refusée. Un membre d'une organisation n'a pas le formulaire ;
+  4. l'admin ouvre le lien de l'e-mail, corrige le sigle et valide :
+     l'organisation existe, le demandeur en est responsable, voit son nom
+     dans l'en-tête et peut inviter ;
+  5. une autre demande, refusée avec un motif : le demandeur voit le motif et
+     peut en refaire une ;
+  6. sans capteur d'e-mails en local, les envois se vérifient par les lignes
+     en base et par l'échec journalisé, qui ne bloque rien.
 
 ---
 
@@ -1135,7 +1270,8 @@ explique pourquoi) et n'est commité qu'après relecture.
   nommés `token`, que `common/log-redaction.ts` masque dans les journaux.
 - **Déploiement** : deux nouvelles permissions. Il faut redémarrer
   `user-management` puis la gateway, et prévenir les utilisateurs qu'ils
-  devront se reconnecter.
+  devront se reconnecter. Le lot 10 en ajoute une troisième,
+  `organization.request`, avec les mêmes redémarrages.
 - **La migration de `ownerships` touche des données de production**, en
   particulier le remplissage des codes. À répéter sur une copie de la
   production avant le déploiement.

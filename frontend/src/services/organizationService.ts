@@ -56,6 +56,46 @@ export type InvitationLookup = {
   membership: Membership | null;
 };
 
+export const ORGANIZATION_TYPES = ["repair_workshop", "refurbisher", "reuse_shop", "other"] as const;
+export type OrganizationType = (typeof ORGANIZATION_TYPES)[number];
+
+/** Asking for an organization, which an administrator creates (docs/device-tracking.md §6.16). */
+export type OrganizationRequest = {
+  id: string;
+  name: string;
+  code: string;
+  type: OrganizationType;
+  city: string;
+  website: string | null;
+  vatNumber: string | null;
+  message: string | null;
+  status: "pending" | "approved" | "rejected";
+  /** Why it was refused. */
+  reason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+};
+
+export type RequestForm = {
+  name: string;
+  code: string;
+  type: OrganizationType;
+  city: string;
+  website?: string;
+  vatNumber?: string;
+  message?: string;
+};
+
+/** What a repairer's profile already says. */
+export type RequestPrefill = Pick<OrganizationRequest, "name" | "city" | "website" | "vatNumber" | "type">;
+
+/** `requested`: another request waits for it. */
+export type CodeStatus = "available" | "invalid" | "taken" | "requested";
+
+export type PendingRequest = OrganizationRequest & {
+  requester: { userId: number; email: string | null; name: string | null };
+};
+
 // E-mails leave in the reader's language.
 const locale = () => ({ "Accept-Language": i18n.language?.slice(0, 2) || "en" });
 
@@ -129,7 +169,45 @@ export const organizationService = {
   decline: (token: string) =>
     call(() => api.post(`${API_URL}/v1/invitations/decline`, { token }), "Failed to decline"),
 
+  requests: {
+    mine: () =>
+      call<{ request: OrganizationRequest | null; prefill: RequestPrefill | null }>(
+        () => api.get(`${API_URL}/v1/organization-requests/mine`),
+        "Failed to read your request",
+      ),
+
+    codeStatus: (code: string) =>
+      call<{ code: string; status: CodeStatus }>(
+        () => api.get(`${API_URL}/v1/organization-requests/code-availability`, { params: { code } }),
+        "Failed to check the code",
+      ),
+
+    submit: (body: RequestForm) =>
+      call<OrganizationRequest>(
+        () => api.post(`${API_URL}/v1/organization-requests`, body),
+        "Failed to send the request",
+      ),
+  },
+
   admin: {
+    requests: () =>
+      call<PendingRequest[]>(
+        () => api.get(`${API_URL}/v1/admin/organization-requests`),
+        "Failed to read the requests",
+      ),
+
+    approve: (id: string, body: { name?: string; code?: string }) =>
+      call<{ request: OrganizationRequest; organization: Organization; emailSent: boolean }>(
+        () => api.post(`${API_URL}/v1/admin/organization-requests/${encodeURIComponent(id)}/approve`, body),
+        "Failed to approve the request",
+      ),
+
+    reject: (id: string, reason?: string) =>
+      call<{ request: OrganizationRequest; emailSent: boolean }>(
+        () => api.post(`${API_URL}/v1/admin/organization-requests/${encodeURIComponent(id)}/reject`, { reason }),
+        "Failed to refuse the request",
+      ),
+
     list: () =>
       call<AdminOrganization[]>(() => api.get(`${API_URL}/v1/admin/organizations`), "Failed to read the organizations"),
 
