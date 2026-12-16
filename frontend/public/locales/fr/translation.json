@@ -2389,7 +2389,45 @@
         "INVITATION_CLOSED": "Cette invitation a déjà reçu une réponse ou a été annulée.",
         "INVITATION_FOR_ANOTHER_EMAIL": "Cette invitation est destinée à une autre adresse e-mail.",
         "ORGANIZATION_CODE_TAKEN": "Ce code est déjà celui d'une autre organisation.",
-        "ORGANIZATION_CODE_INVALID": "2 à 6 lettres ou chiffres, sauf SH."
+        "ORGANIZATION_CODE_INVALID": "2 à 6 lettres ou chiffres, sauf SH.",
+        "REQUEST_ALREADY_PENDING": "Vous avez déjà une demande en attente d'un administrateur.",
+        "ORGANIZATION_CODE_REQUESTED": "Une autre demande vise déjà ce sigle.",
+        "REQUEST_NOT_FOUND": "Cette demande n'existe plus.",
+        "REQUEST_CLOSED": "Cette demande a déjà été traitée.",
+        "ORGANIZATION_NAME_REQUIRED": "Indiquez le nom de l'organisation.",
+        "ORGANIZATION_CITY_REQUIRED": "Indiquez sa ville.",
+        "ORGANIZATION_TYPE_INVALID": "Choisissez un type."
+      },
+      "request": {
+        "title": "Demander une organisation",
+        "intro": "Une organisation suit ses appareils en équipe, et son nom apparaît sur leurs passeports publics. Un administrateur du Service Hub examine chaque demande.",
+        "fields": {
+          "name": "Nom",
+          "code": "Sigle",
+          "type": "Type",
+          "city": "Ville",
+          "website": "Site web",
+          "vatNumber": "N° de TVA",
+          "message": "Message à l'administrateur"
+        },
+        "optional": "facultatif",
+        "types": {
+          "repair_workshop": "Atelier de réparation",
+          "refurbisher": "Centre de reconditionnement",
+          "reuse_shop": "Ressourcerie",
+          "other": "Autre"
+        },
+        "prefilled": "Prérempli depuis votre profil réparateur.",
+        "codeWarning": "Ce sigle apparaîtra au début du code de chacun de vos appareils et sur leurs étiquettes. Il ne pourra plus changer.",
+        "codeChecking": "Vérification du sigle…",
+        "codeAvailable": "Ce sigle est libre.",
+        "send": "Envoyer la demande",
+        "sent": "Demande envoyée. Vous recevrez un e-mail dès qu'un administrateur aura décidé.",
+        "pendingTitle": "Votre demande est en attente",
+        "pendingText": "Envoyée le {{date}}. Un administrateur créera l'organisation ou vous dira pourquoi pas, par e-mail.",
+        "rejectedTitle": "Votre demande n'a pas été acceptée",
+        "rejectedReason": "Motif indiqué : {{reason}}",
+        "rejectedAgain": "Vous pouvez la corriger et la renvoyer."
       }
     },
     "invitation": {
@@ -2527,7 +2565,21 @@
       "renameTitle": "Renommer l'organisation",
       "inviteTitle": "Inviter un responsable dans {{name}}",
       "codeStays": "Son sigle, {{code}}, ne change pas.",
-      "save": "Enregistrer"
+      "save": "Enregistrer",
+      "requests": {
+        "title": "Demandes en attente",
+        "none": "Aucune demande en attente.",
+        "by": "Demandée par {{who}} le {{date}}",
+        "approve": "Valider",
+        "reject": "Refuser",
+        "approveTitle": "Créer {{name}}",
+        "approveText": "{{who}} en sera responsable, sans invitation. Le sigle ne pourra plus changer ensuite.",
+        "rejectTitle": "Refuser la demande pour {{name}}",
+        "reason": "Motif, transmis au demandeur (facultatif)",
+        "approved": "{{name}} est créée, avec {{who}} comme responsable.",
+        "rejected": "La demande est refusée.",
+        "emailLost": "L'e-mail au demandeur n'est pas parti : prévenez-le vous-même."
+      }
     },
     "label": {
       "title": "Étiquette de l'appareil",
@@ -2653,7 +2705,14 @@
       "co2On_other": "Estimé sur {{count}} appareils sur {{total}}.",
       "co2Estimate": "Estimation, d'après des moyennes par catégorie.",
       "partsReused": "Pièces réemployées",
-      "partsReusedHint": "Réemployées ou reconditionnées."
+      "partsReusedHint": "Réemployées ou reconditionnées.",
+      "askOrganization": {
+        "title": "Vous êtes un atelier, un centre de reconditionnement, une ressourcerie ?",
+        "text": "Demandez une organisation pour suivre vos appareils en équipe.",
+        "button": "Demander une organisation",
+        "pending": "Votre demande pour {{name}} attend un administrateur.",
+        "see": "Voir votre demande"
+      }
     },
     "display": {
       "since": "Impact depuis le {{date}}",

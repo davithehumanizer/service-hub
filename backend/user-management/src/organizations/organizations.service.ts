@@ -27,7 +27,8 @@ import { transferEmail } from './transfer-email';
 
 /** A person's own devices carry it; no organization may. */
 export const PERSONAL_CODE = 'SH';
-const CODE = /^[A-Z0-9]{2,6}$/;
+/** 2 to 6 capitals or digits: `VITES` in `VITES-7K3F9Q`. */
+export const ORGANIZATION_CODE = /^[A-Z0-9]{2,6}$/;
 const INVITATION_DAYS = 7;
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -73,7 +74,7 @@ export interface TransferToSend {
 }
 
 /** A unique index the database refused, by name. */
-const clashOn = (error: unknown, index: string) =>
+export const clashOn = (error: unknown, index: string) =>
   (error as { constraint?: string }).constraint === index;
 
 /**
@@ -156,7 +157,7 @@ export class OrganizationsService {
     const name = input.name.trim();
     const code = input.code.trim().toUpperCase();
     if (!name) throw new BadRequestException('ORGANIZATION_NAME_REQUIRED');
-    if (!CODE.test(code) || code === PERSONAL_CODE) {
+    if (!ORGANIZATION_CODE.test(code) || code === PERSONAL_CODE) {
       throw new BadRequestException('ORGANIZATION_CODE_INVALID');
     }
     if (await this.organizations.findOne({ where: { code } })) {

@@ -2389,7 +2389,45 @@
         "INVITATION_CLOSED": "This invitation was already answered or cancelled.",
         "INVITATION_FOR_ANOTHER_EMAIL": "This invitation is for another e-mail address.",
         "ORGANIZATION_CODE_TAKEN": "This code is already another organization's.",
-        "ORGANIZATION_CODE_INVALID": "2 to 6 letters or digits, SH excepted."
+        "ORGANIZATION_CODE_INVALID": "2 to 6 letters or digits, SH excepted.",
+        "REQUEST_ALREADY_PENDING": "You already have a request waiting for an administrator.",
+        "ORGANIZATION_CODE_REQUESTED": "Another request already asks for this code.",
+        "REQUEST_NOT_FOUND": "This request no longer exists.",
+        "REQUEST_CLOSED": "This request was already decided.",
+        "ORGANIZATION_NAME_REQUIRED": "Give the name of the organization.",
+        "ORGANIZATION_CITY_REQUIRED": "Give its city.",
+        "ORGANIZATION_TYPE_INVALID": "Choose a type."
+      },
+      "request": {
+        "title": "Ask for an organization",
+        "intro": "An organization follows its devices as a team, and its name appears on their public passports. An administrator of the Service Hub checks each request.",
+        "fields": {
+          "name": "Name",
+          "code": "Code",
+          "type": "Type",
+          "city": "City",
+          "website": "Website",
+          "vatNumber": "VAT number",
+          "message": "Message to the administrator"
+        },
+        "optional": "optional",
+        "types": {
+          "repair_workshop": "Repair workshop",
+          "refurbisher": "Refurbishing centre",
+          "reuse_shop": "Reuse shop",
+          "other": "Other"
+        },
+        "prefilled": "Filled in from your repairer profile.",
+        "codeWarning": "This code will appear at the start of the code of each of your devices and on their labels. It can never change.",
+        "codeChecking": "Checking the code…",
+        "codeAvailable": "This code is free.",
+        "send": "Send the request",
+        "sent": "Request sent. You will receive an e-mail once an administrator has decided.",
+        "pendingTitle": "Your request is waiting",
+        "pendingText": "Sent on {{date}}. An administrator will create the organization or tell you why not, by e-mail.",
+        "rejectedTitle": "Your request was not accepted",
+        "rejectedReason": "Reason given: {{reason}}",
+        "rejectedAgain": "You can correct it and send it again."
       }
     },
     "invitation": {
@@ -2527,7 +2565,21 @@
       "renameTitle": "Rename the organization",
       "inviteTitle": "Invite a manager to {{name}}",
       "codeStays": "Its code, {{code}}, stays.",
-      "save": "Save"
+      "save": "Save",
+      "requests": {
+        "title": "Pending requests",
+        "none": "No request is waiting.",
+        "by": "Asked by {{who}} on {{date}}",
+        "approve": "Approve",
+        "reject": "Refuse",
+        "approveTitle": "Create {{name}}",
+        "approveText": "{{who}} will be its manager, without an invitation. The code can never change afterwards.",
+        "rejectTitle": "Refuse the request for {{name}}",
+        "reason": "Reason, sent to the requester (optional)",
+        "approved": "{{name}} is created, with {{who}} as its manager.",
+        "rejected": "The request is refused.",
+        "emailLost": "The e-mail to the requester did not leave: tell them yourself."
+      }
     },
     "label": {
       "title": "Device label",
@@ -2653,7 +2705,14 @@
       "co2On_other": "Estimated on {{count}} devices of {{total}}.",
       "co2Estimate": "An estimate, from averages per category.",
       "partsReused": "Parts reused",
-      "partsReusedHint": "Reused or refurbished."
+      "partsReusedHint": "Reused or refurbished.",
+      "askOrganization": {
+        "title": "Are you a repair workshop, a refurbishing centre, a reuse shop?",
+        "text": "Ask for an organization to follow your devices as a team.",
+        "button": "Ask for an organization",
+        "pending": "Your request for {{name}} is waiting for an administrator.",
+        "see": "See your request"
+      }
     },
     "display": {
       "since": "Impact since {{date}}",

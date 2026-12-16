@@ -1,11 +1,16 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { Redirect } from "react-router-dom";
+import { Redirect, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Loader, Modal, Text, TextInput } from "@mantine/core";
+import { Badge, Button, Loader, Modal, Text, TextInput, Textarea } from "@mantine/core";
 import { selectUserType } from "../stores/authSlice";
 import { useNotification } from "../context/NotificationContext";
-import { AdminOrganization, SentInvitation, organizationService } from "../services/organizationService";
+import {
+  AdminOrganization,
+  PendingRequest,
+  SentInvitation,
+  organizationService,
+} from "../services/organizationService";
 import InvitationLinkModal from "../components/Tracking/InvitationLinkModal";
 import { organizationError } from "../components/Tracking/organizationLabels";
 import { CARD, formatDay } from "../components/Tracking/trackingLabels";
@@ -14,12 +19,18 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE = /^[A-Z0-9]{2,6}$/;
 
 type Editing = { kind: "rename" | "invite"; organization: AdminOrganization; value: string };
+type Deciding =
+  | { kind: "approve"; request: PendingRequest; name: string; code: string }
+  | { kind: "reject"; request: PendingRequest; reason: string };
+
+const requesterOf = (request: PendingRequest) =>
+  request.requester.name || request.requester.email || `#${request.requester.userId}`;
 
 /**
  * Organizations, for the Service Hub's administrator
  * (docs/device-tracking.md §6.8): created with their first manager's
  * invitation, renamed, and a manager invited again. No access to their
- * devices.
+ * devices. Requests for one are approved or refused here first (§6.16).
  */
 const AdminOrganizationsPage = () => {
   const { t, i18n } = useTranslation();
@@ -34,16 +45,28 @@ const AdminOrganizationsPage = () => {
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [link, setLink] = useState<{ email: string; url: string; emailSent: boolean } | null>(null);
+  const [requests, setRequests] = useState<PendingRequest[] | null>(null);
+  const [deciding, setDeciding] = useState<Deciding | null>(null);
   const admin = userType === "admin";
+  // The request an administrator's e-mail links to.
+  const linked = new URLSearchParams(useLocation().search).get("request");
 
   const load = useCallback(async () => {
     setFailed(false);
     try {
-      setOrganizations(await organizationService.admin.list());
+      const [list, pending] = await Promise.all([organizationService.admin.list(), organizationService.admin.requests()]);
+      setOrganizations(list);
+      setRequests(pending);
     } catch {
       setFailed(true);
     }
   }, []);
+
+  useEffect(() => {
+    if (linked && requests?.some((r) => r.id === linked)) {
+      document.getElementById(`request-${linked}`)?.scrollIntoView({ block: "center" });
+    }
+  }, [linked, requests]);
 
   useEffect(() => {
     if (admin) load();
@@ -93,6 +116,35 @@ const AdminOrganizationsPage = () => {
     });
   };
 
+  const decide = () => {
+    if (!deciding || busy) return;
+    if (deciding.kind === "approve" && (!deciding.name.trim() || !CODE.test(deciding.code) || deciding.code === "SH")) {
+      return;
+    }
+    const current = deciding;
+    run(async () => {
+      if (current.kind === "approve") {
+        const done = await organizationService.admin.approve(current.request.id, {
+          name: current.name.trim(),
+          code: current.code,
+        });
+        showNotification(
+          t("tracking.adminOrganizations.requests.approved", {
+            name: done.organization.name,
+            who: requesterOf(current.request),
+          }),
+          "success",
+        );
+        if (!done.emailSent) showNotification(t("tracking.adminOrganizations.requests.emailLost"), "warning");
+      } else {
+        const done = await organizationService.admin.reject(current.request.id, current.reason.trim() || undefined);
+        showNotification(t("tracking.adminOrganizations.requests.rejected"), "success");
+        if (!done.emailSent) showNotification(t("tracking.adminOrganizations.requests.emailLost"), "warning");
+      }
+      setDeciding(null);
+    });
+  };
+
   const save = () => {
     if (!editing || busy) return;
     const value = editing.value.trim();
@@ -124,6 +176,81 @@ const AdminOrganizationsPage = () => {
           <p className="text-sm text-gray-600 dark:text-gray-400">{t("tracking.adminOrganizations.subtitle")}</p>
         </div>
       </header>
+
+      <section className={`${CARD} p-4 sm:p-6 space-y-4`} aria-labelledby="requests-title">
+        <h2 id="requests-title" className="text-lg font-semibold text-gray-900 dark:text-white">
+          {t("tracking.adminOrganizations.requests.title")}
+          {requests && <span className="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400">{requests.length}</span>}
+        </h2>
+        {requests?.length === 0 && (
+          <p className="text-sm text-gray-600 dark:text-gray-400">{t("tracking.adminOrganizations.requests.none")}</p>
+        )}
+        {requests && requests.length > 0 && (
+          <ul className="space-y-3">
+            {requests.map((request) => (
+              <li
+                key={request.id}
+                id={`request-${request.id}`}
+                className={`rounded-lg border p-3 sm:p-4 space-y-2 ${
+                  request.id === linked
+                    ? "border-blue-400 ring-2 ring-blue-200 dark:border-blue-500 dark:ring-blue-800"
+                    : "border-gray-200 dark:border-gray-700"
+                }`}
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-gray-900 dark:text-gray-100 break-words">{request.name}</span>
+                  <Badge variant="light" color="gray" style={{ textTransform: "none", fontFamily: "monospace" }}>
+                    {request.code}
+                  </Badge>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
+                    {t(`tracking.organization.request.types.${request.type}`)} · {request.city}
+                  </span>
+                  <div className="ml-auto flex gap-1">
+                    <Button
+                      size="compact-sm"
+                      onClick={() => setDeciding({ kind: "approve", request, name: request.name, code: request.code })}
+                    >
+                      {t("tracking.adminOrganizations.requests.approve")}
+                    </Button>
+                    <Button
+                      size="compact-sm"
+                      variant="subtle"
+                      color="red"
+                      onClick={() => setDeciding({ kind: "reject", request, reason: "" })}
+                    >
+                      {t("tracking.adminOrganizations.requests.reject")}
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  {t("tracking.adminOrganizations.requests.by", {
+                    who:
+                      request.requester.name && request.requester.email
+                        ? `${request.requester.name} (${request.requester.email})`
+                        : requesterOf(request),
+                    date: formatDay(request.createdAt, i18n.language),
+                  })}
+                </p>
+                {(request.website || request.vatNumber) && (
+                  <p className="text-sm text-gray-700 dark:text-gray-300 break-words">
+                    {[
+                      request.website && `${t("tracking.organization.request.fields.website")}: ${request.website}`,
+                      request.vatNumber && `${t("tracking.organization.request.fields.vatNumber")}: ${request.vatNumber}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+                {request.message && (
+                  <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line break-words border-l-2 border-gray-200 dark:border-gray-600 pl-3">
+                    {request.message}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className={`${CARD} p-4 sm:p-6 space-y-4`} aria-labelledby="create-title">
         <h2 id="create-title" className="text-lg font-semibold text-gray-900 dark:text-white">
@@ -279,6 +406,77 @@ const AdminOrganizationsPage = () => {
                 {editing.kind === "rename"
                   ? t("tracking.adminOrganizations.save")
                   : t("tracking.organization.invite.send")}
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <Modal
+        opened={deciding !== null}
+        onClose={() => setDeciding(null)}
+        title={
+          deciding?.kind === "approve"
+            ? t("tracking.adminOrganizations.requests.approveTitle", { name: deciding.request.name })
+            : t("tracking.adminOrganizations.requests.rejectTitle", { name: deciding?.request.name })
+        }
+        centered
+      >
+        {deciding && (
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              decide();
+            }}
+          >
+            {deciding.kind === "approve" ? (
+              <>
+                <TextInput
+                  data-autofocus
+                  label={t("tracking.adminOrganizations.name")}
+                  value={deciding.name}
+                  onChange={(e) => setDeciding({ ...deciding, name: e.currentTarget.value })}
+                  error={deciding.name.trim() ? null : t("tracking.adminOrganizations.nameRequired")}
+                  maxLength={255}
+                />
+                <TextInput
+                  label={t("tracking.adminOrganizations.code")}
+                  value={deciding.code}
+                  onChange={(e) =>
+                    setDeciding({ ...deciding, code: e.currentTarget.value.toUpperCase().replace(/[^A-Z0-9]/g, "") })
+                  }
+                  error={
+                    CODE.test(deciding.code) && deciding.code !== "SH"
+                      ? null
+                      : t("tracking.organization.errors.ORGANIZATION_CODE_INVALID")
+                  }
+                  maxLength={6}
+                  styles={{ input: { fontFamily: "monospace", letterSpacing: "0.05em" } }}
+                />
+                <p className="text-sm text-gray-700 dark:text-gray-300">
+                  {t("tracking.adminOrganizations.requests.approveText", { who: requesterOf(deciding.request) })}
+                </p>
+              </>
+            ) : (
+              <Textarea
+                data-autofocus
+                label={t("tracking.adminOrganizations.requests.reason")}
+                value={deciding.reason}
+                onChange={(e) => setDeciding({ ...deciding, reason: e.currentTarget.value })}
+                maxLength={1000}
+                autosize
+                minRows={3}
+              />
+            )}
+            <div className="flex justify-end gap-2">
+              <Button variant="default" onClick={() => setDeciding(null)}>
+                {t("tracking.organization.dismiss")}
+              </Button>
+              <Button type="submit" loading={busy} color={deciding.kind === "reject" ? "red" : undefined}>
+                {deciding.kind === "approve"
+                  ? t("tracking.adminOrganizations.requests.approve")
+                  : t("tracking.adminOrganizations.requests.reject")}
               </Button>
             </div>
           </form>

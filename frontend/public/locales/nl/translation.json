@@ -2389,7 +2389,45 @@
         "INVITATION_CLOSED": "Deze uitnodiging is al beantwoord of geannuleerd.",
         "INVITATION_FOR_ANOTHER_EMAIL": "Deze uitnodiging is voor een ander e-mailadres.",
         "ORGANIZATION_CODE_TAKEN": "Deze code is al van een andere organisatie.",
-        "ORGANIZATION_CODE_INVALID": "2 tot 6 letters of cijfers, behalve SH."
+        "ORGANIZATION_CODE_INVALID": "2 tot 6 letters of cijfers, behalve SH.",
+        "REQUEST_ALREADY_PENDING": "U hebt al een aanvraag die op een beheerder wacht.",
+        "ORGANIZATION_CODE_REQUESTED": "Een andere aanvraag vraagt deze code al.",
+        "REQUEST_NOT_FOUND": "Deze aanvraag bestaat niet meer.",
+        "REQUEST_CLOSED": "Over deze aanvraag is al beslist.",
+        "ORGANIZATION_NAME_REQUIRED": "Geef de naam van de organisatie.",
+        "ORGANIZATION_CITY_REQUIRED": "Geef de gemeente.",
+        "ORGANIZATION_TYPE_INVALID": "Kies een type."
+      },
+      "request": {
+        "title": "Een organisatie aanvragen",
+        "intro": "Een organisatie volgt haar toestellen als team, en haar naam staat op hun openbare paspoorten. Een beheerder van de Service Hub bekijkt elke aanvraag.",
+        "fields": {
+          "name": "Naam",
+          "code": "Code",
+          "type": "Type",
+          "city": "Gemeente",
+          "website": "Website",
+          "vatNumber": "Btw-nummer",
+          "message": "Bericht aan de beheerder"
+        },
+        "optional": "optioneel",
+        "types": {
+          "repair_workshop": "Herstelatelier",
+          "refurbisher": "Refurbishingcentrum",
+          "reuse_shop": "Kringwinkel",
+          "other": "Andere"
+        },
+        "prefilled": "Ingevuld vanuit uw herstellersprofiel.",
+        "codeWarning": "Deze code komt vooraan in de code van elk van uw toestellen en op hun etiketten. Ze kan nooit meer veranderen.",
+        "codeChecking": "De code wordt gecontroleerd…",
+        "codeAvailable": "Deze code is vrij.",
+        "send": "De aanvraag versturen",
+        "sent": "Aanvraag verstuurd. U krijgt een e-mail zodra een beheerder heeft beslist.",
+        "pendingTitle": "Uw aanvraag wacht",
+        "pendingText": "Verstuurd op {{date}}. Een beheerder maakt de organisatie aan of laat u per e-mail weten waarom niet.",
+        "rejectedTitle": "Uw aanvraag is niet aanvaard",
+        "rejectedReason": "Opgegeven reden: {{reason}}",
+        "rejectedAgain": "U kunt ze verbeteren en opnieuw versturen."
       }
     },
     "invitation": {
@@ -2527,7 +2565,21 @@
       "renameTitle": "De organisatie hernoemen",
       "inviteTitle": "Een beheerder uitnodigen bij {{name}}",
       "codeStays": "Haar code, {{code}}, blijft.",
-      "save": "Opslaan"
+      "save": "Opslaan",
+      "requests": {
+        "title": "Wachtende aanvragen",
+        "none": "Er wacht geen aanvraag.",
+        "by": "Aangevraagd door {{who}} op {{date}}",
+        "approve": "Aanvaarden",
+        "reject": "Weigeren",
+        "approveTitle": "{{name}} aanmaken",
+        "approveText": "{{who}} wordt de beheerder, zonder uitnodiging. De code kan daarna nooit meer veranderen.",
+        "rejectTitle": "De aanvraag voor {{name}} weigeren",
+        "reason": "Reden, naar de aanvrager gestuurd (optioneel)",
+        "approved": "{{name}} is aangemaakt, met {{who}} als beheerder.",
+        "rejected": "De aanvraag is geweigerd.",
+        "emailLost": "De e-mail aan de aanvrager is niet vertrokken: laat het hem of haar zelf weten."
+      }
     },
     "label": {
       "title": "Etiket van het apparaat",
@@ -2653,7 +2705,14 @@
       "co2On_other": "Geschat op {{count}} apparaten van de {{total}}.",
       "co2Estimate": "Een schatting, op basis van gemiddelden per categorie.",
       "partsReused": "Hergebruikte onderdelen",
-      "partsReusedHint": "Hergebruikt of gereviseerd."
+      "partsReusedHint": "Hergebruikt of gereviseerd.",
+      "askOrganization": {
+        "title": "Bent u een herstelatelier, een refurbishingcentrum, een kringwinkel?",
+        "text": "Vraag een organisatie aan om uw toestellen als team te volgen.",
+        "button": "Een organisatie aanvragen",
+        "pending": "Uw aanvraag voor {{name}} wacht op een beheerder.",
+        "see": "Uw aanvraag bekijken"
+      }
     },
     "display": {
       "since": "Impact sinds {{date}}",

@@ -81,7 +81,7 @@ const Notification: React.FC<NotificationProps> = ({
 
   return (
     <div
-      className={`fixed top-4 left-1/2 transform -translate-x-1/2 z-50 ${bgColor} ${textColor} p-4 rounded-md ${shadow} flex items-center space-x-2 border-2 ${borderColor}`}
+      className={`${bgColor} ${textColor} p-4 rounded-md ${shadow} flex items-center space-x-2 border-2 ${borderColor}`}
     >
       <span className={`text-xl ${iconColor}`}>{icon}</span>
       <p className="text-sm">{message}</p>
