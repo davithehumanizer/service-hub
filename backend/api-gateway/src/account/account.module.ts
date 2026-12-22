@@ -8,6 +8,7 @@ import { OwnershipModule } from 'src/ownership/ownership.module';
 import { DevicesModule } from 'src/devices/devices.module';
 import { RepairersModule } from 'src/repairers/repairers.module';
 import { AccountController } from './account.controller';
+import { AccountDeletionService } from './account-deletion.service';
 
 /** A user's own account: it calls every service that holds something of it. */
 @Module({
@@ -58,5 +59,7 @@ import { AccountController } from './account.controller';
     ]),
   ],
   controllers: [AccountController],
+  providers: [AccountDeletionService],
+  exports: [AccountDeletionService],
 })
 export class AccountModule {}

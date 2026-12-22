@@ -13,8 +13,18 @@ version: '3.8'
 # settings belong (TYPEORM_SYNCHRONIZE, CORS_ORIGINS, THROTTLE_GLOBAL_LIMIT,
 # REFRESH_TOKEN_TTL_DAYS...). The root .env only rewrites this file.
 
+# Docker keeps what each container prints until it is told to stop: without
+# this, its logs grew for ever. Rotated by size, since Docker cannot rotate by
+# date; the logs that are searched live in Elasticsearch, kept 12 months.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   api-gateway:
+    logging: *logging
     # Killed by the kernel or by a heap limit, a service used to stay down
     # until someone noticed: nothing here asked Docker to bring it back.
     restart: unless-stopped
@@ -89,6 +99,9 @@ services:
       # authorize request leaves the user stranded — the redirect is issued to
       # the browser, so a server-side default cannot work.
       FRONTEND_URL: ${FRONTEND_URL:-https://care2repair.eu}
+      # The nightly erasure of expired data only counts until this is true
+      # (docs/OPERATIONS.md, Retention).
+      RETENTION_DELETE: ${RETENTION_DELETE:-false}
       # S3_BUCKET_NAME: service-hub
       # S3_REGION: us-east-1
       # S3_ENDPOINT: http://localstack:4566
@@ -106,6 +119,7 @@ services:
       retries: 20
 
   device-identification:
+    logging: *logging
     # Killed by the kernel or by a heap limit, a service used to stay down
     # until someone noticed: nothing here asked Docker to bring it back.
     restart: unless-stopped
@@ -123,6 +137,7 @@ services:
       retries: 20
 
   device-issue-tag:
+    logging: *logging
     # Killed by the kernel or by a heap limit, a service used to stay down
     # until someone noticed: nothing here asked Docker to bring it back.
     restart: unless-stopped
@@ -138,6 +153,7 @@ services:
       retries: 20
 
   user-management:
+    logging: *logging
     # Killed by the kernel or by a heap limit, a service used to stay down
     # until someone noticed: nothing here asked Docker to bring it back.
     restart: unless-stopped
@@ -172,6 +188,7 @@ services:
       retries: 20
 
   repairers-service:
+    logging: *logging
     # Killed by the kernel or by a heap limit, a service used to stay down
     # until someone noticed: nothing here asked Docker to bring it back.
     restart: unless-stopped
@@ -201,6 +218,7 @@ services:
       retries: 20
 
   devices-service:
+    logging: *logging
     # Killed by the kernel or by a heap limit, a service used to stay down
     # until someone noticed: nothing here asked Docker to bring it back.
     restart: unless-stopped
@@ -232,6 +250,7 @@ services:
       retries: 20
 
   notifications-service:
+    logging: *logging
     # Killed by the kernel or by a heap limit, a service used to stay down
     # until someone noticed: nothing here asked Docker to bring it back.
     restart: unless-stopped
@@ -277,6 +296,7 @@ services:
       retries: 20
 
   ownership-service:
+    logging: *logging
     # Killed by the kernel or by a heap limit, a service used to stay down
     # until someone noticed: nothing here asked Docker to bring it back.
     restart: unless-stopped
@@ -311,6 +331,7 @@ services:
       retries: 20
 
   service-hub-front:
+    logging: *logging
     # Killed by the kernel or by a heap limit, a service used to stay down
     # until someone noticed: nothing here asked Docker to bring it back.
     restart: unless-stopped
@@ -332,6 +353,7 @@ services:
       - logging-network
 
   repair-monitor-service:
+    logging: *logging
     # Killed by the kernel or by a heap limit, a service used to stay down
     # until someone noticed: nothing here asked Docker to bring it back.
     restart: unless-stopped
@@ -358,6 +380,7 @@ services:
       retries: 20
 
   db:
+    logging: *logging
     image: pgvector/pgvector:pg14
     restart: always
     ports:
@@ -378,6 +401,7 @@ services:
       retries: 5
 
   oauth-service:
+    logging: *logging
     # Killed by the kernel or by a heap limit, a service used to stay down
     # until someone noticed: nothing here asked Docker to bring it back.
     restart: unless-stopped
@@ -406,6 +430,7 @@ services:
       retries: 20
 
   external-adapters-service:
+    logging: *logging
     # Killed by the kernel or by a heap limit, a service used to stay down
     # until someone noticed: nothing here asked Docker to bring it back.
     restart: unless-stopped
@@ -425,6 +450,7 @@ services:
       retries: 20
 
   spare-parts-service:
+    logging: *logging
     # Killed by the kernel or by a heap limit, a service used to stay down
     # until someone noticed: nothing here asked Docker to bring it back.
     restart: unless-stopped
@@ -452,6 +478,7 @@ services:
       retries: 20
 
   surveys-service:
+    logging: *logging
     # Killed by the kernel or by a heap limit, a service used to stay down
     # until someone noticed: nothing here asked Docker to bring it back.
     restart: unless-stopped
@@ -478,6 +505,7 @@ services:
       retries: 20
 
   api-catalog-service:
+    logging: *logging
     # Killed by the kernel or by a heap limit, a service used to stay down
     # until someone noticed: nothing here asked Docker to bring it back.
     restart: unless-stopped
@@ -504,6 +532,7 @@ services:
       retries: 20
 
   fast-plan-eco-service:
+    logging: *logging
     # Killed by the kernel or by a heap limit, a service used to stay down
     # until someone noticed: nothing here asked Docker to bring it back.
     restart: unless-stopped

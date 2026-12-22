@@ -112,6 +112,12 @@ export class OauthController {
     return this.oauthService.revokeUserApp(data.userId, data.clientId);
   }
 
+  /** The gateway's daily erasure: counts only, unless `dryRun` is false. */
+  @MessagePattern({ cmd: 'retention_purge' })
+  retention(@Payload() data: { dryRun?: boolean }) {
+    return this.oauthService.retention(data?.dryRun !== false);
+  }
+
   @MessagePattern({ cmd: 'account_forget' })
   forgetAccount(@Payload() data: { userId: number }) {
     return this.oauthService.forgetUser(data.userId);

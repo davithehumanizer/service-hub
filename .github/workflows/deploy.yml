@@ -171,6 +171,9 @@ jobs:
 
             # The devices table alone holds ~1M rows; keep only the last three.
             ls -1t backups/servicehub-*.sql.gz | tail -n +4 | xargs -r rm --
+            # And none past 30 days: an erased account must leave the backups
+            # too (privacy policy). The dump just taken always stays.
+            find backups -name 'servicehub-*.sql.gz' -mtime +30 -delete
           EOF
 
       - name: Restart Docker containers

@@ -2887,7 +2887,7 @@
           "title": "Technische logboeken",
           "data": "IP-adres, browser, gevraagde pagina's en handelingen, e-mailadres van het account, datum en uur.",
           "purpose": "De site laten werken, beschermen en storingen begrijpen.",
-          "kept": "6 maanden."
+          "kept": "12 maanden."
         },
         "recaptcha": {
           "title": "Bescherming tegen robots",
@@ -2899,7 +2899,7 @@
           "title": "Wat op uw toestemming wacht",
           "data": "Bezoekersmeting (bekeken pagina's, een bezoekskenmerk dat gewist wordt als het tabblad sluit), locatie, de informatieagent en elders gehoste afbeeldingen.",
           "purpose": "Zie ‘Cookies en opslag in uw browser’, verderop.",
-          "kept": "Uw keuze: 6 maanden. Bekeken pagina's: 6 maanden, zoals de logboeken."
+          "kept": "Uw keuze: 6 maanden. Bekeken pagina's: 12 maanden, zoals de logboeken."
         }
       },
       "recipients": {
@@ -2974,7 +2974,7 @@
     "intro": "Wat de site over uw account bewaart, en wat u er zelf mee kunt doen. Het <privacy>privacybeleid</privacy> zegt waarom en hoe lang; voor al het andere schrijft u naar <email>{{email}}</email>.",
     "export": {
       "title": "Mijn gegevens downloaden",
-      "text": "Een JSON-bestand met uw account, uw profiel, uw apparaten en hun bestanden, uw reparatietrajecten, uw bijdragen aan de catalogus, uw meldingen en de toegestane applicaties. Technische logboeken staan er niet in: die worden na 6 maanden gewist.",
+      "text": "Een JSON-bestand met uw account, uw profiel, uw apparaten en hun bestanden, uw reparatietrajecten, uw bijdragen aan de catalogus, uw meldingen en de toegestane applicaties. Technische logboeken staan er niet in: die worden na 12 maanden gewist.",
       "button": "Het bestand downloaden"
     },
     "email": {

@@ -6,7 +6,6 @@ import {
   Get,
   Headers,
   HttpCode,
-  HttpException,
   HttpStatus,
   Inject,
   Logger,
@@ -36,6 +35,7 @@ import { PermissionsGuard } from 'src/auth/permission.guard';
 import { Permissions } from 'src/auth/permission.decorator';
 import { StorageService } from 'src/storage/storage.service';
 import { SessionCheckService } from 'src/roles/session-check.service';
+import { AccountDeletionService } from './account-deletion.service';
 import { callService, localeOf } from 'src/tracking/tracking-rpc';
 import {
   AccountDeletedDto,
@@ -84,6 +84,7 @@ export class AccountController {
     @Inject('NOTIFICATIONS_SERVICE') private readonly notifications: ClientProxy,
     private readonly storage: StorageService,
     private readonly sessions: SessionCheckService,
+    private readonly deletion: AccountDeletionService,
   ) {}
 
   @UseGuards(FlexibleAuthGuard, PermissionsGuard)
@@ -284,35 +285,7 @@ export class AccountController {
     const { userId, email } = await this.ask(this.users, 'account_deletion_target', {
       token: dto.token,
     });
-    await this.step('sessions', this.users, 'account_end_sessions', { userId });
-    this.sessions.forget(userId);
-    await this.step('applications', this.auth, 'account_forget', { userId });
-    const { storageKeys } = await this.step('devices', this.ownership, 'account_forget', {
-      userId,
-      email,
-    });
-    let filesLeft = 0;
-    for (const key of storageKeys as string[]) {
-      try {
-        await this.storage.deleteFile(key);
-      } catch (error) {
-        filesLeft += 1;
-        this.logger.error(`File not deleted: ${key}`, error?.stack);
-      }
-    }
-    await this.step('repair journeys', this.repairMonitor, 'account_forget', { userId });
-    await this.step('catalogue', this.devices, 'account_forget', { userId });
-    await this.step('repairers', this.repairers, 'account_forget', { userId });
-    await this.step('API catalogue', this.apiCatalog, 'account_forget', { userId });
-    await this.step('tutorial alerts', this.notifications, 'account_forget', { email });
-    await this.step('account', this.users, 'account_forget', { userId });
-    this.sessions.forget(userId);
-    this.logger.log('Account deleted', {
-      event: 'account_deleted',
-      category: 'account',
-      userId,
-      filesLeft,
-    });
+    const { filesLeft } = await this.deletion.delete(userId, email);
     return { deleted: true, filesLeft, userId };
   }
 
@@ -360,19 +333,5 @@ export class AccountController {
 
   private ask(client: ClientProxy, cmd: string, payload: object): Promise<any> {
     return callService(this.logger, client, cmd, payload);
-  }
-
-  /** One step of a deletion: what is done stays done, the link finishes it. */
-  private async step(name: string, client: ClientProxy, cmd: string, payload: object): Promise<any> {
-    try {
-      return await firstValueFrom(client.send({ cmd }, payload));
-    } catch (error) {
-      this.logger.error(`Account deletion stopped at ${name}`, error?.stack);
-      throw new HttpException(
-        `Deletion stopped at ${name}: ${error?.message ?? 'unknown error'}. ` +
-          'What was done stays done; follow the link again to finish.',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
   }
 }

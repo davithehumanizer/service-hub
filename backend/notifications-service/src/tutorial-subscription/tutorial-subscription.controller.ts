@@ -26,6 +26,12 @@ export class TutorialSubscriptionController {
     return this.tutorialSubscriptionService.moveEmail(data.from, data.to);
   }
 
+  /** The gateway's daily erasure: counts only, unless `dryRun` is false. */
+  @MessagePattern({ cmd: 'retention_purge' })
+  async retention(@Payload() data: { dryRun?: boolean }) {
+    return this.tutorialSubscriptionService.retention(data?.dryRun !== false);
+  }
+
   @MessagePattern({ cmd: 'account_forget' })
   async forgetAccount(@Payload() data: { email: string }) {
     return this.tutorialSubscriptionService.forget(data.email);

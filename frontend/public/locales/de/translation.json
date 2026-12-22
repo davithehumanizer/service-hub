@@ -2887,7 +2887,7 @@
           "title": "Technische Protokolle",
           "data": "IP-Adresse, Browser, aufgerufene Seiten und Aktionen, E-Mail-Adresse des Kontos, Datum und Uhrzeit.",
           "purpose": "Die Website betreiben, schützen und Störungen verstehen.",
-          "kept": "6 Monate."
+          "kept": "12 Monate."
         },
         "recaptcha": {
           "title": "Schutz vor Bots",
@@ -2899,7 +2899,7 @@
           "title": "Was auf Ihre Einwilligung wartet",
           "data": "Reichweitenmessung (aufgerufene Seiten, eine Besuchskennung, die beim Schließen des Tabs gelöscht wird), Standort, Informationsagent und anderswo gehostete Bilder.",
           "purpose": "Siehe „Cookies und Speicher in Ihrem Browser“, weiter unten.",
-          "kept": "Ihre Auswahl: 6 Monate. Aufgerufene Seiten: 6 Monate, wie die Protokolle."
+          "kept": "Ihre Auswahl: 6 Monate. Aufgerufene Seiten: 12 Monate, wie die Protokolle."
         }
       },
       "recipients": {
@@ -2974,7 +2974,7 @@
     "intro": "Was die Website über Ihr Konto speichert und was Sie selbst damit tun können. Die <privacy>Datenschutzerklärung</privacy> sagt, warum und wie lange; für alles andere schreiben Sie an <email>{{email}}</email>.",
     "export": {
       "title": "Meine Daten herunterladen",
-      "text": "Eine JSON-Datei mit Ihrem Konto, Ihrem Profil, Ihren Geräten und deren Dateien, Ihren Reparaturverläufen, Ihren Katalogbeiträgen, Ihren Benachrichtigungen und den zugelassenen Anwendungen. Technische Protokolle sind nicht enthalten: Sie werden nach 6 Monaten gelöscht.",
+      "text": "Eine JSON-Datei mit Ihrem Konto, Ihrem Profil, Ihren Geräten und deren Dateien, Ihren Reparaturverläufen, Ihren Katalogbeiträgen, Ihren Benachrichtigungen und den zugelassenen Anwendungen. Technische Protokolle sind nicht enthalten: Sie werden nach 12 Monaten gelöscht.",
       "button": "Datei herunterladen"
     },
     "email": {

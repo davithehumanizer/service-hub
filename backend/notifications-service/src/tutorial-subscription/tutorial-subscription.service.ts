@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TutorialSubscription } from './tutorial-subscription.entity';
+import { sweep } from '../retention';
 
 export interface CreateTutorialSubscriptionInput {
   email: string;
@@ -35,6 +36,20 @@ export class TutorialSubscriptionService {
       .where('lower(s.email) = lower(:email)', { email })
       .orderBy('s.createdAt', 'DESC')
       .getMany();
+  }
+
+  /** An alert is kept 12 months. */
+  retention(dryRun: boolean) {
+    return sweep(
+      this.tutorialSubscriptionRepo.manager,
+      {
+        tutorialAlerts: {
+          table: 'tutorial_subscriptions',
+          where: `"createdAt" < now() - interval '12 months'`,
+        },
+      },
+      dryRun,
+    );
   }
 
   /** The account's address changed: its alerts follow it. */

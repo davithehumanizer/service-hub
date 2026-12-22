@@ -16,6 +16,12 @@ export class AccountDataController {
     return rpc(() => this.data.deleteDevice(code, actor));
   }
 
+  /** The gateway's daily erasure: counts only, unless `dryRun` is false. */
+  @MessagePattern({ cmd: 'retention_purge' })
+  retention(@Payload() data: { dryRun?: boolean }) {
+    return rpc(() => this.data.retention(data?.dryRun !== false));
+  }
+
   @MessagePattern({ cmd: 'account_forget' })
   forget(@Payload() { userId, email }: Account) {
     return rpc(() => this.data.forget(userId, email));

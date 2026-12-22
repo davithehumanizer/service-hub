@@ -4,6 +4,7 @@ import { EntityManager, Repository } from 'typeorm';
 import { Ownership } from './ownership.entity';
 import { Actor, checked } from './actor';
 import { normalizeCode } from './device-code';
+import { sweep } from '../retention';
 
 type Files = { storageKeys: string[] };
 
@@ -84,6 +85,26 @@ export class AccountDataService {
       }
       return { storageKeys };
     });
+  }
+
+  /**
+   * The address a transfer was offered to, 30 days after the answer or after
+   * the link ran out unanswered. The transfer stays in the device's history.
+   */
+  retention(dryRun: boolean) {
+    return sweep(
+      this.ownerships.manager,
+      {
+        finishedTransferAddresses: {
+          table: 'device_transfers',
+          set: '"toEmail" = NULL',
+          where: `"toEmail" IS NOT NULL
+                  AND (CASE WHEN status = 'pending' THEN "expiresAt" ELSE COALESCE("resolvedAt", "expiresAt") END)
+                      < now() - interval '30 days'`,
+        },
+      },
+      dryRun,
+    );
   }
 
   /** The account's address changed: the transfers offered to the previous one follow it. */

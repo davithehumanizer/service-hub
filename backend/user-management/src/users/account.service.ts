@@ -13,6 +13,7 @@ import { UserService, expiresIn, hashOf, newToken } from './user.service';
 import { RefreshTokenService } from '../auth/refresh-token.service';
 import { AccountEmail, accountEmail } from './account-email';
 import { languageOf } from './repairer-decision-email';
+import { markActive } from './activity';
 
 /** How long the links to change an address or delete an account work. */
 const LINK_TTL = 60 * 60 * 1000;
@@ -157,6 +158,8 @@ export class AccountService {
       loadEagerRelations: false,
     });
     if (!user) return { exists: false, validAfter: null };
+    // Asked for every token in use, the site's or an application's.
+    await markActive(this.users.manager, userId);
     const ended = user.sessionsEndedAt ? new Date(user.sessionsEndedAt).getTime() : null;
     return { exists: true, validAfter: ended === null ? null : Math.floor(ended / 1000) };
   }
@@ -201,6 +204,10 @@ export class AccountService {
     });
     if (!user) throw new NotFoundException('USER_NOT_FOUND');
     const m = this.users.manager;
+    const [activity] = await m.query(
+      `SELECT "lastActiveAt", "inactivityWarnedAt" FROM users WHERE id = $1`,
+      [userId],
+    );
     const organization = await m.query(
       `SELECT o.name, o.code, mb.role, mb."createdAt" AS since
          FROM organization_members mb JOIN organizations o ON o.id = mb."organizationId"
@@ -225,6 +232,8 @@ export class AccountService {
         role: user.role?.name ?? null,
         verified: user.isVerified,
         createdAt: user.created_at,
+        lastActiveAt: activity?.lastActiveAt ?? null,
+        inactivityWarnedAt: activity?.inactivityWarnedAt ?? null,
       },
       profile: profile
         ? {

@@ -3,6 +3,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { of, throwError } from 'rxjs';
 import { AccountController, ownAccount } from '../account.controller';
+import { AccountDeletionService } from '../account-deletion.service';
 import { ChangeEmailDto, LanguageDto } from '../dto/account.dto';
 
 const service = (answers: Record<string, unknown> = {}) => ({
@@ -68,6 +69,18 @@ describe('AccountController', () => {
       notifications as never,
       storage as never,
       sessions as never,
+      new AccountDeletionService(
+        users as never,
+        auth as never,
+        ownership as never,
+        journeys as never,
+        devices as never,
+        repairers as never,
+        apiCatalog as never,
+        notifications as never,
+        storage as never,
+        sessions as never,
+      ),
     );
   });
 

@@ -37,6 +37,12 @@ export class RepairMonitorController {
     );
   }
 
+  /** The gateway's daily erasure: counts only, unless `dryRun` is false. */
+  @MessagePattern({ cmd: "retention_purge" })
+  retention(@Payload() data: { dryRun?: boolean }) {
+    return rpc(() => this.journeyAccount.retention(data?.dryRun !== false));
+  }
+
   @MessagePattern({ cmd: "account_forget" })
   forgetAccount(@Payload() data: { userId: number }) {
     return rpc(() => this.journeyAccount.forget(String(data.userId)));

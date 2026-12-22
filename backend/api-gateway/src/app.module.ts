@@ -31,6 +31,8 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { DemoDataModule } from './demo-data/demo-data.module';
 import { ContributionsModule } from './contributions/contributions.module';
 import { AccountModule } from './account/account.module';
+import { RetentionModule } from './retention/retention.module';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
@@ -69,6 +71,8 @@ import { AccountModule } from './account/account.module';
     DemoDataModule,
     ContributionsModule,
     AccountModule,
+    ScheduleModule.forRoot(),
+    RetentionModule,
   ],
   controllers: [AppController, LogsController],
   providers: [

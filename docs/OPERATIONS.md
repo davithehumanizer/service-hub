@@ -142,6 +142,16 @@ gzip -t backups/<dump>.sql.gz       # expect: silence
 gunzip -c backups/<dump>.sql.gz | head -c 2000000 | grep -c $'\r'   # expect: 0
 ```
 
+**No dump is kept past 30 days.** An erased account has to leave the backups
+too (privacy policy). The deploy keeps its last three dumps and deletes those
+older than 30 days, never the one it has just taken; a dump taken by hand is
+deleted by hand within the same 30 days. Dumps are only taken at a deploy, so
+a daily one is worth adding on the server, rotated the same way:
+
+```cron
+0 2 * * * cd /opt/care2repair && bash -c 'set -o pipefail; f=backups/daily-$(date +\%F).sql.gz; docker compose exec -T db pg_dump -U postgres servicehub </dev/null | gzip > "$f.part" && mv "$f.part" "$f"'; find /opt/care2repair/backups -name 'daily-*.sql.gz' -mtime +30 -delete
+```
+
 ### Rollback
 
 Rolling the code back is only safe **before** migrations run. After
@@ -254,10 +264,12 @@ version.
 Adding a permission in code is not enough. Three independent mechanisms stand
 between the declaration and the effect.
 
-**1. The seed does not run at startup.**
-`backend/user-management/src/migrations/seed.ts` is a standalone script. Until
-`npm run seeds` runs, permissions declared in code do not exist in the database
-and the API answers `Access denied: user lacks permissions`.
+**1. The seed runs when user-management starts, and only adds.**
+`RoleSeederService` creates the permissions declared in `role-seeder.service.ts`
+and grants them to their roles at every start; it never removes one. Until
+user-management restarts, a new permission does not exist in the database and
+the API answers `Access denied: user lacks permissions`. Taking a permission
+away from a role stays a manual operation.
 
 **2. The guest role is cached at boot.**
 `RoleCacheService` loads it once in `onModuleInit`, with no TTL and no
@@ -271,7 +283,7 @@ database's. Already-authenticated users must sign out and back in.
 So the full ritual is:
 
 ```bash
-docker compose exec -T user-management sh -c "npm run seeds"
+docker compose restart user-management
 docker compose restart api-gateway
 # then ask users to sign out and back in
 ```
@@ -287,7 +299,67 @@ WHERE p.name = '<permission>'
 GROUP BY p.name;
 ```
 
-Points 1 and 2 are design defects worth fixing — see *Known gaps* below.
+Point 2 is a design defect worth fixing — see *Known gaps* below.
+
+---
+
+## Retention
+
+The privacy policy says how long each piece of data is kept. The gateway
+erases what is past that every night at 03:00 (`src/retention/`): each service
+erases its own rows on `retention_purge`, and the accounts due are deleted
+through the same chain as a deletion asked by their owner.
+
+| Data | Erased |
+|---|---|
+| Sessions of the site and of applications, authorization codes | A day after they expire |
+| Unused links: confirmation, password, e-mail change, deletion | A day after they expire |
+| Organization invitations | 30 days after the answer, or after the link ran out |
+| Address a device transfer was offered to | 30 days after the answer, or after the link ran out; the transfer stays |
+| Rejected organization requests, handled repairer reports | 12 months after the decision |
+| Tutorial alerts | 12 months after the subscription |
+| Repair journeys made without an account and never declared | When their link runs out (90 days) |
+| Account, session and trace of a survey answer | Emptied; the answer stays |
+| Accounts never confirmed nor used | 30 days after sign-up |
+| Accounts unused for two years | 30 days after an e-mail warning them; signing in, or any token in use, cancels it |
+| Photos of the former identification flow | At the first run |
+
+**It only counts until `RETENTION_DELETE=true`** in the root `.env` (default
+`false`, see `docker-compose.yml`). Before switching it on, read the counts of
+a trial, signed in as an administrator:
+
+```bash
+curl -s -X POST http://localhost:3000/api/v1/retention/run \
+  -H "Authorization: Bearer <token>" -H 'Content-Type: application/json' \
+  -d '{"dryRun": true}'
+```
+
+`{"dryRun": false}` runs it for real at once. Every run is logged as
+`event: retention`, with counts and nothing that names a person.
+
+- **Activity** is `users."lastActiveAt"`, set at most once a day by a sign-in,
+  a session renewal or any token checked by the gateway. The migration
+  `TrackAccountActivity` set it to its own date for every confirmed account and
+  every account that ever signed in: none of them is warned before two years
+  after it.
+- **A warning that does not leave** is tried again the next night, and the
+  deletion waits for it.
+- **The last manager of an organization with other members** is never warned
+  nor deleted on its own, as when they ask for it (`LAST_MANAGER`). An
+  administrator hands the organization over first.
+- **A deletion stopped at a step** is logged at that step and finished the next
+  night: the account is still due.
+
+### Logs
+
+- **Elasticsearch** deletes each daily index 365 days after it was created:
+  policy `logs-12-months`, set at every deploy by the `es-retention` container
+  (`elasticsearch/retention.sh`), which then stops. To check:
+  `curl -s 'localhost:9200/api-gateway-*/_ilm/explain?filter_path=indices.*.policy'`.
+- **Docker** keeps what each container prints in json-file logs, rotated by
+  size: 5 files of 10 MB per container (`x-logging` in both compose files).
+  Docker cannot rotate by date. Only containers created after the change are
+  limited; the deploy recreates them all.
 
 ---
 
@@ -430,9 +502,6 @@ Identified on 2026-08-04 and deliberately left open.
 (global `APP_GUARD` plus an explicit `@Public()` decorator) means reclassifying
 around 90 routes, and a misclassification breaks a public page with no test to
 catch it. Do it on its own, with a browser smoke test of the public pages.
-
-**The seed should run at bootstrap**, so that permissions declared in code are
-guaranteed to exist.
 
 **Permissions in the JWT** make any rights change invisible until re-login, and
 the guest cache until restart. A TTL on `RoleCacheService`, or reading

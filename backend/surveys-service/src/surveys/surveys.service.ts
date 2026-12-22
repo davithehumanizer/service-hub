@@ -5,6 +5,7 @@ import { Survey } from './entities/survey.entity';
 import { SurveyResponse } from './entities/survey-response.entity';
 import { CreateSurveyDto } from './dto/create-survey.dto';
 import { UpdateSurveyDto } from './dto/update-survey.dto';
+import { sweep } from '../retention';
 
 @Injectable()
 export class SurveysService {
@@ -14,6 +15,21 @@ export class SurveysService {
     @InjectRepository(SurveyResponse)
     private readonly responseRepository: Repository<SurveyResponse>,
   ) {}
+
+  /** An answer is anonymous: answers stored before that lose their account and session. */
+  retention(dryRun: boolean) {
+    return sweep(
+      this.responseRepository.manager,
+      {
+        linkedSurveyResponses: {
+          table: 'survey_response',
+          set: '"userId" = NULL, "sessionId" = NULL, "traceId" = NULL',
+          where: '"userId" IS NOT NULL OR "sessionId" IS NOT NULL OR "traceId" IS NOT NULL',
+        },
+      },
+      dryRun,
+    );
+  }
 
   async create(createSurveyDto: CreateSurveyDto): Promise<Survey> {
     const survey = this.surveyRepository.create(createSurveyDto);

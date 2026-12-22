@@ -175,6 +175,16 @@ export class RepairersController {
     }
   }
 
+  /** The gateway's daily erasure: counts only, unless `dryRun` is false. */
+  @MessagePattern({ cmd: 'retention_purge' })
+  async retention(@Body() body: { dryRun?: boolean }) {
+    try {
+      return await this.repairerReportsService.retention(body?.dryRun !== false);
+    } catch (error) {
+      throw new RpcException(error.message || 'Failed to erase old reports');
+    }
+  }
+
   @MessagePattern({ cmd: 'account_forget' })
   async forgetAccount(@Body() body: { userId: number }) {
     try {

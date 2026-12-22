@@ -110,6 +110,10 @@ Everything below is idempotent and none of it touches the `devices` table
 | `user-management` | `MoveGuestAccountsToUserRole1791990039257` | `UPDATE users`: accounts still holding the guest role get the user role; idempotent, not reverted |
 | `user-management` | `RevokeUserGetAllFromNonAdmins1793884051516` | `DELETE` from `roles_permissions_permission`: only admin keeps `user.get_all`; idempotent |
 | `user-management` | `ExpireAccountTokens1797521246732` | `ADD COLUMN IF NOT EXISTS` ×2 and `UPDATE` on `users`: emailed tokens hashed and dated, pending reset links dropped |
+| `user-management` | `EndAccountSessions1797601453965` | `ADD COLUMN IF NOT EXISTS` `sessionsEndedAt` on `users` |
+| `user-management` | `TrackAccountActivity1797607184424` | `ADD COLUMN IF NOT EXISTS` ×2 and `UPDATE` on `users`: confirmed accounts and those with a session count as used today |
+| `ownership-service` | `ForgetDeletedAccounts1797587261403` | `DROP NOT NULL` on four author and address columns of `device_events`, `device_attachments`, `device_transfers` |
+| `repairers-service` | `UnnameDeletedAuthors1797587668392` | `DROP NOT NULL` on `repairer_revisions.created_by` |
 | `oauth-service` | `HashOauthClientSecrets1764500000000` | Rewrites `oauth_clients.client_secret` (a handful of rows) |
 | `oauth-service` | `LinkOauthClientsToAccounts1797344312507` | `ADD COLUMN IF NOT EXISTS` `user_id` and `created_at`, and a unique index, on `oauth_clients` (a handful of rows) |
 

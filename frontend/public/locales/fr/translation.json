@@ -2887,7 +2887,7 @@
           "title": "Les journaux techniques",
           "data": "Adresse IP, navigateur, pages et actions demandées, adresse e-mail du compte, date et heure.",
           "purpose": "Faire fonctionner le site, le protéger et comprendre les pannes.",
-          "kept": "6 mois."
+          "kept": "12 mois."
         },
         "recaptcha": {
           "title": "La protection contre les robots",
@@ -2899,7 +2899,7 @@
           "title": "Ce qui attend votre accord",
           "data": "Mesure d'audience (pages vues, identifiant de visite effacé à la fermeture de l'onglet), localisation, agent d'information et images hébergées ailleurs.",
           "purpose": "Voir « Cookies et stockage dans votre navigateur », plus bas.",
-          "kept": "Votre choix : 6 mois. Les pages vues : 6 mois, comme les journaux."
+          "kept": "Votre choix : 6 mois. Les pages vues : 12 mois, comme les journaux."
         }
       },
       "recipients": {
@@ -2974,7 +2974,7 @@
     "intro": "Ce que le site garde de votre compte, et ce que vous pouvez en faire vous-même. La <privacy>politique de confidentialité</privacy> dit pourquoi et combien de temps ; pour toute autre demande, écrivez à <email>{{email}}</email>.",
     "export": {
       "title": "Télécharger mes données",
-      "text": "Un fichier JSON avec votre compte, votre profil, vos appareils et leurs fichiers, vos parcours de réparation, vos contributions au catalogue, vos alertes et les applications autorisées. Les journaux techniques n'y sont pas : ils sont effacés au bout de 6 mois.",
+      "text": "Un fichier JSON avec votre compte, votre profil, vos appareils et leurs fichiers, vos parcours de réparation, vos contributions au catalogue, vos alertes et les applications autorisées. Les journaux techniques n'y sont pas : ils sont effacés au bout de 12 mois.",
       "button": "Télécharger le fichier"
     },
     "email": {

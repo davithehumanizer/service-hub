@@ -2887,7 +2887,7 @@
           "title": "Technical logs",
           "data": "IP address, browser, pages and actions requested, the account's email address, date and time.",
           "purpose": "Running the site, protecting it and understanding failures.",
-          "kept": "6 months."
+          "kept": "12 months."
         },
         "recaptcha": {
           "title": "Protection against bots",
@@ -2899,7 +2899,7 @@
           "title": "What waits for your consent",
           "data": "Audience measurement (pages viewed, a visit identifier erased when the tab closes), location, the information agent and pictures hosted elsewhere.",
           "purpose": "See “Cookies and storage in your browser”, below.",
-          "kept": "Your choice: 6 months. Pages viewed: 6 months, like the logs."
+          "kept": "Your choice: 6 months. Pages viewed: 12 months, like the logs."
         }
       },
       "recipients": {
@@ -2974,7 +2974,7 @@
     "intro": "What the site keeps about your account, and what you can do with it yourself. The <privacy>privacy policy</privacy> says why and for how long; for anything else, write to <email>{{email}}</email>.",
     "export": {
       "title": "Download my data",
-      "text": "A JSON file with your account, your profile, your devices and their files, your repair journeys, your catalogue contributions, your alerts and the applications you allowed. Technical logs are not in it: they are erased after 6 months.",
+      "text": "A JSON file with your account, your profile, your devices and their files, your repair journeys, your catalogue contributions, your alerts and the applications you allowed. Technical logs are not in it: they are erased after 12 months.",
       "button": "Download the file"
     },
     "email": {

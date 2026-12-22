@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { DataSource, EntityManager, In, Repository } from "typeorm";
 import { RepairJourney } from "./entities/repair-journey.entity";
+import { sweep } from "../retention";
 
 /** A declared record stays in the statistics, without its author or their words. */
 const unnamed = (m: EntityManager, where: string, params: unknown[]) =>
@@ -21,6 +22,23 @@ export class JourneyAccountService {
     private readonly journeys: Repository<RepairJourney>,
     private readonly dataSource: DataSource,
   ) {}
+
+  /**
+   * A journey made without an account and never declared, once its link ran
+   * out (90 days). With an account, it stays as long as the account.
+   */
+  retention(dryRun: boolean) {
+    return sweep(
+      this.journeys.manager,
+      {
+        undeclaredGuestJourneys: {
+          table: "repair_journeys",
+          where: `status = 'Pending' AND "userId" IS NULL AND "tokenExpiresAt" < now()`,
+        },
+      },
+      dryRun,
+    );
+  }
 
   /** By its account, or by the token kept in the browser that made it. */
   async deleteJourney(

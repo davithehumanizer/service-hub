@@ -11,6 +11,7 @@ import { OauthRefreshToken } from './oauth-refresh-token.entity';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import * as bcrypt from 'bcryptjs';
+import { sweep } from '../retention';
 
 // ─── RSA key helpers ────────────────────────────────────────────────────────
 
@@ -843,6 +844,24 @@ export class OauthService implements OnModuleInit {
   }
 
   /** A deleted account: its applications, its codes and its API access. */
+  /** Expired codes and sessions of applications, a day after they ran out. */
+  retention(dryRun: boolean) {
+    return sweep(
+      this.refreshTokenRepository.manager,
+      {
+        expiredAuthorizationCodes: {
+          table: 'oauth_authorization_codes',
+          where: `expires_at < now() - interval '1 day'`,
+        },
+        expiredApplicationSessions: {
+          table: 'oauth_refresh_tokens',
+          where: `expires_at < now() - interval '1 day'`,
+        },
+      },
+      dryRun,
+    );
+  }
+
   async forgetUser(userId: number): Promise<{ success: true }> {
     await this.refreshTokenRepository.delete({ user_id: userId });
     await this.authCodeRepository.delete({ user_id: userId });

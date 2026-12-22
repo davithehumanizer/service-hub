@@ -216,8 +216,11 @@ describe('AccountService', () => {
     it('names the second before which the tokens of an account are refused', async () => {
       users.findOne.mockResolvedValueOnce(null);
       await expect(service.sessions(7)).resolves.toEqual({ exists: false, validAfter: null });
+      expect(query).not.toHaveBeenCalled();
       users.findOne.mockResolvedValueOnce({ id: 7, sessionsEndedAt: null });
       await expect(service.sessions(7)).resolves.toEqual({ exists: true, validAfter: null });
+      // A token in use: the account is.
+      expect(query).toHaveBeenCalledWith(expect.stringContaining('SET "lastActiveAt" = now()'), [7]);
       users.findOne.mockResolvedValueOnce({ id: 7, sessionsEndedAt: new Date('2026-12-18T12:00:00.700Z') });
       await expect(service.sessions(7)).resolves.toEqual({
         exists: true,
@@ -238,6 +241,7 @@ describe('AccountService', () => {
         repairerProfile: { id: 9, businessName: 'Atelier' },
       });
       query
+        .mockResolvedValueOnce([{ lastActiveAt: new Date('2026-12-01'), inactivityWarnedAt: null }])
         .mockResolvedValueOnce([{ name: 'Repair Café', role: 'member' }])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ name: 'Other' }]);
@@ -247,6 +251,8 @@ describe('AccountService', () => {
         role: 'repairer',
         verified: true,
         createdAt: new Date('2026-01-01'),
+        lastActiveAt: new Date('2026-12-01'),
+        inactivityWarnedAt: null,
       });
       expect(data.profile).toEqual(expect.objectContaining({ firstName: 'Ada', language: 'fr' }));
       expect(JSON.parse(JSON.stringify(data.repairerProfile))).toEqual({ businessName: 'Atelier' });

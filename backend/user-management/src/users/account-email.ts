@@ -1,5 +1,5 @@
 /** The emails a user's own account changes send. */
-export type AccountEmail = 'emailChange' | 'emailChanged' | 'deletion';
+export type AccountEmail = 'emailChange' | 'emailChanged' | 'deletion' | 'inactivity';
 
 type Wording = { subject: string; body: string; link?: string };
 
@@ -19,6 +19,11 @@ const WORDING: Record<string, Record<AccountEmail, Wording>> = {
       body: 'Follow this link to delete your Service Hub account. It works for one hour. If you did not ask for it, ignore this email: nothing will be deleted.',
       link: 'Delete my account',
     },
+    inactivity: {
+      subject: 'Your Service Hub account will be deleted in 30 days',
+      body: 'Your Service Hub account has not been used for almost two years. Unless you sign in, it will be deleted in 30 days, with your personal devices and your repair journeys. To keep it, simply sign in.',
+      link: 'Sign in',
+    },
   },
   fr: {
     emailChange: {
@@ -34,6 +39,11 @@ const WORDING: Record<string, Record<AccountEmail, Wording>> = {
       subject: 'Confirmez la suppression de votre compte',
       body: 'Suivez ce lien pour supprimer votre compte Service Hub. Il fonctionne une heure. Si vous n’avez rien demandé, ignorez cet e-mail : rien ne sera supprimé.',
       link: 'Supprimer mon compte',
+    },
+    inactivity: {
+      subject: 'Votre compte Service Hub sera supprimé dans 30 jours',
+      body: 'Votre compte Service Hub n’a pas servi depuis presque deux ans. Sans connexion de votre part, il sera supprimé dans 30 jours, avec vos appareils personnels et vos parcours de réparation. Pour le garder, il suffit de vous connecter.',
+      link: 'Me connecter',
     },
   },
   nl: {
@@ -51,6 +61,11 @@ const WORDING: Record<string, Record<AccountEmail, Wording>> = {
       body: 'Volg deze link om uw Service Hub-account te verwijderen. Hij werkt één uur. Hebt u niets gevraagd, negeer dan deze e-mail: er wordt niets verwijderd.',
       link: 'Mijn account verwijderen',
     },
+    inactivity: {
+      subject: 'Uw Service Hub-account wordt over 30 dagen verwijderd',
+      body: 'Uw Service Hub-account is al bijna twee jaar niet gebruikt. Als u zich niet aanmeldt, wordt het over 30 dagen verwijderd, met uw persoonlijke apparaten en uw reparatietrajecten. Om het te houden, hoeft u zich alleen aan te melden.',
+      link: 'Aanmelden',
+    },
   },
   de: {
     emailChange: {
@@ -66,6 +81,11 @@ const WORDING: Record<string, Record<AccountEmail, Wording>> = {
       subject: 'Bestätigen Sie die Löschung Ihres Kontos',
       body: 'Folgen Sie diesem Link, um Ihr Service-Hub-Konto zu löschen. Er gilt eine Stunde. Wenn Sie nichts angefordert haben, ignorieren Sie diese E-Mail: Es wird nichts gelöscht.',
       link: 'Mein Konto löschen',
+    },
+    inactivity: {
+      subject: 'Ihr Service-Hub-Konto wird in 30 Tagen gelöscht',
+      body: 'Ihr Service-Hub-Konto wurde seit fast zwei Jahren nicht genutzt. Wenn Sie sich nicht anmelden, wird es in 30 Tagen gelöscht, mit Ihren persönlichen Geräten und Ihren Reparaturverläufen. Um es zu behalten, melden Sie sich einfach an.',
+      link: 'Anmelden',
     },
   },
 };

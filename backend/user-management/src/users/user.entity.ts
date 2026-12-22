@@ -96,6 +96,22 @@ export class User {
   })
   sessionsEndedAt?: Date | null;
 
+  /** Last sign-in or use, to the day; null for an account never used. */
+  @Column({
+    type: process.env.NODE_ENV === 'test' ? 'datetime' : 'timestamptz',
+    nullable: true,
+    select: false,
+  })
+  lastActiveAt?: Date | null;
+
+  /** When it was told it would be deleted for not being used. */
+  @Column({
+    type: process.env.NODE_ENV === 'test' ? 'datetime' : 'timestamptz',
+    nullable: true,
+    select: false,
+  })
+  inactivityWarnedAt?: Date | null;
+
   @OneToOne(() => UserProfile, (profile) => profile.user, { cascade: true })
   @JoinColumn({ name: 'profile_id' })
   profile: UserProfile;

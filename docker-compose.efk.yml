@@ -1,8 +1,18 @@
 version: "3.8"
 
 
+# Docker keeps what each container prints until it is told to stop: without
+# this, its logs grew for ever. Rotated by size, since Docker cannot rotate by
+# date; the logs that are searched live in Elasticsearch, kept 12 months.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   elasticsearch:
+    logging: *logging
     image: docker.elastic.co/elasticsearch/elasticsearch:9.0.2
     container_name: elasticsearch
     environment:
@@ -27,6 +37,7 @@ services:
       timeout: 5s
 
   fluentd:
+    logging: *logging
     build: ./fluentd
     container_name: fluentd
     ports:
@@ -42,7 +53,23 @@ services:
       elasticsearch:
         condition: service_healthy
 
+  # Sets the 12-month lifecycle of the logs, then stops.
+  es-retention:
+    logging: *logging
+    image: curlimages/curl:8.11.1
+    container_name: es-retention
+    restart: "no"
+    entrypoint: ["sh", "/retention.sh"]
+    volumes:
+      - ./elasticsearch/retention.sh:/retention.sh:ro
+    networks:
+      - logging-network
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
   kibana:
+    logging: *logging
     image: docker.elastic.co/kibana/kibana:9.0.2
     container_name: kibana
     ports:
