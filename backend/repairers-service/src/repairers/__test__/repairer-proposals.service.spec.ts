@@ -86,6 +86,30 @@ describe('RepairerProposalsService', () => {
     service = new RepairerProposalsService(repairers, revisions, repairersService, search);
   });
 
+  describe('an account', () => {
+    it('exports what it proposed and changed', async () => {
+      repairers.find.mockResolvedValue([{ repairer_id: 'r1' }]);
+      revisions.find.mockResolvedValue([{ id: 'v1' }]);
+      await expect(service.exportOf(9)).resolves.toEqual({
+        repairers: [{ repairer_id: 'r1' }],
+        revisions: [{ id: 'v1' }],
+      });
+      expect(repairers.find).toHaveBeenCalledWith({ where: { created_by: 9 }, order: { created_at: 'DESC' } });
+    });
+
+    it('is unnamed everywhere when it is deleted', async () => {
+      tx.query = jest.fn();
+      await expect(service.forget(9)).resolves.toEqual({ success: true });
+      expect(tx.query.mock.calls).toEqual([
+        ['UPDATE repairers SET created_by = NULL WHERE created_by = $1', [9]],
+        ['UPDATE repairers SET reviewed_by = NULL WHERE reviewed_by = $1', [9]],
+        ['UPDATE repairer_revisions SET created_by = NULL WHERE created_by = $1', [9]],
+        ['UPDATE repairer_revisions SET reviewed_by = NULL WHERE reviewed_by = $1', [9]],
+        ['UPDATE repairer_reports SET "reviewedBy" = NULL WHERE "reviewedBy" = $1', ['9']],
+      ]);
+    });
+  });
+
   describe('propose', () => {
     it('waits for an administrator, marked with its author', async () => {
       await service.propose({ ...PROPOSAL, status: 'published', created_by: 1, source: 'X' }, CONTRIBUTOR);

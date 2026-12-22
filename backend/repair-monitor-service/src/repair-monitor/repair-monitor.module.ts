@@ -9,6 +9,7 @@ import { RepairCategoryTranslation } from "./entities/repair-category-translatio
 import { RepairCategoryDeviceMapping } from "./entities/repair-category-device-mapping.entity";
 import { RepairJourney } from "./entities/repair-journey.entity";
 import { RepairJourneyService } from "./repair-journey.service";
+import { JourneyAccountService } from "./journey-account.service";
 
 @Module({
   imports: [
@@ -22,6 +23,6 @@ import { RepairJourneyService } from "./repair-journey.service";
     ]),
   ],
   controllers: [RepairMonitorController],
-  providers: [RepairMonitorService, RepairJourneyService],
+  providers: [RepairMonitorService, RepairJourneyService, JourneyAccountService],
 })
 export class RepairMonitorModule {}

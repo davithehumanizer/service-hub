@@ -43,7 +43,6 @@
     "account": "Account",
     "login": "Inloggen",
     "profile": "Profiel",
-    "settings": "Instellingen",
     "logOut": "Uitloggen",
     "language": "Taal",
     "messages": "Berichten",
@@ -1415,7 +1414,11 @@
     "registrationFailed": "Registratie mislukt",
     "failedToSendResetLink": "Kan de reset-link niet versturen.",
     "unexpectedError": "Er is een onverwachte fout opgetreden.",
-    "passwordResetFailed": "Wachtwoord opnieuw instellen mislukt"
+    "passwordResetFailed": "Wachtwoord opnieuw instellen mislukt",
+    "WRONG_PASSWORD": "Het huidige wachtwoord is onjuist.",
+    "PASSWORD_TOO_WEAK": "Minstens 8 tekens, met een kleine letter, een hoofdletter, een cijfer en een speciaal teken.",
+    "EMAIL_TAKEN": "Dit adres hoort al bij een ander account.",
+    "LAST_MANAGER": "U bent de enige beheerder van uw organisatie: maak eerst een ander lid beheerder en verwijder daarna uw account."
   },
   "repairerDeviceTypes": {
     "air_conditioner": "Airconditioning",
@@ -1836,7 +1839,11 @@
     "totalUncounted_other": "{{count}} reparaties tellen niet mee: voor die categorieën bestaat geen referentiewaarde.",
     "deviceSheet": "Technische fiche bekijken",
     "inMyDevices": "In mijn apparaten",
-    "alreadyOwned": "U hebt het al: voeg deze reparatie toe aan"
+    "alreadyOwned": "U hebt het al: voeg deze reparatie toe aan",
+    "delete": "Dit traject verwijderen",
+    "deleteConfirm": "Het verdwijnt uit uw geschiedenis en die van het apparaat. Een gemelde reparatie blijft in de statistieken, zonder uw naam of wat u schreef. Dit is definitief.",
+    "deleted": "Traject verwijderd.",
+    "deleteFailed": "Het traject kon niet worden verwijderd. Probeer het zo opnieuw."
   },
   "barcodeScanner": {
     "hint": "Houd de streepjescode binnen het kader.",
@@ -2181,7 +2188,11 @@
       "timeSpent": "Bestede tijd",
       "totalCost": "Totale kosten",
       "recent": "Laatste items",
-      "diagnose": "Een storing vaststellen"
+      "diagnose": "Een storing vaststellen",
+      "delete": "Definitief verwijderen",
+      "deleteConfirm": "{{name}} definitief verwijderen? Zijn geschiedenis, bestanden en overdrachten verdwijnen mee. Om het alleen uit de lijst te halen, archiveert u het.",
+      "deleted": "{{code}} is verwijderd.",
+      "deleteFailed": "Het apparaat kon niet worden verwijderd. Probeer het zo opnieuw."
     },
     "events": {
       "add": "Gebeurtenis toevoegen",
@@ -2912,7 +2923,8 @@
         "title": "Uw rechten",
         "text": "U kunt uw gegevens inzien, laten verbeteren of wissen, er een kopie van krijgen in een herbruikbaar formaat, het gebruik ervan laten beperken, bezwaar maken tegen een verwerking op basis van ons gerechtvaardigd belang, en een toestemming op elk moment intrekken, zonder gevolg voor wat eerder gebeurde. In Frankrijk kunt u ook bepalen wat er na uw overlijden met uw gegevens gebeurt.",
         "how": "Schrijf naar <email>{{email}}</email>: we antwoorden binnen een maand en kunnen u vragen uw identiteit te bewijzen.",
-        "complaint": "Als u vindt dat uw rechten niet gerespecteerd worden, kunt u terecht bij de <cnil>CNIL</cnil> of bij de gegevensbeschermingsautoriteit van uw land."
+        "complaint": "Als u vindt dat uw rechten niet gerespecteerd worden, kunt u terecht bij de <cnil>CNIL</cnil> of bij de gegevensbeschermingsautoriteit van uw land.",
+        "self": "De meeste oefent u zelf uit, in <self>Mijn gegevens</self>: uw gegevens downloaden, uw adres of wachtwoord wijzigen, de toegang van een applicatie intrekken, uw account verwijderen."
       },
       "storage": {
         "title": "Cookies en opslag in uw browser",
@@ -2956,5 +2968,71 @@
       "declaration": "Als u de reparatie meldt, komt deze beschrijving in de openbare statistieken, zonder uw naam. Schrijf er geen persoonlijke gegevens in.",
       "history": "Beschrijvingen en foto's volgen het toestel: de volgende houder ziet ze, en iedereen als het paspoort openbaar is."
     }
+  },
+  "myData": {
+    "title": "Mijn gegevens",
+    "intro": "Wat de site over uw account bewaart, en wat u er zelf mee kunt doen. Het <privacy>privacybeleid</privacy> zegt waarom en hoe lang; voor al het andere schrijft u naar <email>{{email}}</email>.",
+    "export": {
+      "title": "Mijn gegevens downloaden",
+      "text": "Een JSON-bestand met uw account, uw profiel, uw apparaten en hun bestanden, uw reparatietrajecten, uw bijdragen aan de catalogus, uw meldingen en de toegestane applicaties. Technische logboeken staan er niet in: die worden na 6 maanden gewist.",
+      "button": "Het bestand downloaden"
+    },
+    "email": {
+      "title": "E-mailadres",
+      "current": "Huidig adres: {{email}}",
+      "new": "Nieuw adres",
+      "submit": "Bevestigingslink ontvangen",
+      "sent": "Er wacht een link op u bij {{email}}, één uur geldig. Uw adres verandert pas als u die opent; het oude adres krijgt een bericht."
+    },
+    "password": {
+      "title": "Wachtwoord",
+      "text": "Al uw sessies worden beëindigd, ook deze: u meldt zich daarna opnieuw aan met het nieuwe.",
+      "current": "Huidig wachtwoord",
+      "next": "Nieuw wachtwoord",
+      "again": "Nieuw wachtwoord, nogmaals",
+      "mismatch": "De twee nieuwe wachtwoorden verschillen.",
+      "submit": "Wachtwoord wijzigen",
+      "done": "Wachtwoord gewijzigd. Meld u opnieuw aan.",
+      "social": "Meldt u zich aan met Google of Facebook? Kies eerst een wachtwoord via <forgot>Wachtwoord vergeten</forgot>."
+    },
+    "language": {
+      "title": "Taal van de e-mails",
+      "text": "De e-mails van de site bereiken u in deze taal.",
+      "unset": "Die van de browser",
+      "saved": "Taal opgeslagen."
+    },
+    "organization": {
+      "title": "Organisatie",
+      "text": "U hoort bij {{name}} ({{role}}).",
+      "leave": "De organisatie verlaten",
+      "confirm": "{{name}} verlaten? Haar apparaten blijven van haar, en u hebt een nieuwe uitnodiging nodig om terug te komen.",
+      "left": "U hebt {{name}} verlaten."
+    },
+    "apps": {
+      "title": "Toegestane applicaties",
+      "text": "Deze applicaties melden zich aan met uw account. De toegang intrekken belet ze die te verlengen: de huidige duurt hooguit een uur.",
+      "none": "Geen enkele applicatie gebruikt uw account.",
+      "since": "Toegestaan op {{since}} · gebruikt op {{lastUsed}}",
+      "revoke": "Toegang intrekken",
+      "revoked": "{{name}} heeft geen toegang meer tot uw account."
+    },
+    "deletion": {
+      "title": "Mijn account verwijderen",
+      "goes": "Verdwijnen: uw account en profiel, uw persoonlijke apparaten met hun geschiedenis en bestanden, uw reparatietrajecten, uw tutorialmeldingen en de applicaties die u hebt toegestaan of aangemaakt.",
+      "stays": "Blijven, zonder uw naam: overgedragen apparaten of die van een organisatie, gemelde reparaties (voor de statistieken, zonder wat u schreef), en wat u aan de catalogus en de reparateursgids hebt toegevoegd. Bent u de enige beheerder van een organisatie met andere leden, maak dan eerst een van hen beheerder.",
+      "button": "Verwijderingslink ontvangen",
+      "sent": "Er wacht een link op u bij {{email}}, één uur geldig. Niets wordt verwijderd voordat u die opent.",
+      "final": "Dit is definitief: niets kan worden teruggehaald.",
+      "confirm": "Mijn account definitief verwijderen",
+      "done": "Uw account is verwijderd.",
+      "home": "Terug naar de startpagina"
+    },
+    "confirmEmail": {
+      "title": "Nieuw e-mailadres",
+      "text": "Bevestig dat dit adres het adres van uw account wordt.",
+      "button": "Het nieuwe adres bevestigen",
+      "done": "Klaar: uw account gebruikt nu {{email}}."
+    },
+    "mailFailed": "De e-mail kon niet worden verzonden. Probeer het zo opnieuw."
   }
 }

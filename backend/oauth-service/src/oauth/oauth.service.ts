@@ -55,6 +55,31 @@ function verifyPkceS256(
   return digest === storedChallenge;
 }
 
+// ─── Claims about a user ─────────────────────────────────────────────────────
+
+/** What OIDC's `email` and `profile` scopes disclose, and nothing without them. */
+export function claimsOf(
+  user: {
+    email?: string;
+    isVerified?: boolean;
+    profile?: { firstName?: string; lastName?: string } | null;
+  },
+  scopes: string[],
+): Record<string, unknown> {
+  const claims: Record<string, unknown> = {};
+  if (scopes.includes('email')) {
+    claims.email = user.email;
+    claims.email_verified = Boolean(user.isVerified);
+  }
+  const { firstName, lastName } = user.profile ?? {};
+  if (scopes.includes('profile') && (firstName || lastName)) {
+    claims.name = `${firstName || ''} ${lastName || ''}`.trim();
+    claims.given_name = firstName;
+    claims.family_name = lastName;
+  }
+  return claims;
+}
+
 // ─── Effective scope for user tokens ─────────────────────────────────────────
 
 /**
@@ -421,11 +446,13 @@ export class OauthService implements OnModuleInit {
       jti: crypto.randomUUID(),
       iss: this.issuer,
       sub: String(user.id),
+      // The account, without its address: `email` only with that scope.
+      uid: user.id,
       aud: data.client_id,
       iat: now,
-      email: user.email,
       role: user.role,
       scope: grantedScope,
+      ...(scopes.includes('email') && { email: user.email }),
     };
     const access_token = this.signOAuth2Token(accessPayload, '1h');
 
@@ -439,18 +466,9 @@ export class OauthService implements OnModuleInit {
         aud: data.client_id,
         iat: now,
         exp: now + 3600,
-        email: user.email,
-        // Reflects the account's actual verification state; it was previously
-        // hardcoded to false, so relying parties could never trust the address.
-        email_verified: Boolean(user.isVerified),
         role: user.role,
+        ...claimsOf(user, scopes),
       };
-      if (user.profile?.firstName || user.profile?.lastName) {
-        idPayload.name =
-          `${user.profile?.firstName || ''} ${user.profile?.lastName || ''}`.trim();
-        idPayload.given_name = user.profile?.firstName;
-        idPayload.family_name = user.profile?.lastName;
-      }
       if (authCode.nonce) {
         idPayload.nonce = authCode.nonce;
       }
@@ -549,11 +567,13 @@ export class OauthService implements OnModuleInit {
       jti: crypto.randomUUID(),
       iss: this.issuer,
       sub: String(user.id),
+      // The account, without its address: `email` only with that scope.
+      uid: user.id,
       aud: data.client_id,
       iat: now,
-      email: user.email,
       role: user.role,
       scope: grantedScope,
+      ...(scopes.includes('email') && { email: user.email }),
     };
     const access_token = this.signOAuth2Token(accessPayload, '1h');
 
@@ -566,18 +586,9 @@ export class OauthService implements OnModuleInit {
         aud: data.client_id,
         iat: now,
         exp: now + 3600,
-        email: user.email,
-        // Reflects the account's actual verification state; it was previously
-        // hardcoded to false, so relying parties could never trust the address.
-        email_verified: Boolean(user.isVerified),
         role: user.role,
+        ...claimsOf(user, scopes),
       };
-      if (user.profile?.firstName || user.profile?.lastName) {
-        idPayload.name =
-          `${user.profile?.firstName || ''} ${user.profile?.lastName || ''}`.trim();
-        idPayload.given_name = user.profile?.firstName;
-        idPayload.family_name = user.profile?.lastName;
-      }
       if (record.nonce) {
         idPayload.nonce = record.nonce;
       }
@@ -615,24 +626,24 @@ export class OauthService implements OnModuleInit {
   /**
    * Returns standard OIDC userinfo claims for the given user ID.
    */
-  async getUserInfo(userId: number) {
+  async getUserInfo(
+    userId: number,
+    scope?: string,
+  ): Promise<{ sub: string } & Record<string, unknown>> {
     const user = await firstValueFrom(
       this.userService.send({ cmd: 'find_user_by_id' }, userId),
     );
     if (!user) {
       throw new RpcException('User not found');
     }
-
+    // An application's token tells only what its scope asked; the site's own
+    // session, which has none, tells everything.
+    const scopes =
+      scope === undefined ? ['email', 'profile'] : scope.split(' ').filter(Boolean);
     return {
       sub: String(user.id),
-      email: user.email,
-      email_verified: Boolean(user.isVerified),
-      name: user.profile
-        ? `${user.profile.firstName || ''} ${user.profile.lastName || ''}`.trim()
-        : undefined,
-      given_name: user.profile?.firstName,
-      family_name: user.profile?.lastName,
       role: user.role,
+      ...claimsOf(user, scopes),
     };
   }
 
@@ -799,6 +810,50 @@ export class OauthService implements OnModuleInit {
     if (!userIds?.length) return { deleted: 0 };
     const result = await this.clientRepository.delete({ user_id: In(userIds) });
     return { deleted: result.affected ?? 0 };
+  }
+
+  // ==========================================
+  // Applications a user signed in to
+  // ==========================================
+
+  /** Those that can still renew a token for the user, newest first. */
+  async userApps(userId: number): Promise<
+    { clientId: string; scope: string | null; since: Date; lastUsed: Date }[]
+  > {
+    return this.refreshTokenRepository.query(
+      `SELECT client_id AS "clientId", min(created_at) AS since, max(created_at) AS "lastUsed",
+              (array_agg(scope ORDER BY created_at DESC))[1] AS scope
+         FROM oauth_refresh_tokens
+        WHERE user_id = $1
+        GROUP BY client_id
+       HAVING bool_or(NOT used AND expires_at > now())
+        ORDER BY "lastUsed" DESC`,
+      [userId],
+    );
+  }
+
+  /** An application loses the user: a token already issued lasts its hour. */
+  async revokeUserApp(userId: number, clientId: string): Promise<{ revoked: boolean }> {
+    const tokens = await this.refreshTokenRepository.delete({
+      user_id: userId,
+      client_id: clientId,
+    });
+    await this.authCodeRepository.delete({ user_id: userId, client_id: clientId });
+    return { revoked: (tokens.affected ?? 0) > 0 };
+  }
+
+  /** A deleted account: its applications, its codes and its API access. */
+  async forgetUser(userId: number): Promise<{ success: true }> {
+    await this.refreshTokenRepository.delete({ user_id: userId });
+    await this.authCodeRepository.delete({ user_id: userId });
+    await this.clientRepository.delete({ user_id: userId });
+    return { success: true };
+  }
+
+  /** What this service holds about the account, for its owner. */
+  async exportUser(userId: number) {
+    const access = await this.getAccountClient(userId);
+    return { connectedApps: await this.userApps(userId), apiAccess: access };
   }
 
   // ==========================================

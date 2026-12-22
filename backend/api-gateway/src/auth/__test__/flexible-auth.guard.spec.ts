@@ -113,6 +113,22 @@ describe('FlexibleAuthGuard', () => {
       expect(request.scope).toBe('device.create');
     });
 
+    it("treats an application's token for a deleted account as no token", async () => {
+      const sessions = { accepts: jest.fn(async () => false) };
+      const checked = new FlexibleAuthGuard(authService, roleCacheService, sessions as never);
+      jest
+        .spyOn(AuthGuard('jwt').prototype, 'canActivate')
+        .mockImplementationOnce(async () => null);
+      jest.spyOn(authService, 'send').mockReturnValueOnce(
+        of({ active: true, client: 'app', scope: 'openid', user: { id: 42, role: 'user' } }),
+      );
+      const context = mockContext('Bearer app_token');
+      await expect(checked.canActivate(context)).resolves.toBe(true);
+      expect(sessions.accepts).toHaveBeenCalledWith(42);
+      expect(context.switchToHttp().getRequest().user).toEqual({ role: 'guest' });
+      expect(context.switchToHttp().getRequest().scope).toBeUndefined();
+    });
+
     it('should assign guest role if no token is provided', async () => {
       const context = mockContext();
       const result = await guard.canActivate(context);

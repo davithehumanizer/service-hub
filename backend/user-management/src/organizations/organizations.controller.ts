@@ -5,7 +5,7 @@ import type { OrganizationRole } from './organization-member.entity';
 
 // An HttpException thrown here would reach the gateway as "Internal server
 // error": its message and its status are passed on instead.
-const rpc = async <T>(work: () => Promise<T>): Promise<T> => {
+export const rpc = async <T>(work: () => Promise<T>): Promise<T> => {
   try {
     return await work();
   } catch (error) {
@@ -87,6 +87,11 @@ export class OrganizationsController {
     return rpc(() =>
       this.organizations.removeMember(d.organizationId, d.userId, d.memberUserId),
     );
+  }
+
+  @MessagePattern({ cmd: 'organization_leave' })
+  leave(@Payload() d: { userId: number }) {
+    return rpc(() => this.organizations.leave(d.userId));
   }
 
   @MessagePattern({ cmd: 'organization_invite' })

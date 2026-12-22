@@ -6,6 +6,7 @@ const Dashboard = lazy(() => import("../pages/Dashboard"));
 const HomePage = lazy(() => import("../pages/HomePage"));
 const Profile = lazy(() => import("../pages/Profile"));
 const ProfileEdit = lazy(() => import("../pages/ProfileEdit"));
+const MyData = lazy(() => import("../pages/MyData"));
 const RepairMap = lazy(() => import("../pages/RepairMap"));
 const RepairerDetails = lazy(() => import("../pages/RepairerDetails"));
 const Devices = lazy(() => import("../pages/Devices"));
@@ -98,6 +99,10 @@ const routes = [
   {
     path: "/profileEdit", // the url
     component: ProfileEdit, // view rendered
+  },
+  {
+    path: "/my-data",
+    component: MyData,
   },
   {
     path: "/repairer/:id", // the url

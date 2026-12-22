@@ -195,7 +195,7 @@ describe('OauthController', () => {
         mockOauthService.getUserInfo.mockReturnValue(mockResponse);
         const result = controller.getUserInfo(data);
         expect(result).toEqual(mockResponse);
-        expect(mockOauthService.getUserInfo).toHaveBeenCalledWith(1);
+        expect(mockOauthService.getUserInfo).toHaveBeenCalledWith(1, undefined);
       });
 
       it('should handle user without profile', () => {
@@ -252,6 +252,20 @@ describe('OauthController', () => {
         const result = controller.socialLogin(data);
         expect(result).toEqual(mockResponse);
       });
+    });
+  });
+
+  describe('an account', () => {
+    it('passes its applications, its deletion and its export on', () => {
+      const service = mockOauthService as unknown as Record<string, jest.Mock>;
+      for (const name of ['userApps', 'revokeUserApp', 'forgetUser', 'exportUser']) {
+        service[name] = jest.fn(() => name);
+      }
+      expect(controller.userApps({ userId: 7 })).toBe('userApps');
+      expect(controller.revokeUserApp({ userId: 7, clientId: 'app' })).toBe('revokeUserApp');
+      expect(service.revokeUserApp).toHaveBeenCalledWith(7, 'app');
+      expect(controller.forgetAccount({ userId: 7 })).toBe('forgetUser');
+      expect(controller.exportAccount({ userId: 7 })).toBe('exportUser');
     });
   });
 });

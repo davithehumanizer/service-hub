@@ -98,8 +98,28 @@ export class OauthController {
   // ────────────────────────────────────────────────────────────────────────────
 
   @MessagePattern({ cmd: 'oauth2_userinfo' })
-  getUserInfo(@Payload() data: { user_id: number }) {
-    return this.oauthService.getUserInfo(data.user_id);
+  getUserInfo(@Payload() data: { user_id: number; scope?: string }) {
+    return this.oauthService.getUserInfo(data.user_id, data.scope);
+  }
+
+  @MessagePattern({ cmd: 'user_apps' })
+  userApps(@Payload() data: { userId: number }) {
+    return this.oauthService.userApps(data.userId);
+  }
+
+  @MessagePattern({ cmd: 'revoke_user_app' })
+  revokeUserApp(@Payload() data: { userId: number; clientId: string }) {
+    return this.oauthService.revokeUserApp(data.userId, data.clientId);
+  }
+
+  @MessagePattern({ cmd: 'account_forget' })
+  forgetAccount(@Payload() data: { userId: number }) {
+    return this.oauthService.forgetUser(data.userId);
+  }
+
+  @MessagePattern({ cmd: 'account_export' })
+  exportAccount(@Payload() data: { userId: number }) {
+    return this.oauthService.exportUser(data.userId);
   }
 
   // ────────────────────────────────────────────────────────────────────────────

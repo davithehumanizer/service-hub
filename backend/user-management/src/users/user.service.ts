@@ -26,6 +26,8 @@ const EDITABLE_PROFILE_FIELDS = [
   'city',
   'country',
   'onboardingCompleted',
+  // The language of the emails it is sent
+  'language',
 ] as const;
 
 const editableFields = (data: Partial<UserProfile> = {}) =>
@@ -41,10 +43,10 @@ const RESET_TTL = HOUR;
 const CONFIRMATION_TTL = 7 * 24 * HOUR;
 const INVITATION_TTL = 7 * 24 * HOUR;
 
-const newToken = () => crypto.randomBytes(32).toString('hex');
-const hashOf = (token: string) =>
+export const newToken = () => crypto.randomBytes(32).toString('hex');
+export const hashOf = (token: string) =>
   crypto.createHash('sha256').update(token).digest('hex');
-const expiresIn = (ttl: number) => new Date(Date.now() + ttl);
+export const expiresIn = (ttl: number) => new Date(Date.now() + ttl);
 
 /**
  * Service for managing users and their profiles.

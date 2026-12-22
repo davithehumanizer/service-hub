@@ -10,11 +10,13 @@ import {
   UnauthorizedException,
   Inject,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, from } from 'rxjs';
 import { RoleCacheService } from 'src/roles/role-cache.service';
+import { SessionCheckService } from 'src/roles/session-check.service';
 
 @Injectable()
 export class FlexibleAuthGuard extends AuthGuard(['jwt']) {
@@ -23,6 +25,8 @@ export class FlexibleAuthGuard extends AuthGuard(['jwt']) {
   constructor(
     @Inject('AUTH_SERVICE') private readonly authService: ClientProxy,
     private roleCacheService: RoleCacheService,
+    // Optional only for the tests that build this guard by hand.
+    @Optional() private readonly sessions?: SessionCheckService,
   ) {
     super();
   }
@@ -57,7 +61,12 @@ export class FlexibleAuthGuard extends AuthGuard(['jwt']) {
           this.authService.send({ cmd: 'validate_token' }, { token }),
         );
 
-        if (result && result.active) {
+        // An application's token for a deleted account: refused before it expires.
+        const gone =
+          result?.user && this.sessions
+            ? !(await this.sessions.accepts(result.user.id))
+            : false;
+        if (result && result.active && !gone) {
           request.client = result.client;
           request.scope = result.scope;
           // A token acting for an account: the account authors what it

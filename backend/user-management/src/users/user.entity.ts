@@ -62,6 +62,40 @@ export class User {
   })
   resetTokenExpiresAt?: Date | null;
 
+  /** The address asked for, until its owner follows the link sent there. */
+  @Column({ nullable: true, type: 'varchar', select: false })
+  pendingEmail?: string | null;
+
+  /** SHA-256 of the token emailed to `pendingEmail`. */
+  @Column({ nullable: true, type: 'varchar', select: false })
+  emailChangeToken?: string | null;
+
+  @Column({
+    type: process.env.NODE_ENV === 'test' ? 'datetime' : 'timestamptz',
+    nullable: true,
+    select: false,
+  })
+  emailChangeTokenExpiresAt?: Date | null;
+
+  /** SHA-256 of the token that confirms the account's deletion. */
+  @Column({ nullable: true, type: 'varchar', select: false })
+  deletionToken?: string | null;
+
+  @Column({
+    type: process.env.NODE_ENV === 'test' ? 'datetime' : 'timestamptz',
+    nullable: true,
+    select: false,
+  })
+  deletionTokenExpiresAt?: Date | null;
+
+  /** A token issued before this instant is refused by the gateway. */
+  @Column({
+    type: process.env.NODE_ENV === 'test' ? 'datetime' : 'timestamptz',
+    nullable: true,
+    select: false,
+  })
+  sessionsEndedAt?: Date | null;
+
   @OneToOne(() => UserProfile, (profile) => profile.user, { cascade: true })
   @JoinColumn({ name: 'profile_id' })
   profile: UserProfile;

@@ -166,6 +166,24 @@ export class RepairersController {
     }
   }
 
+  @MessagePattern({ cmd: 'account_export' })
+  async exportAccount(@Body() body: { userId: number }) {
+    try {
+      return await this.repairerProposalsService.exportOf(body.userId);
+    } catch (error) {
+      throw new RpcException(error.message || 'Failed to export repairers');
+    }
+  }
+
+  @MessagePattern({ cmd: 'account_forget' })
+  async forgetAccount(@Body() body: { userId: number }) {
+    try {
+      return await this.repairerProposalsService.forget(body.userId);
+    } catch (error) {
+      throw new RpcException(error.message || 'Failed to unname repairers');
+    }
+  }
+
   @MessagePattern({ cmd: 'get_my_repairers' })
   async getMyRepairers(@Body() body: { editor: Editor }) {
     try {

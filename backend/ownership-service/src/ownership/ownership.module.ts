@@ -22,6 +22,8 @@ import { TrackingDashboardController } from './tracking-dashboard.controller';
 import { DeviceTransfer } from './device-transfer.entity';
 import { DeviceTransfersService } from './device-transfers.service';
 import { DeviceTransfersController } from './device-transfers.controller';
+import { AccountDataService } from './account-data.service';
+import { AccountDataController } from './account-data.controller';
 
 @Module({
   imports: [
@@ -42,6 +44,7 @@ import { DeviceTransfersController } from './device-transfers.controller';
     PassportsService,
     TrackingDashboardService,
     DeviceTransfersService,
+    AccountDataService,
     OwnershipSubscriber,
   ],
   controllers: [
@@ -53,6 +56,7 @@ import { DeviceTransfersController } from './device-transfers.controller';
     PassportsController,
     TrackingDashboardController,
     DeviceTransfersController,
+    AccountDataController,
   ],
   exports: [OwnershipService, TypeOrmModule],
 })

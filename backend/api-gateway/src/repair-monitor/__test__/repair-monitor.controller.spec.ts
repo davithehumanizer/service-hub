@@ -864,6 +864,33 @@ describe('RepairMonitorController (api-gateway)', () => {
     });
   });
 
+  describe('deleteJourney', () => {
+    it('proves it is theirs by the account or the tokens', async () => {
+      mockRepairMonitorProxy.send.mockReturnValue(of({ success: true }));
+      await expect(
+        controller.deleteJourney('j-1', { tokens: ['t1'] }, { user: { id: 8 } }),
+      ).resolves.toEqual({ success: true });
+      expect(mockRepairMonitorProxy.send).toHaveBeenCalledWith(
+        { cmd: 'delete_repair_journey' },
+        { id: 'j-1', tokens: ['t1'], userId: '8' },
+      );
+      await controller.deleteJourney('j-1', {}, {});
+      expect(mockRepairMonitorProxy.send).toHaveBeenLastCalledWith(
+        { cmd: 'delete_repair_journey' },
+        { id: 'j-1', tokens: [], userId: undefined },
+      );
+    });
+
+    it("keeps the service's status", async () => {
+      mockRepairMonitorProxy.send.mockReturnValue(
+        throwError(() => ({ message: 'Journey not found', status: 404 })),
+      );
+      await expect(controller.deleteJourney('j-1', {}, {})).rejects.toMatchObject({ status: 404 });
+      mockRepairMonitorProxy.send.mockReturnValue(throwError(() => new Error('down')));
+      await expect(controller.deleteJourney('j-1', {}, {})).rejects.toMatchObject({ status: 500 });
+    });
+  });
+
   describe('declareOutcome', () => {
     const dto: any = { declarationToken: 'token-a', outcome: 'Fixed' };
 

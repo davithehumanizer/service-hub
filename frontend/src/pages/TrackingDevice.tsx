@@ -62,6 +62,7 @@ const TrackingDevice = () => {
   const [journeys, setJourneys] = useState(0);
   const [editing, setEditing] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [adding, setAdding] = useState(false);
   const [changingStatus, setChangingStatus] = useState(false);
   const [labelling, setLabelling] = useState(false);
@@ -198,6 +199,19 @@ const TrackingDevice = () => {
       history.push("/app/tracking/devices");
     } catch {
       showNotification(t("tracking.device.archiveFailed"), "error");
+      setBusy(false);
+    }
+  };
+
+  const deletePermanently = async () => {
+    if (!device || busy) return;
+    setBusy(true);
+    try {
+      await trackingService.deletePermanently(device.code);
+      showNotification(t("tracking.device.deleted", { code: device.code }), "success");
+      history.push("/app/tracking/devices");
+    } catch {
+      showNotification(t("tracking.device.deleteFailed"), "error");
       setBusy(false);
     }
   };
@@ -395,6 +409,17 @@ const TrackingDevice = () => {
           >
             {t("tracking.device.archive")}
           </Button>
+          {device.space === "personal" && (
+            <Button
+              variant="subtle"
+              color="red"
+              className="w-full sm:w-auto"
+              leftSection={<span className="material-symbols-outlined text-base">delete_forever</span>}
+              onClick={() => setDeleting(true)}
+            >
+              {t("tracking.device.delete")}
+            </Button>
+          )}
         </div>
 
         <DeviceTransfer
@@ -637,6 +662,20 @@ const TrackingDevice = () => {
           </Button>
           <Button color="red" loading={busy} onClick={archive}>
             {t("tracking.device.archive")}
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal opened={deleting} onClose={() => setDeleting(false)} title={t("tracking.device.delete")} centered>
+        <Text size="sm" mb="md">
+          {t("tracking.device.deleteConfirm", { name })}
+        </Text>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="default" onClick={() => setDeleting(false)}>
+            {t("personalDevices.cancel")}
+          </Button>
+          <Button color="red" loading={busy} onClick={deletePermanently}>
+            {t("tracking.device.delete")}
           </Button>
         </div>
       </Modal>

@@ -48,7 +48,13 @@ function Profile() {
             </p>
           )}
         </div>
-        <div className="ml-auto flex-shrink-0">
+        <div className="ml-auto flex-shrink-0 flex flex-wrap justify-end gap-2">
+          <Link to="/app/my-data">
+            <Button layout="outline">
+              <span className="material-symbols-outlined mr-1" style={{ fontSize: '16px', lineHeight: '1' }}>shield_person</span>
+              {t('myData.title')}
+            </Button>
+          </Link>
           <Link to="/app/profileEdit">
             <Button>
               <span className="material-symbols-outlined mr-1" style={{ fontSize: '16px', lineHeight: '1' }}>edit</span>

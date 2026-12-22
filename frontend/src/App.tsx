@@ -23,6 +23,8 @@ const PublicPassport = lazy(() => import('./pages/PublicPassport'))
 const TrackingDisplay = lazy(() => import('./pages/TrackingDisplay'))
 const Privacy = lazy(() => import('./pages/Privacy'))
 const LegalNotice = lazy(() => import('./pages/LegalNotice'))
+const ConfirmEmail = lazy(() => import('./pages/ConfirmEmail'))
+const DeleteAccount = lazy(() => import('./pages/DeleteAccount'))
 
 const App = () => {
   console.log('App')
@@ -56,6 +58,8 @@ const App = () => {
           <Route path="/p/:code" component={PublicPassport} />
           <Route path="/privacy" component={Privacy} />
           <Route path="/legal" component={LegalNotice} />
+          <Route path="/confirm-email" component={ConfirmEmail} />
+          <Route path="/delete-account" component={DeleteAccount} />
           {/* Full screen, outside the shell: before /app. */}
           <Route path="/app/tracking/display" component={TrackingDisplay} />
           <Route path="/app" component={Layout} />

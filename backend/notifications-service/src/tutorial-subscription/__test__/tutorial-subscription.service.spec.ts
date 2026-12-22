@@ -79,4 +79,42 @@ describe('TutorialSubscriptionService', () => {
       await expect(service.create(input)).rejects.toThrow('db error');
     });
   });
+
+  describe('an address', () => {
+    const builder = (result: unknown) => {
+      const b: Record<string, jest.Mock> = {};
+      for (const step of ['where', 'orderBy', 'delete', 'update', 'set']) b[step] = jest.fn(() => b);
+      b.getMany = jest.fn(async () => result);
+      b.execute = jest.fn(async () => result);
+      return b;
+    };
+
+    it('lists and deletes its alerts whatever the case typed', async () => {
+      const read = builder([{ id: 's1' }]);
+      (repo as unknown as Record<string, jest.Mock>).createQueryBuilder = jest.fn(() => read);
+      await expect(service.ofEmail('Me@Example.org')).resolves.toEqual([{ id: 's1' }]);
+      expect(read.where).toHaveBeenCalledWith('lower(s.email) = lower(:email)', { email: 'Me@Example.org' });
+      const gone = builder({ affected: 2 });
+      (repo as unknown as Record<string, jest.Mock>).createQueryBuilder = jest.fn(() => gone);
+      await expect(service.forget('Me@Example.org')).resolves.toEqual({ deleted: 2 });
+      gone.execute.mockResolvedValue({});
+      await expect(service.forget('x@example.org')).resolves.toEqual({ deleted: 0 });
+    });
+
+    it('moves its alerts to the new address of the account', async () => {
+      const moved = builder({ affected: 2 });
+      (repo as unknown as Record<string, jest.Mock>).createQueryBuilder = jest.fn(() => moved);
+      await expect(service.moveEmail('Old@Example.org', 'new@example.org')).resolves.toEqual({ moved: 2 });
+      expect(moved.set).toHaveBeenCalledWith({ email: 'new@example.org' });
+      expect(moved.where).toHaveBeenCalledWith('lower(email) = lower(:from)', { from: 'Old@Example.org' });
+      moved.execute.mockResolvedValue({});
+      await expect(service.moveEmail('a@b.c', 'd@e.f')).resolves.toEqual({ moved: 0 });
+    });
+
+    it('matches nothing without an address', async () => {
+      await expect(service.ofEmail('')).resolves.toEqual([]);
+      await expect(service.forget('')).resolves.toEqual({ deleted: 0 });
+      await expect(service.moveEmail('', 'd@e.f')).resolves.toEqual({ moved: 0 });
+    });
+  });
 });

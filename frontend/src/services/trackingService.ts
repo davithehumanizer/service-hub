@@ -382,6 +382,15 @@ export const trackingService = {
     }
   },
 
+  /** A personal device, its history, files and transfers: gone for good. */
+  deletePermanently: async (code: string): Promise<void> => {
+    try {
+      await api.delete(`${path(code)}/permanently`);
+    } catch (error: any) {
+      throw failure(error, "Failed to delete the device");
+    }
+  },
+
   changeStatus: async (code: string, status: DeviceStatus): Promise<TrackedDevice> => {
     try {
       const response = await api.post(`${path(code)}/status`, { status }, { headers: locale() });

@@ -43,7 +43,6 @@
     "account": "Konto",
     "login": "Anmelden",
     "profile": "Profil",
-    "settings": "Einstellungen",
     "logOut": "Abmelden",
     "language": "Sprache",
     "messages": "Nachrichten",
@@ -1415,7 +1414,11 @@
     "registrationFailed": "Registrierung fehlgeschlagen",
     "failedToSendResetLink": "Reset-Link konnte nicht gesendet werden.",
     "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten.",
-    "passwordResetFailed": "Passwort zurücksetzen fehlgeschlagen"
+    "passwordResetFailed": "Passwort zurücksetzen fehlgeschlagen",
+    "WRONG_PASSWORD": "Das aktuelle Passwort ist falsch.",
+    "PASSWORD_TOO_WEAK": "Mindestens 8 Zeichen, mit einem Klein- und einem Großbuchstaben, einer Ziffer und einem Sonderzeichen.",
+    "EMAIL_TAKEN": "Diese Adresse gehört bereits zu einem anderen Konto.",
+    "LAST_MANAGER": "Sie sind die einzige verantwortliche Person Ihrer Organisation: Machen Sie zuerst ein anderes Mitglied dazu und löschen Sie dann Ihr Konto."
   },
   "repairerDeviceTypes": {
     "air_conditioner": "Klimaanlage",
@@ -1836,7 +1839,11 @@
     "totalUncounted_other": "{{count}} weitere Reparaturen zählen nicht mit: für ihre Kategorie gibt es keinen Referenzwert.",
     "deviceSheet": "Technisches Datenblatt ansehen",
     "inMyDevices": "In meinen Geräten",
-    "alreadyOwned": "Sie haben es schon: Reparatur hinzufügen zu"
+    "alreadyOwned": "Sie haben es schon: Reparatur hinzufügen zu",
+    "delete": "Diesen Verlauf löschen",
+    "deleteConfirm": "Er verschwindet aus Ihrem Verlauf und dem des Geräts. Eine gemeldete Reparatur bleibt in der Statistik, ohne Ihren Namen und Ihren Text. Das ist endgültig.",
+    "deleted": "Verlauf gelöscht.",
+    "deleteFailed": "Der Verlauf konnte nicht gelöscht werden. Versuchen Sie es gleich noch einmal."
   },
   "barcodeScanner": {
     "hint": "Halten Sie den Barcode in den Rahmen.",
@@ -2181,7 +2188,11 @@
       "timeSpent": "Aufgewendete Zeit",
       "totalCost": "Gesamtkosten",
       "recent": "Letzte Einträge",
-      "diagnose": "Einen Defekt diagnostizieren"
+      "diagnose": "Einen Defekt diagnostizieren",
+      "delete": "Endgültig löschen",
+      "deleteConfirm": "{{name}} endgültig löschen? Verlauf, Dateien und Übertragungen verschwinden mit. Um es nur aus der Liste zu nehmen, archivieren Sie es.",
+      "deleted": "{{code}} ist gelöscht.",
+      "deleteFailed": "Das Gerät konnte nicht gelöscht werden. Versuchen Sie es gleich noch einmal."
     },
     "events": {
       "add": "Ereignis hinzufügen",
@@ -2912,7 +2923,8 @@
         "title": "Ihre Rechte",
         "text": "Sie können Auskunft über Ihre Daten verlangen, sie berichtigen oder löschen lassen, eine Kopie in einem wiederverwendbaren Format erhalten, ihre Verarbeitung einschränken lassen, einer Verarbeitung auf Grundlage unseres berechtigten Interesses widersprechen und eine Einwilligung jederzeit widerrufen, ohne Wirkung auf das, was vorher geschah. In Frankreich können Sie außerdem festlegen, was nach Ihrem Tod mit Ihren Daten geschieht.",
         "how": "Schreiben Sie an <email>{{email}}</email>: Wir antworten innerhalb eines Monats und können Sie bitten, Ihre Identität nachzuweisen.",
-        "complaint": "Wenn Sie meinen, dass Ihre Rechte nicht gewahrt werden, können Sie sich an die <cnil>CNIL</cnil> oder an die Datenschutzbehörde Ihres Landes wenden."
+        "complaint": "Wenn Sie meinen, dass Ihre Rechte nicht gewahrt werden, können Sie sich an die <cnil>CNIL</cnil> oder an die Datenschutzbehörde Ihres Landes wenden.",
+        "self": "Die meisten üben Sie selbst aus, unter <self>Meine Daten</self>: Ihre Daten herunterladen, Ihre Adresse oder Ihr Passwort ändern, einer Anwendung den Zugang entziehen, Ihr Konto löschen."
       },
       "storage": {
         "title": "Cookies und Speicher in Ihrem Browser",
@@ -2956,5 +2968,71 @@
       "declaration": "Wenn Sie die Reparatur melden, fließt diese Beschreibung ohne Ihren Namen in die öffentliche Statistik ein. Schreiben Sie keine persönlichen Angaben hinein.",
       "history": "Beschreibungen und Fotos folgen dem Gerät: Der nächste Besitzer sieht sie, und alle, wenn sein Pass öffentlich ist."
     }
+  },
+  "myData": {
+    "title": "Meine Daten",
+    "intro": "Was die Website über Ihr Konto speichert und was Sie selbst damit tun können. Die <privacy>Datenschutzerklärung</privacy> sagt, warum und wie lange; für alles andere schreiben Sie an <email>{{email}}</email>.",
+    "export": {
+      "title": "Meine Daten herunterladen",
+      "text": "Eine JSON-Datei mit Ihrem Konto, Ihrem Profil, Ihren Geräten und deren Dateien, Ihren Reparaturverläufen, Ihren Katalogbeiträgen, Ihren Benachrichtigungen und den zugelassenen Anwendungen. Technische Protokolle sind nicht enthalten: Sie werden nach 6 Monaten gelöscht.",
+      "button": "Datei herunterladen"
+    },
+    "email": {
+      "title": "E-Mail-Adresse",
+      "current": "Aktuelle Adresse: {{email}}",
+      "new": "Neue Adresse",
+      "submit": "Bestätigungslink erhalten",
+      "sent": "Ein Link wartet unter {{email}} auf Sie, eine Stunde gültig. Ihre Adresse ändert sich erst, wenn Sie ihn öffnen; die alte Adresse wird benachrichtigt."
+    },
+    "password": {
+      "title": "Passwort",
+      "text": "Alle Ihre Sitzungen werden beendet, auch diese: Sie melden sich danach mit dem neuen wieder an.",
+      "current": "Aktuelles Passwort",
+      "next": "Neues Passwort",
+      "again": "Neues Passwort wiederholen",
+      "mismatch": "Die beiden neuen Passwörter stimmen nicht überein.",
+      "submit": "Passwort ändern",
+      "done": "Passwort geändert. Bitte melden Sie sich erneut an.",
+      "social": "Sie melden sich mit Google oder Facebook an? Wählen Sie zuerst ein Passwort über <forgot>Passwort vergessen</forgot>."
+    },
+    "language": {
+      "title": "Sprache der E-Mails",
+      "text": "Die E-Mails der Website erreichen Sie in dieser Sprache.",
+      "unset": "Die des Browsers",
+      "saved": "Sprache gespeichert."
+    },
+    "organization": {
+      "title": "Organisation",
+      "text": "Sie gehören zu {{name}} ({{role}}).",
+      "leave": "Organisation verlassen",
+      "confirm": "{{name}} verlassen? Ihre Geräte bleiben bei ihr, und Sie brauchen eine neue Einladung, um zurückzukommen.",
+      "left": "Sie haben {{name}} verlassen."
+    },
+    "apps": {
+      "title": "Zugelassene Anwendungen",
+      "text": "Diese Anwendungen melden sich mit Ihrem Konto an. Wenn Sie den Zugang entziehen, können sie ihn nicht mehr erneuern: der laufende gilt höchstens eine Stunde.",
+      "none": "Keine Anwendung nutzt Ihr Konto.",
+      "since": "Zugelassen am {{since}} · genutzt am {{lastUsed}}",
+      "revoke": "Zugang entziehen",
+      "revoked": "{{name}} hat keinen Zugang mehr zu Ihrem Konto."
+    },
+    "deletion": {
+      "title": "Mein Konto löschen",
+      "goes": "Gelöscht werden: Ihr Konto und Profil, Ihre persönlichen Geräte mit Verlauf und Dateien, Ihre Reparaturverläufe, Ihre Tutorial-Benachrichtigungen und die Anwendungen, die Sie zugelassen oder angelegt haben.",
+      "stays": "Erhalten bleiben, ohne Ihren Namen: übertragene Geräte oder die einer Organisation, gemeldete Reparaturen (für die Statistik, ohne Ihren Text) und was Sie zum Katalog und zum Reparaturverzeichnis beigetragen haben. Sind Sie die einzige verantwortliche Person einer Organisation mit weiteren Mitgliedern, machen Sie zuerst eines davon dazu.",
+      "button": "Löschlink erhalten",
+      "sent": "Ein Link wartet unter {{email}} auf Sie, eine Stunde gültig. Nichts wird gelöscht, bevor Sie ihn öffnen.",
+      "final": "Das ist endgültig: nichts kann wiederhergestellt werden.",
+      "confirm": "Mein Konto endgültig löschen",
+      "done": "Ihr Konto ist gelöscht.",
+      "home": "Zur Startseite"
+    },
+    "confirmEmail": {
+      "title": "Neue E-Mail-Adresse",
+      "text": "Bestätigen Sie, dass diese Adresse die Ihres Kontos wird.",
+      "button": "Neue Adresse bestätigen",
+      "done": "Erledigt: Ihr Konto verwendet jetzt {{email}}."
+    },
+    "mailFailed": "Die E-Mail konnte nicht gesendet werden. Versuchen Sie es gleich noch einmal."
   }
 }

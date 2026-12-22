@@ -4,6 +4,8 @@ import { User } from './user.entity';
 import { UserProfile } from '../user-profile/user-profile.entity';
 import { UserService } from './user.service';
 import { UserController } from './user.controller';
+import { AccountService } from './account.service';
+import { AccountController } from './account.controller';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { RoleModule } from 'src/roles/roles.module';
@@ -33,8 +35,8 @@ import { RefreshTokenModule } from '../auth/refresh-token.module';
     RoleModule,
     RefreshTokenModule,
   ],
-  providers: [UserService],
-  controllers: [UserController],
+  providers: [UserService, AccountService],
+  controllers: [UserController, AccountController],
   exports: [UserService, TypeOrmModule],
 })
 export class UserModule {}

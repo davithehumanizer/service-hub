@@ -1,0 +1,33 @@
+import { Controller } from '@nestjs/common';
+import { MessagePattern, Payload } from '@nestjs/microservices';
+import { AccountDataService } from './account-data.service';
+import { rpc } from './tracking-devices.controller';
+import type { Actor } from './actor';
+
+type Account = { userId: number; email?: string | null };
+
+/** A user's devices for their export and deletions, over TCP. */
+@Controller()
+export class AccountDataController {
+  constructor(private readonly data: AccountDataService) {}
+
+  @MessagePattern({ cmd: 'tracking_delete_device' })
+  deleteDevice(@Payload() { code, actor }: { code: string; actor: Actor }) {
+    return rpc(() => this.data.deleteDevice(code, actor));
+  }
+
+  @MessagePattern({ cmd: 'account_forget' })
+  forget(@Payload() { userId, email }: Account) {
+    return rpc(() => this.data.forget(userId, email));
+  }
+
+  @MessagePattern({ cmd: 'account_email_changed' })
+  emailChanged(@Payload() { from, to }: { from: string; to: string }) {
+    return rpc(() => this.data.moveEmail(from, to));
+  }
+
+  @MessagePattern({ cmd: 'account_export' })
+  export(@Payload() { userId, email }: Account) {
+    return rpc(() => this.data.export(userId, email));
+  }
+}

@@ -243,4 +243,23 @@ describe("ApiCatalogService", () => {
       );
     });
   });
+
+  // -------------------------------------------------------------------
+  describe("an account", () => {
+    it("exports what it submitted, and is unnamed when it is deleted", async () => {
+      jest.spyOn(repo, "find").mockResolvedValue([mockTool] as ApiTool[]);
+      await expect(service.submittedBy("7")).resolves.toEqual([mockTool]);
+      expect(repo.find).toHaveBeenCalledWith({
+        where: { submitterUserId: "7" },
+        order: { createdAt: "DESC" },
+      });
+      const update = jest.fn();
+      (repo as unknown as { update: jest.Mock }).update = update;
+      await expect(service.forget("7")).resolves.toEqual({ success: true });
+      expect(update.mock.calls.map(([where]) => where)).toEqual([
+        { submitterUserId: "7" },
+        { approvedBy: "7" },
+      ]);
+    });
+  });
 });

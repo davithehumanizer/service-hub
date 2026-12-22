@@ -43,7 +43,6 @@
     "account": "Account",
     "login": "Login",
     "profile": "Profile",
-    "settings": "Settings",
     "logOut": "Log out",
     "language": "Language",
     "messages": "Messages",
@@ -1415,7 +1414,11 @@
     "registrationFailed": "Registration failed",
     "failedToSendResetLink": "Failed to send reset link.",
     "unexpectedError": "An unexpected error occurred.",
-    "passwordResetFailed": "Password reset failed"
+    "passwordResetFailed": "Password reset failed",
+    "WRONG_PASSWORD": "The current password is wrong.",
+    "PASSWORD_TOO_WEAK": "At least 8 characters, with a lower case letter, an upper case letter, a digit and a special character.",
+    "EMAIL_TAKEN": "This address already belongs to another account.",
+    "LAST_MANAGER": "You are the only manager of your organization: make another member manager first, then delete your account."
   },
   "repairerDeviceTypes": {
     "air_conditioner": "Air conditioner",
@@ -1836,7 +1839,11 @@
     "totalUncounted_other": "{{count}} more repairs are not counted: no reference figure exists for their category.",
     "deviceSheet": "View the technical sheet",
     "inMyDevices": "In my devices",
-    "alreadyOwned": "You already have it: add this repair to"
+    "alreadyOwned": "You already have it: add this repair to",
+    "delete": "Delete this journey",
+    "deleteConfirm": "It leaves your history and the device's. A declared repair stays in the statistics, without your name or what you wrote. This is final.",
+    "deleted": "Journey deleted.",
+    "deleteFailed": "The journey could not be deleted. Try again in a moment."
   },
   "barcodeScanner": {
     "hint": "Hold the barcode inside the frame.",
@@ -2181,7 +2188,11 @@
       "timeSpent": "Time spent",
       "totalCost": "Total cost",
       "recent": "Latest entries",
-      "diagnose": "Diagnose a fault"
+      "diagnose": "Diagnose a fault",
+      "delete": "Delete for good",
+      "deleteConfirm": "Delete {{name}} for good? Its history, files and transfers go with it. To only take it off the list, archive it.",
+      "deleted": "{{code}} is deleted.",
+      "deleteFailed": "The device could not be deleted. Try again in a moment."
     },
     "events": {
       "add": "Add an event",
@@ -2912,7 +2923,8 @@
         "title": "Your rights",
         "text": "You can access your data, have it corrected or erased, receive a copy in a reusable format, have its use restricted, object to processing based on our legitimate interest, and withdraw a consent at any time, without effect on what was done before. In France, you can also say what becomes of your data after your death.",
         "how": "Write to <email>{{email}}</email>: we answer within one month, and may ask you to prove your identity.",
-        "complaint": "If you believe your rights are not respected, you can complain to the <cnil>CNIL</cnil> or to the data protection authority of your country."
+        "complaint": "If you believe your rights are not respected, you can complain to the <cnil>CNIL</cnil> or to the data protection authority of your country.",
+        "self": "Most of them you exercise yourself, in <self>My data</self>: download your data, change your address or password, cut an application's access, delete your account."
       },
       "storage": {
         "title": "Cookies and storage in your browser",
@@ -2956,5 +2968,71 @@
       "declaration": "If you report the repair, this description will go into the public statistics, without your name. Do not write personal information in it.",
       "history": "Descriptions and photos follow the device: its next holder will see them, and everyone will if its passport is public."
     }
+  },
+  "myData": {
+    "title": "My data",
+    "intro": "What the site keeps about your account, and what you can do with it yourself. The <privacy>privacy policy</privacy> says why and for how long; for anything else, write to <email>{{email}}</email>.",
+    "export": {
+      "title": "Download my data",
+      "text": "A JSON file with your account, your profile, your devices and their files, your repair journeys, your catalogue contributions, your alerts and the applications you allowed. Technical logs are not in it: they are erased after 6 months.",
+      "button": "Download the file"
+    },
+    "email": {
+      "title": "Email address",
+      "current": "Current address: {{email}}",
+      "new": "New address",
+      "submit": "Send me the confirmation link",
+      "sent": "A link is waiting for you at {{email}}, valid for one hour. Your address changes only once you open it; the old one will be told."
+    },
+    "password": {
+      "title": "Password",
+      "text": "All your sessions end, this one included: you will sign in again with the new one.",
+      "current": "Current password",
+      "next": "New password",
+      "again": "New password, again",
+      "mismatch": "The two new passwords differ.",
+      "submit": "Change the password",
+      "done": "Password changed. Please sign in again.",
+      "social": "You sign in with Google or Facebook? First choose a password with <forgot>Forgot password</forgot>."
+    },
+    "language": {
+      "title": "Language of emails",
+      "text": "The site's emails reach you in this language.",
+      "unset": "The browser's",
+      "saved": "Language saved."
+    },
+    "organization": {
+      "title": "Organization",
+      "text": "You are in {{name}} ({{role}}).",
+      "leave": "Leave the organization",
+      "confirm": "Leave {{name}}? Its devices stay its own, and you will need a new invitation to come back.",
+      "left": "You left {{name}}."
+    },
+    "apps": {
+      "title": "Allowed applications",
+      "text": "These applications sign in with your account. Cutting their access stops them renewing it: the current one lasts an hour at most.",
+      "none": "No application uses your account.",
+      "since": "Allowed on {{since}} · used on {{lastUsed}}",
+      "revoke": "Cut access",
+      "revoked": "{{name}} no longer has access to your account."
+    },
+    "deletion": {
+      "title": "Delete my account",
+      "goes": "Gone: your account and profile, your personal devices with their history and files, your repair journeys, your tutorial alerts and the applications you allowed or created.",
+      "stays": "Kept, without your name: devices you transferred or an organization's, declared repairs (for the statistics, without what you wrote), and what you added to the catalogue and the repairer directory. If you are the only manager of an organization with other members, make one of them manager first.",
+      "button": "Send me the deletion link",
+      "sent": "A link is waiting for you at {{email}}, valid for one hour. Nothing is deleted before you open it.",
+      "final": "This is final: nothing can be recovered.",
+      "confirm": "Delete my account for good",
+      "done": "Your account is deleted.",
+      "home": "Back to the home page"
+    },
+    "confirmEmail": {
+      "title": "New email address",
+      "text": "Confirm that this address becomes your account's.",
+      "button": "Confirm the new address",
+      "done": "Done: your account now uses {{email}}."
+    },
+    "mailFailed": "The email could not be sent. Try again in a moment."
   }
 }

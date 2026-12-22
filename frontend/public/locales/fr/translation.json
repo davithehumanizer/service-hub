@@ -43,7 +43,6 @@
     "account": "Compte",
     "login": "Connexion",
     "profile": "Profil",
-    "settings": "Paramètres",
     "logOut": "Déconnexion",
     "language": "Langue",
     "messages": "Messages",
@@ -1415,7 +1414,11 @@
     "registrationFailed": "Inscription échouée",
     "failedToSendResetLink": "Impossible d'envoyer le lien de réinitialisation.",
     "unexpectedError": "Une erreur inattendue s'est produite.",
-    "passwordResetFailed": "La réinitialisation du mot de passe a échoué"
+    "passwordResetFailed": "La réinitialisation du mot de passe a échoué",
+    "WRONG_PASSWORD": "Le mot de passe actuel est incorrect.",
+    "PASSWORD_TOO_WEAK": "Au moins 8 caractères, dont une minuscule, une majuscule, un chiffre et un caractère spécial.",
+    "EMAIL_TAKEN": "Cette adresse est déjà celle d'un autre compte.",
+    "LAST_MANAGER": "Vous êtes le seul responsable de votre organisation : nommez d'abord un autre membre responsable, puis supprimez votre compte."
   },
   "repairerDeviceTypes": {
     "air_conditioner": "Climatiseur",
@@ -1836,7 +1839,11 @@
     "totalUncounted_other": "{{count}} réparations de plus ne sont pas comptées : aucune valeur de référence pour leur catégorie.",
     "deviceSheet": "Voir la fiche technique",
     "inMyDevices": "Dans mes appareils",
-    "alreadyOwned": "Vous l’avez déjà : ajouter cette réparation à"
+    "alreadyOwned": "Vous l’avez déjà : ajouter cette réparation à",
+    "delete": "Supprimer ce parcours",
+    "deleteConfirm": "Il disparaît de votre historique et de celui de l'appareil. Une réparation déclarée reste dans les statistiques, sans votre nom ni ce que vous avez écrit. C'est définitif.",
+    "deleted": "Parcours supprimé.",
+    "deleteFailed": "Le parcours n'a pas pu être supprimé. Réessayez dans un instant."
   },
   "barcodeScanner": {
     "hint": "Placez le code-barres dans le cadre.",
@@ -2181,7 +2188,11 @@
       "timeSpent": "Temps passé",
       "totalCost": "Coût total",
       "recent": "Dernières entrées",
-      "diagnose": "Diagnostiquer une panne"
+      "diagnose": "Diagnostiquer une panne",
+      "delete": "Supprimer définitivement",
+      "deleteConfirm": "Supprimer {{name}} pour de bon ? Son historique, ses fichiers et ses transferts disparaissent avec lui. Pour seulement le retirer de la liste, archivez-le.",
+      "deleted": "{{code}} est supprimé.",
+      "deleteFailed": "L'appareil n'a pas pu être supprimé. Réessayez dans un instant."
     },
     "events": {
       "add": "Ajouter un événement",
@@ -2912,7 +2923,8 @@
         "title": "Vos droits",
         "text": "Vous pouvez accéder à vos données, les faire corriger ou effacer, en recevoir une copie dans un format réutilisable, en faire limiter l'usage, vous opposer à un traitement fondé sur notre intérêt légitime et retirer un consentement à tout moment, sans effet sur ce qui a été fait avant. En France, vous pouvez aussi dire ce que deviennent vos données après votre décès.",
         "how": "Écrivez à <email>{{email}}</email> : nous répondons sous un mois, et pouvons vous demander de prouver votre identité.",
-        "complaint": "Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la <cnil>CNIL</cnil> ou l'autorité de protection des données de votre pays."
+        "complaint": "Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la <cnil>CNIL</cnil> ou l'autorité de protection des données de votre pays.",
+        "self": "La plupart s'exercent vous-même, dans <self>Mes données</self> : télécharger vos données, changer votre adresse ou votre mot de passe, couper l'accès d'une application, supprimer votre compte."
       },
       "storage": {
         "title": "Cookies et stockage dans votre navigateur",
@@ -2956,5 +2968,71 @@
       "declaration": "Si vous déclarez la réparation, cette description entrera dans les statistiques publiques, sans votre nom. N'y écrivez pas d'informations personnelles.",
       "history": "Les descriptions et photos suivent l'appareil : son prochain détenteur les verra, et tout le monde si son passeport est public."
     }
+  },
+  "myData": {
+    "title": "Mes données",
+    "intro": "Ce que le site garde de votre compte, et ce que vous pouvez en faire vous-même. La <privacy>politique de confidentialité</privacy> dit pourquoi et combien de temps ; pour toute autre demande, écrivez à <email>{{email}}</email>.",
+    "export": {
+      "title": "Télécharger mes données",
+      "text": "Un fichier JSON avec votre compte, votre profil, vos appareils et leurs fichiers, vos parcours de réparation, vos contributions au catalogue, vos alertes et les applications autorisées. Les journaux techniques n'y sont pas : ils sont effacés au bout de 6 mois.",
+      "button": "Télécharger le fichier"
+    },
+    "email": {
+      "title": "Adresse e-mail",
+      "current": "Adresse actuelle : {{email}}",
+      "new": "Nouvelle adresse",
+      "submit": "Recevoir le lien de confirmation",
+      "sent": "Un lien vous attend à {{email}}, valable une heure. Votre adresse ne change qu'une fois ce lien ouvert ; l'ancienne en sera prévenue."
+    },
+    "password": {
+      "title": "Mot de passe",
+      "text": "Toutes vos sessions se ferment, celle-ci comprise : vous vous reconnecterez avec le nouveau.",
+      "current": "Mot de passe actuel",
+      "next": "Nouveau mot de passe",
+      "again": "Nouveau mot de passe, encore",
+      "mismatch": "Les deux nouveaux mots de passe diffèrent.",
+      "submit": "Changer le mot de passe",
+      "done": "Mot de passe changé. Reconnectez-vous.",
+      "social": "Vous vous connectez avec Google ou Facebook ? Choisissez d'abord un mot de passe avec <forgot>Mot de passe oublié</forgot>."
+    },
+    "language": {
+      "title": "Langue des e-mails",
+      "text": "Les e-mails du site vous parviennent dans cette langue.",
+      "unset": "Celle du navigateur",
+      "saved": "Langue enregistrée."
+    },
+    "organization": {
+      "title": "Organisation",
+      "text": "Vous êtes dans {{name}} ({{role}}).",
+      "leave": "Quitter l'organisation",
+      "confirm": "Quitter {{name}} ? Ses appareils restent les siens, et il faudra une nouvelle invitation pour revenir.",
+      "left": "Vous avez quitté {{name}}."
+    },
+    "apps": {
+      "title": "Applications autorisées",
+      "text": "Ces applications se connectent avec votre compte. Leur couper l'accès les empêche de le renouveler : celui en cours dure au plus une heure.",
+      "none": "Aucune application n'utilise votre compte.",
+      "since": "Autorisée le {{since}} · utilisée le {{lastUsed}}",
+      "revoke": "Couper l'accès",
+      "revoked": "{{name}} n'a plus accès à votre compte."
+    },
+    "deletion": {
+      "title": "Supprimer mon compte",
+      "goes": "Disparaissent : votre compte et votre profil, vos appareils personnels avec leur historique et leurs fichiers, vos parcours de réparation, vos alertes tutoriel et les applications que vous avez autorisées ou créées.",
+      "stays": "Restent, sans votre nom : les appareils transférés ou ceux d'une organisation, les réparations déclarées (pour les statistiques, sans ce que vous avez écrit), et ce que vous avez ajouté au catalogue et à l'annuaire des réparateurs. Si vous êtes le seul responsable d'une organisation qui a d'autres membres, nommez d'abord l'un d'eux responsable.",
+      "button": "Recevoir le lien de suppression",
+      "sent": "Un lien vous attend à {{email}}, valable une heure. Rien n'est supprimé avant que vous l'ouvriez.",
+      "final": "C'est définitif : rien ne pourra être récupéré.",
+      "confirm": "Supprimer mon compte pour de bon",
+      "done": "Votre compte est supprimé.",
+      "home": "Retour à l'accueil"
+    },
+    "confirmEmail": {
+      "title": "Nouvelle adresse e-mail",
+      "text": "Confirmez que cette adresse devient celle de votre compte.",
+      "button": "Confirmer la nouvelle adresse",
+      "done": "C'est fait : votre compte utilise désormais {{email}}."
+    },
+    "mailFailed": "L'e-mail n'a pas pu partir. Réessayez dans un moment."
   }
 }

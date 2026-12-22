@@ -50,4 +50,14 @@ export class ApiCatalogController {
       data.reason,
     );
   }
+
+  @MessagePattern({ cmd: "account_export" })
+  async exportAccount(@Payload() data: { userId: number }) {
+    return { submitted: await this.apiCatalogService.submittedBy(String(data.userId)) };
+  }
+
+  @MessagePattern({ cmd: "account_forget" })
+  async forgetAccount(@Payload() data: { userId: number }) {
+    return this.apiCatalogService.forget(String(data.userId));
+  }
 }

@@ -7,6 +7,16 @@ import { QueryRepairRecordsDto } from "./dto/query-repair-records.dto";
 import { RepairJourneyService, FrozenImpact } from "./repair-journey.service";
 import { CreateRepairJourneyDto } from "./dto/create-repair-journey.dto";
 import { DeclareOutcomeDto } from "./dto/declare-outcome.dto";
+import { JourneyAccountService } from "./journey-account.service";
+
+// Its message and its status reach the gateway, not "Internal server error".
+const rpc = async <T>(work: () => Promise<T>): Promise<T> => {
+  try {
+    return await work();
+  } catch (error) {
+    throw new RpcException({ message: error.message, status: error.status });
+  }
+};
 
 @Controller()
 export class RepairMonitorController {
@@ -15,7 +25,27 @@ export class RepairMonitorController {
   constructor(
     private readonly repairMonitorService: RepairMonitorService,
     private readonly repairJourneyService: RepairJourneyService,
+    private readonly journeyAccount: JourneyAccountService,
   ) {}
+
+  @MessagePattern({ cmd: "delete_repair_journey" })
+  deleteJourney(
+    @Payload() data: { id: string; userId?: string; tokens?: string[] },
+  ) {
+    return rpc(() =>
+      this.journeyAccount.deleteJourney(data.id, data.userId, data.tokens),
+    );
+  }
+
+  @MessagePattern({ cmd: "account_forget" })
+  forgetAccount(@Payload() data: { userId: number }) {
+    return rpc(() => this.journeyAccount.forget(String(data.userId)));
+  }
+
+  @MessagePattern({ cmd: "account_export" })
+  exportAccount(@Payload() data: { userId: number }) {
+    return rpc(() => this.journeyAccount.export(String(data.userId)));
+  }
 
   @MessagePattern({ cmd: "create_repair_journey" })
   async createJourney(

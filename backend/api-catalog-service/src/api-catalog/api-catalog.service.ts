@@ -92,4 +92,25 @@ export class ApiCatalogService {
     tool.rejectionReason = reason ?? null;
     return this.apiToolRepository.save(tool);
   }
+
+  /** The tools an account submitted, for its export. */
+  async submittedBy(userId: string): Promise<ApiTool[]> {
+    return this.apiToolRepository.find({
+      where: { submitterUserId: userId },
+      order: { createdAt: "DESC" },
+    });
+  }
+
+  /** What it submitted or reviewed stays, without its name. */
+  async forget(userId: string): Promise<{ success: true }> {
+    await this.apiToolRepository.update(
+      { submitterUserId: userId },
+      { submitterUserId: () => "NULL" },
+    );
+    await this.apiToolRepository.update(
+      { approvedBy: userId },
+      { approvedBy: () => "NULL" },
+    );
+    return { success: true };
+  }
 }

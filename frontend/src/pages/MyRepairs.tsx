@@ -3,7 +3,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { RootState } from '../stores/globalStore';
-import { markDeclarationDone } from '../stores/pendingDeclarationsSlice';
+import { forgetPendingDeclaration, markDeclarationDone } from '../stores/pendingDeclarationsSlice';
+import { Button, Modal, Text } from '@mantine/core';
 import {
   repairJourneyService,
   JourneySummary,
@@ -70,6 +71,8 @@ const MyRepairs: React.FC = () => {
   // A device just answered "can't be repaired": offered, never imposed (§6.15).
   const [recyclable, setRecyclable] = useState<string | null>(null);
   const [recycling, setRecycling] = useState(false);
+  const [deleting, setDeleting] = useState<JourneySummary | null>(null);
+  const [busyDeleting, setBusyDeleting] = useState(false);
   const { showNotification } = useNotification();
 
   // Entries restored from the account carry no token; the session covers them.
@@ -294,6 +297,34 @@ const MyRepairs: React.FC = () => {
   const tokenFor = (journeyId: string) =>
     items.find((item) => item.journeyId === journeyId)?.declarationToken;
 
+  const remove = async () => {
+    if (!deleting) return;
+    setBusyDeleting(true);
+    try {
+      await repairJourneyService.remove(deleting.id, tokenFor(deleting.id));
+      dispatch(forgetPendingDeclaration(deleting.id));
+      setJourneys((list) => (list ?? []).filter((j) => j.id !== deleting.id));
+      showNotification(t('myRepairs.deleted'), 'success');
+      setDeleting(null);
+    } catch {
+      showNotification(t('myRepairs.deleteFailed'), 'error');
+    } finally {
+      setBusyDeleting(false);
+    }
+  };
+
+  const deleteButton = (journey: JourneySummary) => (
+    <button
+      type="button"
+      onClick={() => setDeleting(journey)}
+      title={t('myRepairs.delete')}
+      aria-label={t('myRepairs.delete')}
+      className="p-1 rounded-full text-gray-400 hover:text-red-600 dark:hover:text-red-400"
+    >
+      <span className="material-symbols-outlined text-base">delete</span>
+    </button>
+  );
+
   const pending = (journeys ?? []).filter((j) => j.status === 'Pending');
   const declared = (journeys ?? []).filter((j) => j.status === 'Declared');
 
@@ -399,7 +430,10 @@ const MyRepairs: React.FC = () => {
                   </p>
                   {myDevice(journey)}
                 </div>
-                {tagChip(journey)}
+                <div className="flex items-center gap-2">
+                  {tagChip(journey)}
+                  {deleteButton(journey)}
+                </div>
               </div>
 
               {!asksForOutcome(journey.repairRoute) ? null : thanked.includes(journey.id) ? (
@@ -480,6 +514,7 @@ const MyRepairs: React.FC = () => {
                       {t(`myRepairs.outcomes.${journey.outcome}`)}
                     </span>
                   )}
+                  {deleteButton(journey)}
                 </div>
               </div>
             );
@@ -501,6 +536,20 @@ const MyRepairs: React.FC = () => {
           </Link>
         </div>
       )}
+
+      <Modal opened={deleting !== null} onClose={() => setDeleting(null)} title={t('myRepairs.delete')} centered>
+        <Text size="sm" mb="md">
+          {t('myRepairs.deleteConfirm')}
+        </Text>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="default" onClick={() => setDeleting(null)}>
+            {t('personalDevices.cancel')}
+          </Button>
+          <Button color="red" loading={busyDeleting} onClick={remove}>
+            {t('myRepairs.delete')}
+          </Button>
+        </div>
+      </Modal>
 
       {user && (
         <Link

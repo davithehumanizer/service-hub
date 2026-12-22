@@ -75,6 +75,31 @@ export class ContributionsService {
     return { items, total };
   }
 
+  /** All it entered, for its export. */
+  async exportOf(authorId: number) {
+    const read = (sql: string) => this.devices.manager.query(sql, [authorId]);
+    const [models, variants, variantPhotos, modelPhotos] = await Promise.all([
+      read(`SELECT id, brand, name, created_at FROM device_models WHERE created_by = $1 ORDER BY id`),
+      read(
+        `SELECT device_id AS id, model_id, brand, variant_label, ean
+           FROM devices WHERE created_by = $1 ORDER BY device_id`,
+      ),
+      read(`SELECT device_id, url, created_at FROM device_photos WHERE created_by = $1`),
+      read(`SELECT model_id, url, created_at FROM device_model_photos WHERE created_by = $1`),
+    ]);
+    return { models, variants, photos: [...variantPhotos, ...modelPhotos] };
+  }
+
+  /** What it entered stays in the catalogue, without its name. */
+  async forget(authorId: number): Promise<{ success: true }> {
+    await this.devices.manager.transaction(async (m) => {
+      for (const table of ['device_models', 'devices', 'device_photos', 'device_model_photos']) {
+        await m.query(`UPDATE ${table} SET created_by = NULL WHERE created_by = $1`, [authorId]);
+      }
+    });
+    return { success: true };
+  }
+
   private window(offset: number, limit: number): [number, number] {
     return [
       Math.max(0, Math.floor(offset) || 0),

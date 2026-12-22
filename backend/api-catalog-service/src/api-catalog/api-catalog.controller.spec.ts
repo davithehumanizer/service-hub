@@ -216,4 +216,16 @@ describe("ApiCatalogController", () => {
       );
     });
   });
+
+  // -------------------------------------------------------------------
+  describe("an account", () => {
+    it("exports and unnames by its id, as a string", async () => {
+      (service as unknown as Record<string, jest.Mock>).submittedBy = jest.fn(async () => []);
+      (service as unknown as Record<string, jest.Mock>).forget = jest.fn(async () => ({ success: true }));
+      await expect(controller.exportAccount({ userId: 7 })).resolves.toEqual({ submitted: [] });
+      await expect(controller.forgetAccount({ userId: 7 })).resolves.toEqual({ success: true });
+      expect(service.submittedBy).toHaveBeenCalledWith("7");
+      expect(service.forget).toHaveBeenCalledWith("7");
+    });
+  });
 });

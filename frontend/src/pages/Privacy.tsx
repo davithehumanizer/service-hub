@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
 import StandalonePage from "../components/StandalonePage";
 import { ManageCookiesButton } from "../components/CookieConsent";
@@ -39,6 +40,7 @@ const Privacy = () => {
   const components = {
     email: <a href={`mailto:${LEGAL.privacyEmail}`} className="underline" />,
     cnil: <a href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer" className="underline" />,
+    self: <Link to="/app/my-data" className="underline" />,
   };
   const text = (key: string) => <Trans i18nKey={key} values={values} components={components} />;
   const updated = new Intl.DateTimeFormat(i18n.language, { dateStyle: "long" }).format(
@@ -96,6 +98,7 @@ const Privacy = () => {
 
       <Section id="rights" title={t("legal.privacy.rights.title")}>
         <p>{t("legal.privacy.rights.text")}</p>
+        <p>{text("legal.privacy.rights.self")}</p>
         <p>{text("legal.privacy.rights.how")}</p>
         <p>{text("legal.privacy.rights.complaint")}</p>
       </Section>

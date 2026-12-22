@@ -72,6 +72,8 @@ const mockRefreshTokenRepository = {
   create: jest.fn(),
   save: jest.fn(),
   update: jest.fn(),
+  delete: jest.fn(),
+  query: jest.fn(),
 };
 
 const mockUserService = {
@@ -598,6 +600,44 @@ describe('OauthService', () => {
         code_challenge: codeChallenge,
         code_challenge_method: 'S256',
       };
+
+      it('puts the address in the tokens only for the email scope, the role as it always was', async () => {
+        mockClientRepository.findOne.mockResolvedValue(mockClient);
+        mockAuthCodeRepository.save.mockResolvedValue({});
+        mockUserService.send.mockReturnValue(of({ ...mockUser, isVerified: true }));
+        const exchange = async (scope: string) => {
+          mockAuthCodeRepository.findOne.mockResolvedValue({ ...mockAuthCodeNoPkce, scope });
+          const r = (await service.generateToken({
+            grant_type: 'authorization_code',
+            code: validUUID,
+            redirect_uri: 'http://localhost:4000/callback',
+            client_id: 'test-client',
+            client_secret: 'test-secret',
+          })) as { access_token: string; id_token?: string };
+          return {
+            token: r.access_token,
+            access: jwt.decode(r.access_token) as Record<string, unknown>,
+            id: jwt.decode(r.id_token as string) as Record<string, unknown>,
+          };
+        };
+        const narrow = await exchange('openid');
+        expect(narrow.access).toEqual(expect.objectContaining({ sub: '1', uid: 1, role: mockUser.role }));
+        expect(narrow.access.email).toBeUndefined();
+        expect(narrow.id.email).toBeUndefined();
+        expect(narrow.id.name).toBeUndefined();
+        // Still known as the account it acts for.
+        expect(service.validateToken(narrow.token).user).toEqual({ id: 1, role: 'user' });
+        const wide = await exchange('openid profile email');
+        expect(wide.access.email).toBe('test@example.com');
+        expect(wide.id).toEqual(
+          expect.objectContaining({
+            email: 'test@example.com',
+            email_verified: true,
+            name: 'John Doe',
+            role: mockUser.role,
+          }),
+        );
+      });
 
       it('should exchange a valid authorization code for tokens (no PKCE on code)', async () => {
         mockClientRepository.findOne.mockResolvedValue(mockClient);
@@ -1185,6 +1225,33 @@ describe('OauthService', () => {
 
         await expect(service.getUserInfo(999)).rejects.toThrow(RpcException);
       });
+
+      it('tells an application only what its scope asked', async () => {
+        mockUserService.send.mockReturnValue(
+          of({
+            id: 1,
+            email: 'a@example.org',
+            isVerified: true,
+            role: { name: 'user', permissions: [{ name: 'device.read' }] },
+            profile: { firstName: 'Jo', lastName: 'Do' },
+          }),
+        );
+        const role = { name: 'user', permissions: [{ name: 'device.read' }] };
+        expect(await service.getUserInfo(1, 'openid')).toEqual({ sub: '1', role });
+        expect(await service.getUserInfo(1, 'openid email')).toEqual({
+          sub: '1',
+          role,
+          email: 'a@example.org',
+          email_verified: true,
+        });
+        expect(await service.getUserInfo(1, 'profile')).toEqual({
+          sub: '1',
+          role,
+          name: 'Jo Do',
+          given_name: 'Jo',
+          family_name: 'Do',
+        });
+      });
     });
   });
 
@@ -1267,6 +1334,37 @@ describe('OauthService', () => {
       );
       expect(result).toHaveProperty('access_token');
       expect(result.user.email).toBe('new@example.com');
+    });
+  });
+
+  // ── Applications a user signed in to ────────────────────────────────────────
+  describe('connected applications', () => {
+    it('lists those that can still renew a token', async () => {
+      mockRefreshTokenRepository.query.mockResolvedValue([{ clientId: 'app' }]);
+      await expect(service.userApps(7)).resolves.toEqual([{ clientId: 'app' }]);
+      expect(mockRefreshTokenRepository.query.mock.calls[0][0]).toContain(
+        'HAVING bool_or(NOT used AND expires_at > now())',
+      );
+      expect(mockRefreshTokenRepository.query.mock.calls[0][1]).toEqual([7]);
+    });
+
+    it('revokes one, its codes with it', async () => {
+      mockRefreshTokenRepository.delete.mockResolvedValue({ affected: 2 });
+      await expect(service.revokeUserApp(7, 'app')).resolves.toEqual({ revoked: true });
+      expect(mockRefreshTokenRepository.delete).toHaveBeenCalledWith({ user_id: 7, client_id: 'app' });
+      expect(mockAuthCodeRepository.delete).toHaveBeenCalledWith({ user_id: 7, client_id: 'app' });
+      mockRefreshTokenRepository.delete.mockResolvedValue({});
+      await expect(service.revokeUserApp(7, 'gone')).resolves.toEqual({ revoked: false });
+    });
+
+    it('forgets a deleted account and exports a living one', async () => {
+      await expect(service.forgetUser(7)).resolves.toEqual({ success: true });
+      expect(mockRefreshTokenRepository.delete).toHaveBeenCalledWith({ user_id: 7 });
+      expect(mockAuthCodeRepository.delete).toHaveBeenCalledWith({ user_id: 7 });
+      expect(mockClientRepository.delete).toHaveBeenCalledWith({ user_id: 7 });
+      mockRefreshTokenRepository.query.mockResolvedValue([]);
+      mockClientRepository.findOne.mockResolvedValue(null);
+      await expect(service.exportUser(7)).resolves.toEqual({ connectedApps: [], apiAccess: null });
     });
   });
 });

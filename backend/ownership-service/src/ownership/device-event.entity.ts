@@ -77,8 +77,9 @@ export class DeviceEvent {
   @Column({ type: 'varchar' })
   source: string;
 
-  @Column({ type: 'int' })
-  authorUserId: number;
+  /** Null once its author's account is deleted. */
+  @Column({ type: 'int', nullable: true })
+  authorUserId: number | null;
 
   /** Set once: who sees the costs and notes after a transfer (lot 5). */
   @Column({ type: 'uuid', nullable: true })

@@ -20,4 +20,22 @@ export class ContributionsController {
       throw new RpcException(error.message || 'Failed to read the entries');
     }
   }
+
+  @MessagePattern({ cmd: 'account_export' })
+  async exportAccount(@Payload() data: { userId: number }) {
+    try {
+      return await this.contributions.exportOf(data.userId);
+    } catch (error) {
+      throw new RpcException(error.message || 'Failed to export the entries');
+    }
+  }
+
+  @MessagePattern({ cmd: 'account_forget' })
+  async forgetAccount(@Payload() data: { userId: number }) {
+    try {
+      return await this.contributions.forget(data.userId);
+    } catch (error) {
+      throw new RpcException(error.message || 'Failed to unname the entries');
+    }
+  }
 }

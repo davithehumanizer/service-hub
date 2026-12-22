@@ -39,6 +39,8 @@ const mockProposalsService = {
   ofAuthor: jest.fn(),
   reviewProposal: jest.fn(),
   reviewRevision: jest.fn(),
+  exportOf: jest.fn(),
+  forget: jest.fn(),
 };
 
 const EDITOR = { created_by: 7, is_demo: false, admin: false };
@@ -133,6 +135,13 @@ describe('RepairersController', () => {
       expect(mockProposalsService.mine).toHaveBeenCalledWith(EDITOR);
     });
 
+    it("exports and unnames a deleted account's", async () => {
+      await controller.exportAccount({ userId: 9 });
+      expect(mockProposalsService.exportOf).toHaveBeenCalledWith(9);
+      await controller.forgetAccount({ userId: 9 });
+      expect(mockProposalsService.forget).toHaveBeenCalledWith(9);
+    });
+
     it('reviews, a missing reason being null', async () => {
       await controller.getPendingRepairerProposals();
       expect(mockProposalsService.pending).toHaveBeenCalled();
@@ -157,6 +166,8 @@ describe('RepairersController', () => {
         [mockProposalsService.ofAuthor, () => controller.getRepairersOfAuthor({ authorId: 9 })],
         [mockProposalsService.reviewProposal, () => controller.reviewRepairerProposal({ id: 'r', decision: 'reject', editor: ADMIN, version: 'v' })],
         [mockProposalsService.reviewRevision, () => controller.reviewRepairerRevision({ id: 'v', decision: 'apply', editor: ADMIN })],
+        [mockProposalsService.exportOf, () => controller.exportAccount({ userId: 9 })],
+        [mockProposalsService.forget, () => controller.forgetAccount({ userId: 9 })],
       ];
       for (const [method, call] of refusals) {
         method.mockRejectedValueOnce(new Error('Only its author or an administrator can change this repairer'));

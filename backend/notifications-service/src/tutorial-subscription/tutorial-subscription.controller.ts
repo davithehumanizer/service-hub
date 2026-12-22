@@ -15,4 +15,19 @@ export class TutorialSubscriptionController {
   async create(@Payload() data: CreateTutorialSubscriptionInput) {
     return this.tutorialSubscriptionService.create(data);
   }
+
+  @MessagePattern({ cmd: 'account_export' })
+  async exportAccount(@Payload() data: { email: string }) {
+    return { tutorialAlerts: await this.tutorialSubscriptionService.ofEmail(data.email) };
+  }
+
+  @MessagePattern({ cmd: 'account_email_changed' })
+  async emailChanged(@Payload() data: { from: string; to: string }) {
+    return this.tutorialSubscriptionService.moveEmail(data.from, data.to);
+  }
+
+  @MessagePattern({ cmd: 'account_forget' })
+  async forgetAccount(@Payload() data: { email: string }) {
+    return this.tutorialSubscriptionService.forget(data.email);
+  }
 }

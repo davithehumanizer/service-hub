@@ -255,10 +255,10 @@ function Header() {
                             <span>{t('header.profile')}</span>
                           </span>
                         </DropdownItem>
-                        <DropdownItem tag="a" href="#">
+                        <DropdownItem tag="a" href="/app/my-data">
                           <span className="flex items-center">
                             <OutlineCogIcon className="w-4 h-4 mr-3" aria-hidden="true" />
-                            <span>{t('header.settings')}</span>
+                            <span>{t('myData.title')}</span>
                           </span>
                         </DropdownItem>
                         <DropdownItem onClick={logout}>

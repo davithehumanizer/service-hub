@@ -3,6 +3,7 @@ import { RpcException } from "@nestjs/microservices";
 import { RepairMonitorController } from "../repair-monitor.controller";
 import { RepairMonitorService } from "../repair-monitor.service";
 import { RepairJourneyService } from "../repair-journey.service";
+import { JourneyAccountService } from "../journey-account.service";
 
 describe("RepairMonitorController", () => {
   const journeys = {
@@ -14,6 +15,7 @@ describe("RepairMonitorController", () => {
   const controller = new RepairMonitorController(
     {} as RepairMonitorService,
     journeys as unknown as RepairJourneyService,
+    {} as JourneyAccountService,
   );
   const data = {
     journeyId: "journey-1",

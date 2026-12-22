@@ -154,6 +154,33 @@ export class RepairerProposalsService {
     return this.repairersService.delete(id);
   }
 
+  /** What it proposed or changed, for its export. */
+  async exportOf(userId: number) {
+    const [repairers, revisions] = await Promise.all([
+      this.repairerRepository.find({ where: { created_by: userId }, order: { created_at: 'DESC' } }),
+      this.revisionRepository.find({ where: { created_by: userId }, order: { created_at: 'DESC' } }),
+    ]);
+    return { repairers, revisions };
+  }
+
+  /** What it proposed stays, without its name; what it reviewed too. */
+  async forget(userId: number): Promise<{ success: true }> {
+    await this.revisionRepository.manager.transaction(async (m) => {
+      for (const [table, column] of [
+        ['repairers', 'created_by'],
+        ['repairers', 'reviewed_by'],
+        ['repairer_revisions', 'created_by'],
+        ['repairer_revisions', 'reviewed_by'],
+      ]) {
+        await m.query(`UPDATE ${table} SET ${column} = NULL WHERE ${column} = $1`, [userId]);
+      }
+      await m.query(`UPDATE repairer_reports SET "reviewedBy" = NULL WHERE "reviewedBy" = $1`, [
+        String(userId),
+      ]);
+    });
+    return { success: true };
+  }
+
   async mine(editor: Editor): Promise<OwnRepairer[]> {
     if (editor.created_by === null) return [];
     const repairers = await this.repairerRepository.find({

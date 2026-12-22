@@ -41,8 +41,9 @@ export class RepairerRevision {
   @Column({ default: 'pending' })
   status: string;
 
-  @Column({ type: 'integer' })
-  created_by: number;
+  /** Null once its author's account is deleted. */
+  @Column({ type: 'integer', nullable: true })
+  created_by: number | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
