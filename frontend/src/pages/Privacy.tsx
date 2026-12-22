@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
 import StandalonePage from "../components/StandalonePage";
@@ -47,6 +47,12 @@ const Privacy = () => {
     new Date(LEGAL.privacyUpdated),
   );
 
+  // The page loads after the browser looked for the anchor: /privacy#directory.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, []);
+
   return (
     <StandalonePage title={t("legal.privacy.title")}>
       <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t("legal.privacy.updated", { date: updated })}</p>
@@ -60,6 +66,7 @@ const Privacy = () => {
         {ITEMS.map(([item, basis]) => (
           <article
             key={item}
+            id={item}
             className="p-4 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700"
           >
             <h3 className="font-semibold text-gray-900 dark:text-white">{t(`legal.privacy.items.${item}.title`)}</h3>

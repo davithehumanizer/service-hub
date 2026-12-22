@@ -217,6 +217,44 @@ export const repairerService = {
       throw refusal(error);
     }
   },
+  /** "This is my business": a link to the address on the page; it is never shown here. */
+  async startClaim(repairerId: string, language: string): Promise<void> {
+    try {
+      await api.post(`${API_URL}/v1/repairer-claims`, { repairerId, language });
+    } catch (error: any) {
+      throw refusal(error);
+    }
+  },
+  async openClaim(token: string): Promise<Repairer> {
+    try {
+      return (await api.post(`${API_URL}/v1/repairer-claims/open`, { token })).data;
+    } catch (error: any) {
+      throw refusal(error);
+    }
+  },
+  async removeClaim(token: string): Promise<void> {
+    try {
+      await api.post(`${API_URL}/v1/repairer-claims/remove`, { token });
+    } catch (error: any) {
+      throw refusal(error);
+    }
+  },
+  /** Waits for an administrator; false when nothing differed. */
+  async correctClaim(token: string, changes: Partial<RepairerProposal>): Promise<boolean> {
+    try {
+      return (await api.post(`${API_URL}/v1/repairer-claims/correct`, { token, changes })).data.changed;
+    } catch (error: any) {
+      throw refusal(error);
+    }
+  },
+  /** By an administrator, on the business's request: no import brings it back. */
+  async removeOnRequest(id: string): Promise<void> {
+    try {
+      await api.post(`${API_URL}/v1/repairers/${id}/delete`, { exclude: true });
+    } catch (error: any) {
+      throw refusal(error);
+    }
+  },
   async reviewReport(
     id: string,
     status: "reviewed" | "dismissed",

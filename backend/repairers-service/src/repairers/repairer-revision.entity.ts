@@ -41,9 +41,13 @@ export class RepairerRevision {
   @Column({ default: 'pending' })
   status: string;
 
-  /** Null once its author's account is deleted. */
+  /** Null once its author's account is deleted, and for its owner's. */
   @Column({ type: 'integer', nullable: true })
   created_by: number | null;
+
+  /** Sent by whoever holds the repairer's address, through the link sent to it. */
+  @Column({ type: 'boolean', default: false })
+  from_owner: boolean;
 
   @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;

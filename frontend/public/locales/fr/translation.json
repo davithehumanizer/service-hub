@@ -482,7 +482,8 @@
     "zoomForDetail": "Zoomez pour tous les voir.",
     "mapSearch": "recherche sur la carte",
     "recenter": "Recentrer sur ma position",
-    "proposeRepairer": "Proposer un réparateur"
+    "proposeRepairer": "Proposer un réparateur",
+    "directoryData": "Données de l'annuaire"
   },
   "repairerDetails": {
     "address": "Adresse",
@@ -1931,6 +1932,34 @@
     "required": "Renseignez le nom, la rue, la ville et le pays.",
     "fieldRequired": "Obligatoire"
   },
+  "repairerClaim": {
+    "notice": "Cet annuaire vient de sources publiques et des propositions de nos utilisateurs.",
+    "ask": "C'est votre entreprise ? Corriger ou retirer cette fiche",
+    "title": "Corriger ou retirer cette fiche",
+    "withEmail": "Nous envoyons un lien à l'adresse e-mail indiquée sur cette fiche. Il est valable une heure et permet de corriger la fiche ou de la retirer.",
+    "send": "Envoyer le lien",
+    "sent": "Lien envoyé à l'adresse de la fiche. Si vous ne le voyez pas, regardez dans les indésirables.",
+    "tooSoon": "Un lien vient d'être envoyé pour cette fiche. Réessayez dans dix minutes.",
+    "withoutEmail": "Cette fiche n'indique pas d'adresse e-mail. Écrivez à <email>{{email}}</email> depuis une adresse de votre entreprise, avec le lien de cette fiche : nous la corrigerons ou la retirerons.",
+    "admin": {
+      "remove": "Retirer à la demande du titulaire",
+      "confirm": "La fiche « {{name}} » quitte l'annuaire, et aucun import ne la ramènera. À faire seulement à la demande de l'entreprise.",
+      "removed": "Fiche retirée de l'annuaire."
+    },
+    "page": {
+      "title": "Votre fiche dans l'annuaire des réparateurs",
+      "intro": "Vous pouvez corriger cette fiche ou la retirer de l'annuaire.",
+      "correct": "Corriger la fiche",
+      "remove": "Retirer la fiche",
+      "removeExplain": "La fiche quitte l'annuaire tout de suite. Pour qu'aucun import ne la ramène, nous gardons une empreinte (hachage) de son nom, de son adresse e-mail et de son téléphone, pas ces coordonnées elles-mêmes.",
+      "removeConfirm": "Retirer définitivement",
+      "removed": "La fiche est retirée de l'annuaire et n'y reviendra pas.",
+      "corrected": "Merci. Votre correction sera visible une fois vérifiée par un administrateur.",
+      "unchanged": "Rien n'a changé : la fiche indique déjà cela.",
+      "formIntro": "Votre correction sera visible une fois vérifiée par un administrateur. Le lien sert pour une correction.",
+      "directory": "Aller à l'annuaire des réparateurs"
+    }
+  },
   "myRepairers": {
     "title": "Mes réparateurs",
     "intro": "Les lieux que vous avez proposés, et où en est leur validation.",
@@ -1959,6 +1988,7 @@
     "newPlaces": "Nouveaux lieux",
     "changes": "Modifications",
     "proposedOn": "envoyé le {{date}}",
+    "fromOwner": "par l'entreprise elle-même, via le lien reçu à son adresse",
     "seeOnMap": "Voir sur la carte",
     "field": "Champ",
     "before": "Actuel",
@@ -2826,7 +2856,7 @@
         "repairer": {
           "title": "Votre fiche de réparateur",
           "data": "Nom commercial, statut, description, adresse, téléphone, site web, numéro de TVA et spécialités.",
-          "purpose": "Vous présenter, publiquement, aux personnes qui cherchent un réparateur.",
+          "purpose": "Décrire votre atelier dans votre compte et préremplir une demande d'organisation. Elle n'est pas publiée dans l'annuaire.",
           "kept": "Tant que la fiche ou le compte existe."
         },
         "journey": {
@@ -2879,9 +2909,9 @@
         },
         "directory": {
           "title": "L'annuaire des réparateurs",
-          "data": "Le nom, l'adresse, le téléphone, l'adresse e-mail et le site web d'ateliers et de réparateurs, repris de sources publiques ou proposés par nos utilisateurs.",
+          "data": "Le nom, l'adresse, le téléphone, l'adresse e-mail et le site web d'ateliers et de réparateurs, repris de sources publiques (RepairConnects en Belgique, Longue Vie Aux Objets de l'ADEME en France, OpenStreetMap, la Reparatiekaart de La Haye, le Reparaturführer de l'AWA) ou proposés par nos utilisateurs.",
           "purpose": "Aider chacun à trouver un réparateur près de chez lui.",
-          "kept": "Tant que l'activité existe. Pour faire corriger ou retirer une fiche, écrivez à <email>{{email}}</email>."
+          "kept": "Tant que l'activité existe. Son responsable peut corriger ou retirer sa fiche avec le bouton « C'est votre entreprise ? » de la fiche, par un lien envoyé à l'adresse qu'elle indique ; sans adresse, écrivez à <email>{{email}}</email>. Une fiche retirée ne laisse qu'une empreinte (hachage) de ses coordonnées, gardée pour qu'aucun import ne la ramène."
         },
         "logs": {
           "title": "Les journaux techniques",

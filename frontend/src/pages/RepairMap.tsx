@@ -1214,7 +1214,7 @@ const RepairMapPage = () => {
           >
             <TileLayer
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              attribution={`&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | ${t('repairMap.ademeAttribution')} <a href="${ADEME_DATASET.url}">${ADEME_DATASET.name.replace('&', '&amp;')}</a>, ${ADEME_DATASET.licence}`}
+              attribution={`&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | ${t('repairMap.ademeAttribution')} <a href="${ADEME_DATASET.url}">${ADEME_DATASET.name.replace('&', '&amp;')}</a>, ${ADEME_DATASET.licence} | <a href="/privacy#directory" target="_blank" rel="noopener noreferrer">${t('repairMap.directoryData')}</a>`}
             />
             {userLatitude && userLongitude && (
               <Marker position={[userLatitude, userLongitude]} icon={userLocationIcon}>

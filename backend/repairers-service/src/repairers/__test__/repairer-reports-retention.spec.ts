@@ -18,10 +18,11 @@ describe('RepairerReportsService retention', () => {
 
   it('is reached over TCP, counting only unless told otherwise', async () => {
     const retention = jest.fn(async (_dryRun: boolean) => ({}));
-    const controller = { repairerReportsService: { retention } };
+    const controller = { repairerReportsService: { retention }, claims: { retention } };
     await RepairersController.prototype.retention.call(controller, {});
     await RepairersController.prototype.retention.call(controller, undefined);
     await RepairersController.prototype.retention.call(controller, { dryRun: false });
-    expect(retention.mock.calls).toEqual([[true], [true], [false]]);
+    // Reports, then the links of "this is my business".
+    expect(retention.mock.calls).toEqual([[true], [true], [true], [true], [false], [false]]);
   });
 });

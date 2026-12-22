@@ -25,6 +25,7 @@ const Privacy = lazy(() => import('./pages/Privacy'))
 const LegalNotice = lazy(() => import('./pages/LegalNotice'))
 const ConfirmEmail = lazy(() => import('./pages/ConfirmEmail'))
 const DeleteAccount = lazy(() => import('./pages/DeleteAccount'))
+const RepairerClaim = lazy(() => import('./pages/RepairerClaim'))
 
 const App = () => {
   console.log('App')
@@ -60,6 +61,7 @@ const App = () => {
           <Route path="/legal" component={LegalNotice} />
           <Route path="/confirm-email" component={ConfirmEmail} />
           <Route path="/delete-account" component={DeleteAccount} />
+          <Route path="/repairer-claim" component={RepairerClaim} />
           {/* Full screen, outside the shell: before /app. */}
           <Route path="/app/tracking/display" component={TrackingDisplay} />
           <Route path="/app" component={Layout} />

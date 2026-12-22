@@ -482,7 +482,8 @@
       "audioVideo": "Audio / Video",
       "autres": "Other"
     },
-    "proposeRepairer": "Propose a repairer"
+    "proposeRepairer": "Propose a repairer",
+    "directoryData": "Directory data"
   },
   "repairerDetails": {
     "address": "Address",
@@ -1931,6 +1932,34 @@
     "required": "Fill in the name, the street, the town and the country.",
     "fieldRequired": "Required"
   },
+  "repairerClaim": {
+    "notice": "This directory comes from public sources and from our users' proposals.",
+    "ask": "Is this your business? Correct or remove this page",
+    "title": "Correct or remove this page",
+    "withEmail": "We send a link to the email address on this page. It works for one hour and lets you correct the page or remove it.",
+    "send": "Send the link",
+    "sent": "Link sent to the address on this page. If you do not see it, check your spam folder.",
+    "tooSoon": "A link was just sent for this page. Try again in ten minutes.",
+    "withoutEmail": "This page gives no email address. Write to <email>{{email}}</email> from an address of your business, with the link to this page: we will correct or remove it.",
+    "admin": {
+      "remove": "Remove on the business's request",
+      "confirm": "The page \"{{name}}\" leaves the directory, and no import will bring it back. Do this only when the business asks.",
+      "removed": "Page removed from the directory."
+    },
+    "page": {
+      "title": "Your page in the repairers directory",
+      "intro": "You can correct this page or remove it from the directory.",
+      "correct": "Correct the page",
+      "remove": "Remove the page",
+      "removeExplain": "The page leaves the directory at once. So that no import brings it back, we keep a fingerprint (hash) of its name, email address and phone number, not the details themselves.",
+      "removeConfirm": "Remove for good",
+      "removed": "The page has been removed from the directory and will not come back.",
+      "corrected": "Thank you. Your correction will show once an administrator has checked it.",
+      "unchanged": "Nothing changed: the page already says this.",
+      "formIntro": "Your correction will show once an administrator has checked it. The link works for one correction.",
+      "directory": "Go to the repairers directory"
+    }
+  },
   "myRepairers": {
     "title": "My repairers",
     "intro": "The places you proposed, and where their approval stands.",
@@ -1959,6 +1988,7 @@
     "newPlaces": "New places",
     "changes": "Changes",
     "proposedOn": "sent on {{date}}",
+    "fromOwner": "by the business itself, through the link to its address",
     "seeOnMap": "See on the map",
     "field": "Field",
     "before": "Now",
@@ -2826,7 +2856,7 @@
         "repairer": {
           "title": "Your repairer profile",
           "data": "Business name, status, description, address, phone, website, VAT number and specialties.",
-          "purpose": "Presenting you, publicly, to people looking for a repairer.",
+          "purpose": "Describing your workshop in your account and prefilling an organization request. It is not published in the directory.",
           "kept": "As long as the profile or the account exists."
         },
         "journey": {
@@ -2879,9 +2909,9 @@
         },
         "directory": {
           "title": "The repairers directory",
-          "data": "The name, address, phone, email address and website of workshops and repairers, taken from public sources or proposed by our users.",
+          "data": "The name, address, phone, email address and website of workshops and repairers, taken from public sources (RepairConnects in Belgium, ADEME's Longue Vie Aux Objets in France, OpenStreetMap, The Hague's Reparatiekaart, AWA's Reparaturführer) or proposed by our users.",
           "purpose": "Helping everyone find a repairer near them.",
-          "kept": "As long as the business exists. To have a listing corrected or removed, write to <email>{{email}}</email>."
+          "kept": "As long as the business exists. Whoever runs it can correct or remove its listing with the \"Is this your business?\" button on it, through a link sent to the address it gives; without one, write to <email>{{email}}</email>. A removed listing leaves only a fingerprint (hash) of its details, kept so that no import brings it back."
         },
         "logs": {
           "title": "Technical logs",

@@ -482,7 +482,8 @@
     "zoomForDetail": "Zoom in om ze allemaal te zien.",
     "mapSearch": "Kaartzoekactie",
     "recenter": "Centreer op mijn locatie",
-    "proposeRepairer": "Reparateur voorstellen"
+    "proposeRepairer": "Reparateur voorstellen",
+    "directoryData": "Gegevens van de gids"
   },
   "repairerDetails": {
     "address": "Adres",
@@ -1931,6 +1932,34 @@
     "required": "Vul de naam, de straat, de plaats en het land in.",
     "fieldRequired": "Verplicht"
   },
+  "repairerClaim": {
+    "notice": "Deze gids komt uit openbare bronnen en uit voorstellen van onze gebruikers.",
+    "ask": "Is dit uw bedrijf? Deze vermelding verbeteren of verwijderen",
+    "title": "Deze vermelding verbeteren of verwijderen",
+    "withEmail": "We sturen een link naar het e-mailadres op deze vermelding. Hij is een uur geldig en laat u de vermelding verbeteren of verwijderen.",
+    "send": "Link versturen",
+    "sent": "Link verstuurd naar het adres op deze vermelding. Ziet u hem niet, kijk dan in uw map met ongewenste e-mail.",
+    "tooSoon": "Er is net een link verstuurd voor deze vermelding. Probeer het over tien minuten opnieuw.",
+    "withoutEmail": "Deze vermelding geeft geen e-mailadres. Schrijf naar <email>{{email}}</email> vanaf een adres van uw bedrijf, met de link naar deze vermelding: wij verbeteren of verwijderen ze.",
+    "admin": {
+      "remove": "Verwijderen op verzoek van het bedrijf",
+      "confirm": "De vermelding \"{{name}}\" verdwijnt uit de gids, en geen enkele import brengt ze terug. Doe dit alleen op verzoek van het bedrijf.",
+      "removed": "Vermelding uit de gids verwijderd."
+    },
+    "page": {
+      "title": "Uw vermelding in de herstellersgids",
+      "intro": "U kunt deze vermelding verbeteren of uit de gids verwijderen.",
+      "correct": "Vermelding verbeteren",
+      "remove": "Vermelding verwijderen",
+      "removeExplain": "De vermelding verdwijnt meteen uit de gids. Zodat geen enkele import ze terugbrengt, bewaren we een vingerafdruk (hash) van de naam, het e-mailadres en het telefoonnummer, niet die gegevens zelf.",
+      "removeConfirm": "Definitief verwijderen",
+      "removed": "De vermelding is uit de gids verwijderd en komt niet terug.",
+      "corrected": "Bedankt. Uw verbetering wordt zichtbaar zodra een beheerder ze heeft nagekeken.",
+      "unchanged": "Er is niets veranderd: de vermelding zegt dit al.",
+      "formIntro": "Uw verbetering wordt zichtbaar zodra een beheerder ze heeft nagekeken. De link dient voor één verbetering.",
+      "directory": "Naar de herstellersgids"
+    }
+  },
   "myRepairers": {
     "title": "Mijn reparateurs",
     "intro": "De plekken die u voorstelde, en hoe het met hun goedkeuring staat.",
@@ -1959,6 +1988,7 @@
     "newPlaces": "Nieuwe plekken",
     "changes": "Wijzigingen",
     "proposedOn": "verstuurd op {{date}}",
+    "fromOwner": "door het bedrijf zelf, via de link naar zijn adres",
     "seeOnMap": "Bekijk op de kaart",
     "field": "Veld",
     "before": "Nu",
@@ -2826,7 +2856,7 @@
         "repairer": {
           "title": "Uw herstellersprofiel",
           "data": "Handelsnaam, statuut, beschrijving, adres, telefoon, website, btw-nummer en specialiteiten.",
-          "purpose": "U openbaar voorstellen aan wie een hersteller zoekt.",
+          "purpose": "Uw werkplaats in uw account beschrijven en een organisatieaanvraag vooraf invullen. Het wordt niet in de gids gepubliceerd.",
           "kept": "Zolang het profiel of het account bestaat."
         },
         "journey": {
@@ -2879,9 +2909,9 @@
         },
         "directory": {
           "title": "De gids van herstellers",
-          "data": "De naam, het adres, de telefoon, het e-mailadres en de website van werkplaatsen en herstellers, overgenomen uit openbare bronnen of voorgesteld door onze gebruikers.",
+          "data": "De naam, het adres, de telefoon, het e-mailadres en de website van werkplaatsen en herstellers, overgenomen uit openbare bronnen (RepairConnects in België, Longue Vie Aux Objets van ADEME in Frankrijk, OpenStreetMap, de Reparatiekaart van Den Haag, de Reparaturführer van AWA) of voorgesteld door onze gebruikers.",
           "purpose": "Iedereen helpen een hersteller in de buurt te vinden.",
-          "kept": "Zolang de activiteit bestaat. Om een vermelding te laten verbeteren of verwijderen, schrijft u naar <email>{{email}}</email>."
+          "kept": "Zolang de activiteit bestaat. Wie ze uitoefent, kan de vermelding verbeteren of verwijderen met de knop \"Is dit uw bedrijf?\" op de vermelding, via een link naar het adres dat ze vermeldt; zonder adres schrijft u naar <email>{{email}}</email>. Van een verwijderde vermelding blijft alleen een vingerafdruk (hash) van de gegevens over, bewaard zodat geen enkele import ze terugbrengt."
         },
         "logs": {
           "title": "Technische logboeken",

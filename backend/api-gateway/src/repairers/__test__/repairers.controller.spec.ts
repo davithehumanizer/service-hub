@@ -376,8 +376,24 @@ describe('RepairersController', () => {
     expect(result).toEqual({ deleted: true });
     expect(mockClientProxy.send).toHaveBeenCalledWith(
       { cmd: 'delete_repairer' },
-      { id: '1' },
+      { id: '1', exclude: false },
     );
+  });
+
+  it('removes a repairer on its holder\'s request, kept out of the imports', async () => {
+    mockClientProxy.send.mockReturnValue(of({ deleted: true }));
+    await controller.deleteRepairer('1', { exclude: true });
+    expect(mockClientProxy.send).toHaveBeenCalledWith(
+      { cmd: 'delete_repairer' },
+      { id: '1', exclude: true },
+    );
+  });
+
+  it('answers 409 to an import of a business that asked to be removed', async () => {
+    mockClientProxy.send.mockReturnValue(throwError(() => new Error('REPAIRER_EXCLUDED')));
+    const refusal = await controller.createRepairer({} as any, {}).catch((e) => e);
+    expect(refusal).toBeInstanceOf(HttpException);
+    expect(refusal.getStatus()).toBe(409);
   });
 
   it('should throw on deleteRepairer error', async () => {

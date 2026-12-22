@@ -145,6 +145,33 @@ export class RepairerProposalsService {
     });
   }
 
+  /**
+   * A change from whoever holds the repairer's address: reviewed like any
+   * other, marked as theirs for the administrator. It replaces one waiting.
+   */
+  async ownerChange(
+    id: string,
+    data: Record<string, any>,
+  ): Promise<{ changed: boolean }> {
+    const repairer = await this.repairersService.findOne(id);
+    const changes = this.differences(repairer, pickChanges(data));
+    const emptied = REQUIRED_FIELDS.find((field) => changes[field] === null);
+    if (emptied) throw new Error(`${emptied} is required`);
+    if (!Object.keys(changes).length) return { changed: false };
+    await this.revisionRepository.manager.transaction(async (manager) => {
+      await manager.delete(RepairerRevision, { repairer_id: id, status: 'pending' });
+      await manager.save(
+        manager.create(RepairerRevision, {
+          repairer_id: id,
+          changes,
+          created_by: null,
+          from_owner: true,
+        }),
+      );
+    });
+    return { changed: true };
+  }
+
   /** Withdrawn by its author while unpublished; deleted by an administrator. */
   async withdraw(id: string, editor: Editor): Promise<{ message: string }> {
     const repairer = await this.ownedBy(id, editor);

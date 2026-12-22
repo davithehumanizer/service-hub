@@ -482,7 +482,8 @@
     "zoomForDetail": "Zoomen Sie hinein, um alle zu sehen.",
     "mapSearch": "Kartensuche",
     "recenter": "Auf meinen Standort zentrieren",
-    "proposeRepairer": "Betrieb vorschlagen"
+    "proposeRepairer": "Betrieb vorschlagen",
+    "directoryData": "Daten des Verzeichnisses"
   },
   "repairerDetails": {
     "address": "Adresse",
@@ -1931,6 +1932,34 @@
     "required": "Geben Sie Name, Straße, Ort und Land an.",
     "fieldRequired": "Pflichtfeld"
   },
+  "repairerClaim": {
+    "notice": "Dieses Verzeichnis stammt aus öffentlichen Quellen und aus Vorschlägen unserer Nutzer.",
+    "ask": "Ist das Ihr Betrieb? Diesen Eintrag korrigieren oder entfernen",
+    "title": "Diesen Eintrag korrigieren oder entfernen",
+    "withEmail": "Wir senden einen Link an die E-Mail-Adresse in diesem Eintrag. Er ist eine Stunde gültig und erlaubt, den Eintrag zu korrigieren oder zu entfernen.",
+    "send": "Link senden",
+    "sent": "Link an die Adresse des Eintrags gesendet. Wenn Sie ihn nicht sehen, schauen Sie im Spam-Ordner nach.",
+    "tooSoon": "Für diesen Eintrag wurde gerade ein Link gesendet. Versuchen Sie es in zehn Minuten erneut.",
+    "withoutEmail": "Dieser Eintrag nennt keine E-Mail-Adresse. Schreiben Sie an <email>{{email}}</email> von einer Adresse Ihres Betriebs, mit dem Link zu diesem Eintrag: Wir korrigieren oder entfernen ihn.",
+    "admin": {
+      "remove": "Auf Wunsch des Betriebs entfernen",
+      "confirm": "Der Eintrag „{{name}}“ verschwindet aus dem Verzeichnis, und kein Import bringt ihn zurück. Nur auf Wunsch des Betriebs.",
+      "removed": "Eintrag aus dem Verzeichnis entfernt."
+    },
+    "page": {
+      "title": "Ihr Eintrag im Verzeichnis der Reparaturbetriebe",
+      "intro": "Sie können diesen Eintrag korrigieren oder aus dem Verzeichnis entfernen.",
+      "correct": "Eintrag korrigieren",
+      "remove": "Eintrag entfernen",
+      "removeExplain": "Der Eintrag verschwindet sofort aus dem Verzeichnis. Damit kein Import ihn zurückbringt, behalten wir einen Fingerabdruck (Hash) seines Namens, seiner E-Mail-Adresse und seiner Telefonnummer, nicht diese Angaben selbst.",
+      "removeConfirm": "Endgültig entfernen",
+      "removed": "Der Eintrag wurde aus dem Verzeichnis entfernt und kommt nicht zurück.",
+      "corrected": "Danke. Ihre Korrektur wird sichtbar, sobald ein Administrator sie geprüft hat.",
+      "unchanged": "Nichts hat sich geändert: Der Eintrag sagt das bereits.",
+      "formIntro": "Ihre Korrektur wird sichtbar, sobald ein Administrator sie geprüft hat. Der Link gilt für eine Korrektur.",
+      "directory": "Zum Verzeichnis der Reparaturbetriebe"
+    }
+  },
   "myRepairers": {
     "title": "Meine Reparaturbetriebe",
     "intro": "Die Orte, die Sie vorgeschlagen haben, und der Stand ihrer Freigabe.",
@@ -1959,6 +1988,7 @@
     "newPlaces": "Neue Orte",
     "changes": "Änderungen",
     "proposedOn": "gesendet am {{date}}",
+    "fromOwner": "vom Betrieb selbst, über den Link an seine Adresse",
     "seeOnMap": "Auf der Karte ansehen",
     "field": "Feld",
     "before": "Aktuell",
@@ -2826,7 +2856,7 @@
         "repairer": {
           "title": "Ihr Profil als Reparaturbetrieb",
           "data": "Firmenname, Status, Beschreibung, Adresse, Telefon, Website, USt-IdNr. und Fachgebiete.",
-          "purpose": "Sie öffentlich Menschen vorstellen, die einen Reparaturbetrieb suchen.",
+          "purpose": "Ihre Werkstatt in Ihrem Konto beschreiben und einen Organisationsantrag vorausfüllen. Es wird nicht im Verzeichnis veröffentlicht.",
           "kept": "Solange das Profil oder das Konto besteht."
         },
         "journey": {
@@ -2879,9 +2909,9 @@
         },
         "directory": {
           "title": "Das Verzeichnis der Reparaturbetriebe",
-          "data": "Name, Adresse, Telefon, E-Mail-Adresse und Website von Werkstätten und Reparaturbetrieben, aus öffentlichen Quellen übernommen oder von unseren Nutzern vorgeschlagen.",
+          "data": "Name, Adresse, Telefon, E-Mail-Adresse und Website von Werkstätten und Reparaturbetrieben, aus öffentlichen Quellen übernommen (RepairConnects in Belgien, Longue Vie Aux Objets der ADEME in Frankreich, OpenStreetMap, die Reparatiekaart von Den Haag, der Reparaturführer der AWA) oder von unseren Nutzern vorgeschlagen.",
           "purpose": "Allen helfen, einen Reparaturbetrieb in ihrer Nähe zu finden.",
-          "kept": "Solange die Tätigkeit besteht. Um einen Eintrag berichtigen oder entfernen zu lassen, schreiben Sie an <email>{{email}}</email>."
+          "kept": "Solange die Tätigkeit besteht. Wer sie ausübt, kann den Eintrag mit der Schaltfläche „Ist das Ihr Betrieb?“ im Eintrag korrigieren oder entfernen, über einen Link an die dort genannte Adresse; ohne Adresse schreiben Sie an <email>{{email}}</email>. Von einem entfernten Eintrag bleibt nur ein Fingerabdruck (Hash) seiner Angaben, damit kein Import ihn zurückbringt."
         },
         "logs": {
           "title": "Technische Protokolle",

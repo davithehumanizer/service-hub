@@ -323,6 +323,7 @@ through the same chain as a deletion asked by their owner.
 | Accounts never confirmed nor used | 30 days after sign-up |
 | Accounts unused for two years | 30 days after an e-mail warning them; signing in, or any token in use, cancels it |
 | Photos of the former identification flow | At the first run |
+| Links sent from a repairer's page | A day after they expire (one hour) |
 
 **It only counts until `RETENTION_DELETE=true`** in the root `.env` (default
 `false`, see `docker-compose.yml`). Before switching it on, read the counts of
@@ -349,6 +350,16 @@ curl -s -X POST http://localhost:3000/api/v1/retention/run \
   administrator hands the organization over first.
 - **A deletion stopped at a step** is logged at that step and finished the next
   night: the account is still due.
+
+### Repairers removed on request
+
+Whoever holds the address on a repairer's page corrects or removes it through
+a link sent there ("Is this your business?"); an administrator removes one on
+request from its page. A removed repairer leaves only hashes of its name and
+postcode, e-mail, phone and import id in `repairer_exclusions`, and
+**`POST /api/v1/repairers` then answers 409 `REPAIRER_EXCLUDED`** for it: an
+importer logging that error is doing its job. The demo CSV import skips it
+too, and no longer overwrites a repairer whose correction was applied.
 
 ### Logs
 

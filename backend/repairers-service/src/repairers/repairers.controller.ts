@@ -6,6 +6,8 @@ import { IRepairersService } from './interfaces/repairers-service.interface';
 import { RepairerImporterService } from './services/repairerImporter.service';
 import { RepairerReportsService } from './services/repairer-reports.service';
 import { RepairerProposalsService } from './services/repairer-proposals.service';
+import { RepairerExclusionsService } from './services/repairer-exclusions.service';
+import { RepairerClaimsService } from './services/repairer-claims.service';
 import { Editor, NO_EDITOR } from '../types/author';
 import { RepairerSearchDto } from './types/repairer-search.dto';
 import { RepairerReportStatus } from './constants/repairer-report-status';
@@ -19,6 +21,8 @@ export class RepairersController {
     private readonly repairersImporterService: RepairerImporterService,
     private readonly repairerReportsService: RepairerReportsService,
     private readonly repairerProposalsService: RepairerProposalsService,
+    private readonly exclusions: RepairerExclusionsService,
+    private readonly claims: RepairerClaimsService,
   ) {}
 
   @MessagePattern({ cmd: 'get_repairers' })
@@ -73,6 +77,8 @@ export class RepairersController {
   @MessagePattern({ cmd: 'create_repairer' })
   async createRepairer(data: any) {
     try {
+      // Every import arrives here: a business removed on its request stays out.
+      await this.exclusions.assertAllowed(data);
       return await this.repairersService.create(data);
     } catch (error) {
       throw new RpcException(error.message || 'Failed to create repairer');
@@ -101,8 +107,14 @@ export class RepairersController {
   }
 
   @MessagePattern({ cmd: 'delete_repairer' })
-  async deleteRepairer(@Body() body: { id: string }) {
+  async deleteRepairer(@Body() body: { id: string; exclude?: boolean }) {
     try {
+      // Removed on its holder's request: its copies too, and kept out of every import.
+      if (body.exclude) {
+        const pages = await this.exclusions.exclude(body.id, 'admin');
+        for (const page of pages) await this.repairersService.delete(page);
+        return { message: 'Repairer deleted', removed: pages.length };
+      }
       return await this.repairersService.delete(body.id);
     } catch (error) {
       throw new RpcException(error.message || 'Failed to delete repairer');
@@ -133,6 +145,7 @@ export class RepairersController {
     @Body() body: { changes: Record<string, any>; editor: Editor },
   ) {
     try {
+      await this.exclusions.assertAllowed(body.changes);
       return await this.repairerProposalsService.propose(
         body.changes,
         body.editor,
@@ -179,7 +192,11 @@ export class RepairersController {
   @MessagePattern({ cmd: 'retention_purge' })
   async retention(@Body() body: { dryRun?: boolean }) {
     try {
-      return await this.repairerReportsService.retention(body?.dryRun !== false);
+      const dryRun = body?.dryRun !== false;
+      return {
+        ...(await this.repairerReportsService.retention(dryRun)),
+        ...(await this.claims.retention(dryRun)),
+      };
     } catch (error) {
       throw new RpcException(error.message || 'Failed to erase old reports');
     }

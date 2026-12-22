@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { RepairersController } from './repairers.controller';
+import { RepairerClaimsController } from './repairer-claims.controller';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { RolesModule } from 'src/roles/roles.module';
 import { AuthModule } from 'src/auth/auth.module';
@@ -34,9 +35,22 @@ import { UsersModule } from 'src/users/users.module';
           };
         },
       },
+      {
+        // The link "this is my business" sends to a repairer's address.
+        name: 'NOTIFICATIONS_SERVICE',
+        imports: [ConfigModule],
+        inject: [ConfigService],
+        useFactory: (configService: ConfigService) => ({
+          transport: Transport.TCP,
+          options: {
+            host: configService.get('NOTIFICATIONS_SERVICE_HOST') || 'notifications-service',
+            port: parseInt(configService.get('NOTIFICATIONS_SERVICE_PORT') || '3004', 10),
+          },
+        }),
+      },
     ]),
   ],
-  controllers: [RepairersController],
+  controllers: [RepairersController, RepairerClaimsController],
   exports: [ClientsModule],
 })
 export class RepairersModule {}

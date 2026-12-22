@@ -17,6 +17,7 @@ import markerhighlight from'../assets/img/marker-icon-highlight.png';
 import { ADEME_DATASET, isAdemeSource } from '../utils/dataAttribution';
 import { partnerActivities } from '../utils/partnerTypes';
 import DemoBadge from '../components/Devices/DemoBadge';
+import RepairerClaim from '../components/Repairers/RepairerClaim';
 
 const startIcon = new L.Icon({
   iconUrl: marker,
@@ -274,6 +275,7 @@ const RepairerDetails = () => {
                 </div>
               )}
             </div>
+            {repairer.status === 'published' && <RepairerClaim repairer={repairer} />}
           </div>
 
           <Card shadow="sm" p="lg" radius="md" withBorder>

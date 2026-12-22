@@ -141,6 +141,27 @@ describe('RepairerProposalsService', () => {
     });
   });
 
+  describe('a change from whoever holds its address', () => {
+    it('waits for review, marked as theirs, in place of the one waiting', async () => {
+      await expect(service.ownerChange('r1', { ...PROPOSAL, phone: '02 123 45 67' })).resolves.toEqual({ changed: true });
+      expect(repairersService.findOne).toHaveBeenCalledWith('r1');
+      expect(repairersService.update).not.toHaveBeenCalled();
+      expect(tx.delete).toHaveBeenCalledWith(expect.anything(), { repairer_id: 'r1', status: 'pending' });
+      expect(tx.save).toHaveBeenCalledWith({
+        repairer_id: 'r1',
+        changes: { phone: '02 123 45 67' },
+        created_by: null,
+        from_owner: true,
+      });
+    });
+
+    it('sends nothing when nothing changes, and refuses to empty what is required', async () => {
+      await expect(service.ownerChange('r1', PROPOSAL)).resolves.toEqual({ changed: false });
+      await expect(service.ownerChange('r1', { name: null })).rejects.toThrow('name is required');
+      expect(tx.save).not.toHaveBeenCalled();
+    });
+  });
+
   describe('change', () => {
     it('refuses someone who is neither its author nor an administrator', async () => {
       await expect(service.change('r1', { city: 'Roubaix' }, STRANGER)).rejects.toThrow(
