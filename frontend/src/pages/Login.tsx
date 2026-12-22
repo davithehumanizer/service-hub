@@ -96,6 +96,9 @@ function Login() {
         redirect_uri: params.get('oauth_redirect_uri') || '',
         scope: params.get('oauth_scope') || '',
         state: params.get('oauth_state') || '',
+        code_challenge: params.get('oauth_code_challenge') || '',
+        code_challenge_method: params.get('oauth_code_challenge_method') || '',
+        nonce: params.get('oauth_nonce') || '',
       };
       sessionStorage.setItem('oauth_request', JSON.stringify(oauthRequest));
       // Clean URL without losing the component state
@@ -133,6 +136,9 @@ function Login() {
             callbackUrl.searchParams.set('redirect_uri', oauthRequest.redirect_uri);
             if (oauthRequest.scope) callbackUrl.searchParams.set('scope', oauthRequest.scope);
             if (oauthRequest.state) callbackUrl.searchParams.set('state', oauthRequest.state);
+            if (oauthRequest.code_challenge) callbackUrl.searchParams.set('code_challenge', oauthRequest.code_challenge);
+            if (oauthRequest.code_challenge_method) callbackUrl.searchParams.set('code_challenge_method', oauthRequest.code_challenge_method);
+            if (oauthRequest.nonce) callbackUrl.searchParams.set('nonce', oauthRequest.nonce);
             
             // Call the callback endpoint with authentication
             // Call the callback endpoint with authentication and expect JSON response
