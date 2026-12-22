@@ -15,7 +15,8 @@ export const REDACTED = '[REDACTED]';
 
 /**
  * What an address may carry that opens an account, wherever it is written: the
- * token of an emailed link, in its path or after its #, and an OAuth code.
+ * token of an emailed link, in its path or after its #, and an OAuth code. Also
+ * where the visitor stands, sent with a search for repairers near them.
  */
 const URL_SECRETS: [RegExp, string][] = [
   [/(\/(?:confirm|reset-password)\/)[^/?#\s"']+/gi, `$1${REDACTED}`],
@@ -24,6 +25,7 @@ const URL_SECRETS: [RegExp, string][] = [
     `$1${REDACTED}`,
   ],
   [/#[\w.~=&%+-]{16,}/g, `#${REDACTED}`],
+  [/([?&](?:lat|lng|lon|latitude|longitude)=)[^&#\s"']+/gi, `$1${REDACTED}`],
 ];
 
 /** Masks the secrets an address carries, in any text. */

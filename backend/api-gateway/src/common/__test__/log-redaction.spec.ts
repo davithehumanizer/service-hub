@@ -93,11 +93,21 @@ describe('redactSensitive', () => {
     }
   });
 
+  it("masks the visitor's position, not the rest of the search", () => {
+    const url = '/api/v2/repairers?latitude=50.8466&longitude=4.3528&page=1&lat=50.8&lng=4.3';
+    const masked = redactSensitive(url) as string;
+    expect(masked).not.toMatch(/50\.8|4\.35?/);
+    expect(masked).toBe(
+      `/api/v2/repairers?latitude=${REDACTED}&longitude=${REDACTED}&page=1&lat=${REDACTED}&lng=${REDACTED}`,
+    );
+  });
+
   it('leaves ordinary addresses as they are', () => {
     for (const url of [
       '/api/v1/users/reset-password-request',
       '/api/v1/devices?product_code=WM-123&page=2',
       '/app/repairer/4f0c#reviews',
+      '/api/v1/devices?platform=web&relatedId=3',
     ]) {
       expect(redactSensitive(url)).toBe(url);
     }
