@@ -83,8 +83,8 @@ export const checkAuth = createAsyncThunk(
         refreshAccessToken.fulfilled.match(refreshResult) &&
         refreshResult.payload?.token
       ) {
-        const { data } = await authService.me();
-        return data;
+        // me() gives the user itself, not an axios response.
+        return await authService.me();
       }
 
       return rejectWithValue(error);

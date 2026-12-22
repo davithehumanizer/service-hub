@@ -45,6 +45,23 @@ api.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
+// Concurrent 401s share one refresh: the refresh token is single-use, and
+// its second use is taken for a replay that ends every session.
+let refreshing: Promise<string | null> | null = null;
+const renewToken = (): Promise<string | null> => {
+  if (!refreshing) {
+    refreshing = (async () => {
+      const result = await dispatch(refreshAccessToken());
+      return refreshAccessToken.fulfilled.match(result) && result.payload?.token
+        ? result.payload.token
+        : null;
+    })().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+};
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -67,13 +84,8 @@ api.interceptors.response.use(
 
       try {
         console.log("Rafraichissement du token...");
-        const refreshResult = await dispatch(refreshAccessToken());
-        if (
-          refreshAccessToken.fulfilled.match(refreshResult) &&
-          refreshResult.payload?.token
-        ) {
-          const newToken = refreshResult.payload.token;
-
+        const newToken = await renewToken();
+        if (newToken) {
           // Le store a déjà été mis à jour par le reducer ; on réinjecte juste
           // le nouveau token dans la requête rejouée.
           originalRequest.headers.Authorization = `Bearer ${newToken}`;

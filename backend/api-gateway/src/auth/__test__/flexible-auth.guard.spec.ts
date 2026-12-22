@@ -113,7 +113,7 @@ describe('FlexibleAuthGuard', () => {
       expect(request.scope).toBe('device.create');
     });
 
-    it("treats an application's token for a deleted account as no token", async () => {
+    it("refuses an application's token for a deleted account", async () => {
       const sessions = { accepts: jest.fn(async () => false) };
       const checked = new FlexibleAuthGuard(authService, roleCacheService, sessions as never);
       jest
@@ -123,9 +123,8 @@ describe('FlexibleAuthGuard', () => {
         of({ active: true, client: 'app', scope: 'openid', user: { id: 42, role: 'user' } }),
       );
       const context = mockContext('Bearer app_token');
-      await expect(checked.canActivate(context)).resolves.toBe(true);
+      await expect(checked.canActivate(context)).rejects.toThrow(UnauthorizedException);
       expect(sessions.accepts).toHaveBeenCalledWith(42);
-      expect(context.switchToHttp().getRequest().user).toEqual({ role: 'guest' });
       expect(context.switchToHttp().getRequest().scope).toBeUndefined();
     });
 
@@ -138,7 +137,15 @@ describe('FlexibleAuthGuard', () => {
       });
     });
 
-    it('should assign guest role if token validation fails for both JWT and client credentials', async () => {
+    it('treats an empty bearer as no token', async () => {
+      const context = mockContext('Bearer  ');
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+      expect(authService.send).not.toHaveBeenCalled();
+      expect(context.switchToHttp().getRequest().user).toEqual({ role: 'guest' });
+    });
+
+    // A guest's 403 never made the site renew an expired session.
+    it('answers 401 to a token refused by both JWT and client credentials', async () => {
       jest
         .spyOn(AuthGuard('jwt').prototype, 'canActivate')
         .mockImplementationOnce(async () => null); // Simulate JWT failure
@@ -147,14 +154,13 @@ describe('FlexibleAuthGuard', () => {
         .mockReturnValueOnce(of({ active: false })); // Simulate client credentials failure
 
       const context = mockContext('Bearer invalid_token');
-      const result = await guard.canActivate(context);
-      expect(result).toBe(true);
-      expect(context.switchToHttp().getRequest().user).toEqual({
-        role: 'guest',
-      });
+      await expect(guard.canActivate(context)).rejects.toThrow(
+        new UnauthorizedException('Invalid or expired token'),
+      );
+      expect(context.switchToHttp().getRequest().user).toBeUndefined();
     });
 
-    it('should assign guest role if client credentials service throws an error', async () => {
+    it('answers 401 when the client credentials service throws an error', async () => {
       jest
         .spyOn(AuthGuard('jwt').prototype, 'canActivate')
         .mockImplementationOnce(async () => null); // Simulate JWT failure
@@ -163,11 +169,8 @@ describe('FlexibleAuthGuard', () => {
         .mockReturnValueOnce(throwError(() => new Error('Service error'))); // Simulate service error
 
       const context = mockContext('Bearer token_with_service_error');
-      const result = await guard.canActivate(context);
-      expect(result).toBe(true);
-      expect(context.switchToHttp().getRequest().user).toEqual({
-        role: 'guest',
-      });
+      await expect(guard.canActivate(context)).rejects.toThrow(UnauthorizedException);
+      expect(context.switchToHttp().getRequest().user).toBeUndefined();
     });
   });
 
@@ -269,6 +272,17 @@ describe('FlexibleAuthGuard', () => {
     it('should return null if no user and no error', () => {
       const context = mockContext();
       expect(guard.handleRequest(null, null, null, context)).toBeNull();
+    });
+
+    // Null would have let an expired token through as a guest.
+    it('refuses a token that fails, for canActivate to try it as an application token', () => {
+      const context = mockContext('Bearer expired');
+      expect(() =>
+        guard.handleRequest(null, false, { name: 'TokenExpiredError', message: 'jwt expired' }, context),
+      ).toThrow(new UnauthorizedException('jwt expired'));
+      expect(() =>
+        guard.handleRequest(new UnauthorizedException('Session ended'), false, null, context),
+      ).toThrow(new UnauthorizedException('Session ended'));
     });
   });
 });

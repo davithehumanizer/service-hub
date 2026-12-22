@@ -18,6 +18,15 @@ import { firstValueFrom, from } from 'rxjs';
 import { RoleCacheService } from 'src/roles/role-cache.service';
 import { SessionCheckService } from 'src/roles/session-check.service';
 
+/** The bearer token of a request, '' without one. */
+const bearerOf = (request: any): string => {
+  const header =
+    request.headers['authorization'] || request.headers['Authorization'];
+  return typeof header === 'string' && header.startsWith('Bearer ')
+    ? header.slice('Bearer '.length).trim()
+    : '';
+};
+
 @Injectable()
 export class FlexibleAuthGuard extends AuthGuard(['jwt']) {
   private readonly logger = new Logger(FlexibleAuthGuard.name);
@@ -52,10 +61,8 @@ export class FlexibleAuthGuard extends AuthGuard(['jwt']) {
     }
 
     // 2. If Passport fails, try Client Credentials for Bearer tokens
-    const authHeader =
-      request.headers['authorization'] || request.headers['Authorization'];
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.replace('Bearer ', '');
+    const token = bearerOf(request);
+    if (token) {
       try {
         const result = await firstValueFrom(
           this.authService.send({ cmd: 'validate_token' }, { token }),
@@ -79,9 +86,12 @@ export class FlexibleAuthGuard extends AuthGuard(['jwt']) {
       } catch (e) {
         this.logger.warn(`Client credentials validation failed: ${e.message}.`);
       }
+      // An expired or refused token is not a guest: a 401 lets the client
+      // renew it, where a guest's 403 left the site stuck after an hour.
+      throw new UnauthorizedException('Invalid or expired token');
     }
 
-    // 3. If all else fails, assign guest role and allow access
+    // 3. Without a token, assign guest role and allow access
     const guestRole = await this.roleCacheService.getGuestRole();
     if (!guestRole) {
       this.logger.error('Guest role not found. Cannot assign guest role.');
@@ -98,19 +108,12 @@ export class FlexibleAuthGuard extends AuthGuard(['jwt']) {
     const request = context.switchToHttp().getRequest();
 
     if (err || !user) {
-      // If there's an error in 'err' or 'info' (e.g., JsonWebTokenError), re-throw it.
-      if (err) {
-        return null;
+      // A token that fails here (expired, ended, an application's) goes on to
+      // canActivate's next step: returning null would let it in as a guest.
+      if (bearerOf(request)) {
+        throw new UnauthorizedException(err?.message ?? info?.message);
       }
-      if (
-        info &&
-        typeof info === 'object' &&
-        info.name === 'JsonWebTokenError'
-      ) {
-        throw new UnauthorizedException(info.message); // Re-throw the JWT error
-      }
-
-      // If no user, but no error, return null to allow fallback.
+      // No token: the guest fallback.
       return null;
     }
 
