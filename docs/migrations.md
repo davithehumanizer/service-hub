@@ -109,6 +109,7 @@ Everything below is idempotent and none of it touches the `devices` table
 | `user-management` | `CreateUserRefreshTokens1764400000000` | `CREATE TABLE IF NOT EXISTS` |
 | `user-management` | `MoveGuestAccountsToUserRole1791990039257` | `UPDATE users`: accounts still holding the guest role get the user role; idempotent, not reverted |
 | `user-management` | `RevokeUserGetAllFromNonAdmins1793884051516` | `DELETE` from `roles_permissions_permission`: only admin keeps `user.get_all`; idempotent |
+| `user-management` | `ExpireAccountTokens1797521246732` | `ADD COLUMN IF NOT EXISTS` ×2 and `UPDATE` on `users`: emailed tokens hashed and dated, pending reset links dropped |
 | `oauth-service` | `HashOauthClientSecrets1764500000000` | Rewrites `oauth_clients.client_secret` (a handful of rows) |
 | `oauth-service` | `LinkOauthClientsToAccounts1797344312507` | `ADD COLUMN IF NOT EXISTS` `user_id` and `created_at`, and a unique index, on `oauth_clients` (a handful of rows) |
 

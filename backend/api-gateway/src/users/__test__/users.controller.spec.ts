@@ -175,18 +175,25 @@ describe('UsersController', () => {
   });
 
   it('should get user profile', async () => {
-    const req = { user: { email: 'a' } };
+    const req = { user: { id: 4 } };
     mockClientProxy.send.mockReturnValue(of({ profile: true }));
     const result = await controller.getProfile(req);
     expect(result).toEqual({ profile: true });
     expect(mockClientProxy.send).toHaveBeenCalledWith(
       { cmd: 'get_user_profile' },
-      { email: 'a' },
+      { userId: 4 },
     );
   });
 
+  it('answers 404 when no account is behind the token', async () => {
+    mockClientProxy.send.mockReturnValue(of(null));
+    await expect(controller.getProfile({ user: {} })).rejects.toMatchObject({
+      status: HttpStatus.NOT_FOUND,
+    });
+  });
+
   it('should throw on get user profile error', async () => {
-    const req = { user: { email: 'a' } };
+    const req = { user: { id: 4 } };
     mockClientProxy.send.mockReturnValue(throwError(() => new Error('fail')));
     await expect(controller.getProfile(req)).rejects.toThrow(HttpException);
   });
@@ -286,7 +293,7 @@ describe('UsersController', () => {
     it('should throw on create repairer profile error', async () => {
       const req = { user: { id: 42 } };
       mockClientProxy.send.mockReturnValue(throwError(() => new Error('fail')));
-      await expect(controller.createRepairerProfile(req, {})).rejects.toThrow(
+      await expect(controller.createRepairerProfile(req, {} as any)).rejects.toThrow(
         HttpException,
       );
     });
@@ -372,7 +379,7 @@ describe('UsersController', () => {
     });
 
     it('getProfile uses default message when error has no message', async () => {
-      const req = { user: { email: 'a' } };
+      const req = { user: { id: 4 } };
       mockClientProxy.send.mockReturnValue(throwError(() => ({})));
       await expect(controller.getProfile(req)).rejects.toThrow(
         'Failed to get user profile',

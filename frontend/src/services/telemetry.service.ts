@@ -2,6 +2,13 @@ import { v4 as uuidv4 } from 'uuid';
 
 const SESSION_STORAGE_KEY = 'x-session-id';
 
+/**
+ * A page as it may be logged: its path alone, without what follows ? or #, and
+ * without the token older emailed links carry in it.
+ */
+export const loggedPath = (pathname: string): string =>
+  pathname.replace(/^\/(confirm|reset-password)\/.+/, '/$1/:token');
+
 export class TelemetryService {
   private static instance: TelemetryService;
   private sessionId: string;
@@ -42,7 +49,7 @@ export class TelemetryService {
       traceId: this.generateTraceId(),
       timestamp: new Date().toISOString(),
       metadata,
-      url: window.location.href,
+      url: window.location.origin + loggedPath(window.location.pathname),
       userAgent: navigator.userAgent,
     };
 

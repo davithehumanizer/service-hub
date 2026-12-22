@@ -174,7 +174,7 @@ export class RepairMonitorController {
   @MessagePattern({ cmd: "find_one_repair_record" })
   async findOne(@Payload() data: { id: string }) {
     try {
-      return await this.repairMonitorService.findOne(data.id);
+      return await this.repairMonitorService.findOnePublic(data.id);
     } catch (error) {
       throw new RpcException(error.message || "Repair record not found");
     }

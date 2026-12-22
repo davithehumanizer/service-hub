@@ -5,6 +5,17 @@ import { ResetPasswordRequestDto } from '../reset-password-request.dto';
 import { ResetPasswordDto } from '../reset-password.dto';
 import { ResetPasswordWithTokenDto } from '../reset-password-with-token.dto';
 import { UpdateProfileDto } from '../update-profile.dto';
+import {
+  CreateRepairerProfileDto,
+  UpdateRepairerProfileDto,
+} from '../repairer-profile.dto';
+
+/** What the global ValidationPipe lets through. */
+const passed = async <T extends object>(type: new () => T, payload: object) => {
+  const dto = plainToInstance(type, payload);
+  const errors = await validate(dto, { whitelist: true });
+  return { dto, errors: errors.map((e) => e.property) };
+};
 
 describe('User DTO validation (helps when enabling ValidationPipe)', () => {
   it('accepts a valid RegisterUserDto shape', async () => {
@@ -86,6 +97,33 @@ describe('User DTO validation (helps when enabling ValidationPipe)', () => {
     const dto = plainToInstance(UpdateProfileDto, payload);
     const errors = await validate(dto as unknown as object);
     expect(Array.isArray(errors)).toBe(true);
+  });
+
+  it('strips an id and a user from the profile sent at sign-up', async () => {
+    const { dto, errors } = await passed(RegisterUserDto, {
+      email: 'new@example.com',
+      password: 'x',
+      profile: { id: 12, user: { id: 3 }, firstName: 'Eve' },
+    });
+    expect(errors).toEqual([]);
+    expect(dto.profile).toEqual({ firstName: 'Eve' });
+  });
+
+  it('strips an id and a user from a repairer profile', async () => {
+    const sent = { id: 12, user: { id: 3 }, businessName: 'Fix', vatNumber: null };
+    for (const type of [CreateRepairerProfileDto, UpdateRepairerProfileDto]) {
+      const { dto, errors } = await passed<object>(type, sent);
+      expect(errors).toEqual([]);
+      expect(dto).toEqual({ businessName: 'Fix', vatNumber: null });
+    }
+  });
+
+  it('needs a business name to create a repairer profile, not to update it', async () => {
+    const sent = { city: 'Ghent' };
+    expect((await passed(CreateRepairerProfileDto, sent)).errors).toEqual([
+      'businessName',
+    ]);
+    expect((await passed(UpdateRepairerProfileDto, sent)).errors).toEqual([]);
   });
 
   // Negative tests — require class-validator decorators to be active

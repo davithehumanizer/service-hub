@@ -47,7 +47,8 @@ export class SurveysService {
     return this.surveyRepository.findOne({ where: { triggerKey } });
   }
 
-  async saveResponse(triggerKey: string, answers: any, userId: string, sessionId: string, traceId: string) {
+  /** An answer is anonymous: nothing of who gives it is kept. */
+  async saveResponse(triggerKey: string, answers: object) {
     const survey = await this.findByTriggerKey(triggerKey);
     if (!survey) {
       throw new NotFoundException('Survey not found during submission');
@@ -55,10 +56,7 @@ export class SurveysService {
 
     const response = this.responseRepository.create({
       surveyId: survey.id,
-      userId,
       answers,
-      sessionId,
-      traceId
     });
 
     // Here we could also log to ElasticSearch explicitly if TypeORM event subscribers aren't enough

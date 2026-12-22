@@ -39,14 +39,7 @@ export class SurveysController {
   }
 
   @MessagePattern({ cmd: 'submit_response' })
-  async submitResponse(@Payload() data: any) {
-    const { key, answers, userId, sessionId, traceId } = data;
-    return this.surveysService.saveResponse(
-      key,
-      answers,
-      userId,
-      sessionId,
-      traceId,
-    );
+  async submitResponse(@Payload() data: { key: string; answers: object }) {
+    return this.surveysService.saveResponse(data.key, data.answers);
   }
 }

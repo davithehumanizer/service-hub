@@ -44,8 +44,9 @@ const App = () => {
           <Route path="/login" component={Login} />
           <Route path="/create-account" component={CreateAccount} />
           <Route path="/forgot-password" component={ForgotPassword} />
-          <Route path="/confirm/:token" component={ConfirmAccount} />
-          <Route path="/reset-password/:token" component={ResetPassword} />
+          {/* The token comes after the #; older emails have it in the path. */}
+          <Route path="/confirm/:token?" component={ConfirmAccount} />
+          <Route path="/reset-password/:token?" component={ResetPassword} />
           <Route path="/m/:pairingId" component={MobilePhotoHandoff} />
           <Route path="/p/:code" component={PublicPassport} />
           {/* Full screen, outside the shell: before /app. */}

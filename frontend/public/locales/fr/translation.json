@@ -128,7 +128,9 @@
     "confirmAccount": {
       "title": "Confirmation du compte",
       "login": "Connexion",
-      "error": "Une erreur s'est produite lors de la confirmation de votre compte."
+      "success": "Votre compte est actif. Vous pouvez maintenant vous connecter.",
+      "expired": "Ce lien n'est plus valable. Si votre compte est déjà actif, connectez-vous. Sinon, choisissez un nouveau mot de passe : cela l'active aussi.",
+      "newPassword": "Recevoir un lien de mot de passe"
     }
   },
   "home": {
@@ -1403,7 +1405,7 @@
     "generic": "Une erreur s'est produite.",
     "saveFailed": "Vos informations n'ont pas pu être enregistrées. Réessayez dans un instant.",
     "USER_ALREADY_EXISTS": "Un compte avec cette adresse e-mail existe déjà.",
-    "INVALID_OR_EXPIRED_TOKEN": "Jeton invalide ou expiré.",
+    "INVALID_OR_EXPIRED_TOKEN": "Ce lien n'est plus valable. Demandez-en un nouveau.",
     "ACCOUNT_CREATED_VERIFY_EMAIL": "Compte créé. Veuillez vérifier votre e-mail pour activer votre compte.",
     "PASSWORD_TOO_SHORT": "Le mot de passe doit contenir au moins 8 caractères.",
     "PASSWORD_NO_UPPERCASE": "Le mot de passe doit contenir au moins une lettre majuscule.",

@@ -309,7 +309,7 @@ Aucune au 26/10. Tranchées par Corentin ce jour-là :
   unités des clés numériques sont établies au début du lot 2, depuis Icecat.
 - **Remise des identifiants** : le compte est créé vérifié, avec un mot de passe
   que personne ne connaît, et un e-mail « choisissez votre mot de passe »
-  réutilise le parcours de réinitialisation (`/reset-password/:token`).
+  réutilise le parcours de réinitialisation (`/reset-password#<jeton>`).
 - **Permissions du contributeur** : celles de `guest`, plus `user.me`,
   `user.update`, `device.create`, `device.photos.upload` et les trois
   permissions de possession (`ownership.*`). Les possessions et le profil ont

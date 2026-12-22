@@ -18,7 +18,8 @@ export class User {
   @Column({ unique: true })
   email: string;
 
-  @Column()
+  // The three secrets are read only where they are asked for by name.
+  @Column({ select: false })
   password: string;
 
   @ManyToOne(() => Role, { eager: true })
@@ -39,11 +40,27 @@ export class User {
   @Column({ default: false })
   isVerified: boolean;
 
-  @Column({ nullable: true, type: 'varchar' })
+  /** SHA-256 of the token emailed, never the token itself. */
+  @Column({ nullable: true, type: 'varchar', select: false })
   confirmationToken?: string | null;
 
-  @Column({ nullable: true, type: 'varchar' })
+  @Column({
+    type: process.env.NODE_ENV === 'test' ? 'datetime' : 'timestamptz',
+    nullable: true,
+    select: false,
+  })
+  confirmationTokenExpiresAt?: Date | null;
+
+  /** SHA-256 of the token emailed, never the token itself. */
+  @Column({ nullable: true, type: 'varchar', select: false })
   resetToken?: string | null;
+
+  @Column({
+    type: process.env.NODE_ENV === 'test' ? 'datetime' : 'timestamptz',
+    nullable: true,
+    select: false,
+  })
+  resetTokenExpiresAt?: Date | null;
 
   @OneToOne(() => UserProfile, (profile) => profile.user, { cascade: true })
   @JoinColumn({ name: 'profile_id' })

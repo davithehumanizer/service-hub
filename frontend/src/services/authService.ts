@@ -163,8 +163,8 @@ export const authService = {
   ): Promise<APIResponse> {
     try {
       const { data } = await api.post(
-        `${API_URL}/v1/users/reset-password/${token}`,
-        { newPassword, email },
+        `${API_URL}/v1/users/reset-password`,
+        { newPassword, email, resetToken: token },
       );
       return {
         ok: true,

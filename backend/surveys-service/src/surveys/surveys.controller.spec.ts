@@ -126,19 +126,10 @@ describe('SurveysController', () => {
       const result = await controller.submitResponse({
         key: 'test-key',
         answers: {},
-        userId: 'user-1',
-        sessionId: 'session-1',
-        traceId: 'trace-1',
       });
 
       expect(result).toEqual(mockResult);
-      expect(service.saveResponse).toHaveBeenCalledWith(
-        'test-key',
-        {},
-        'user-1',
-        'session-1',
-        'trace-1',
-      );
+      expect(service.saveResponse).toHaveBeenCalledWith('test-key', {});
     });
   });
 });

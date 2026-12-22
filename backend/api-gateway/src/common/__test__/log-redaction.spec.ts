@@ -71,6 +71,38 @@ describe('redactSensitive', () => {
     });
   });
 
+  it('masks what an address carries that opens an account', () => {
+    const token = 'a'.repeat(64);
+    for (const [given, kept] of [
+      [`https://x.eu/reset-password/${token}`, 'https://x.eu/reset-password/'],
+      [`GET /api/v1/users/confirm/${token} 200 - 12ms`, '/users/confirm/'],
+      [`https://x.eu/app/tracking/invitation#${token}`, '/tracking/invitation#'],
+      [`https://x.eu/login#access_token=${token}&refresh_token=${token}`, '/login#'],
+      [`/api/auth/google/callback?code=${token}&scope=email`, '&scope=email'],
+    ]) {
+      const masked = redactSensitive({ originalUrl: given }) as {
+        originalUrl: string;
+      };
+      expect(masked.originalUrl).not.toContain(token);
+      expect(masked.originalUrl).toContain(kept);
+      expect(masked.originalUrl).toContain(REDACTED);
+      expect(redactSensitive(given)).toBe(masked.originalUrl);
+      expect(
+        (redactSensitive(new Error(given)) as { message: string }).message,
+      ).toBe(masked.originalUrl);
+    }
+  });
+
+  it('leaves ordinary addresses as they are', () => {
+    for (const url of [
+      '/api/v1/users/reset-password-request',
+      '/api/v1/devices?product_code=WM-123&page=2',
+      '/app/repairer/4f0c#reviews',
+    ]) {
+      expect(redactSensitive(url)).toBe(url);
+    }
+  });
+
   it('passes primitives through unchanged', () => {
     expect(redactSensitive('plain')).toBe('plain');
     expect(redactSensitive(42)).toBe(42);

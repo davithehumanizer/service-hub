@@ -13,11 +13,32 @@ const SENSITIVE_KEY_PATTERN =
 
 export const REDACTED = '[REDACTED]';
 
+/**
+ * What an address may carry that opens an account, wherever it is written: the
+ * token of an emailed link, in its path or after its #, and an OAuth code.
+ */
+const URL_SECRETS: [RegExp, string][] = [
+  [/(\/(?:confirm|reset-password)\/)[^/?#\s"']+/gi, `$1${REDACTED}`],
+  [
+    /([?&#](?:[\w-]{0,40}token|client_secret|password|code|state)=)[^&#\s"']+/gi,
+    `$1${REDACTED}`,
+  ],
+  [/#[\w.~=&%+-]{16,}/g, `#${REDACTED}`],
+];
+
+/** Masks the secrets an address carries, in any text. */
+export function redactUrls(text: string): string {
+  return URL_SECRETS.reduce(
+    (masked, [pattern, by]) => masked.replace(pattern, by),
+    text,
+  );
+}
+
 const MAX_DEPTH = 6;
 
 /**
  * Returns a copy of `value` with every sensitive field replaced by
- * {@link REDACTED}.
+ * {@link REDACTED}, and the secrets of the addresses it holds masked.
  *
  * Only string values are redacted: controllers deliberately log booleans such
  * as `{ recaptchaToken: !!body.recaptchaToken }` to record presence without
@@ -28,6 +49,10 @@ export function redactSensitive(value: unknown): unknown {
 }
 
 function redact(value: unknown, depth: number, seen: WeakSet<object>): unknown {
+  if (typeof value === 'string') {
+    return redactUrls(value);
+  }
+
   if (value === null || typeof value !== 'object') {
     return value;
   }
@@ -51,8 +76,8 @@ function redact(value: unknown, depth: number, seen: WeakSet<object>): unknown {
   if (value instanceof Error) {
     return {
       name: value.name,
-      message: value.message,
-      stack: value.stack,
+      message: redactUrls(value.message),
+      stack: redactUrls(value.stack ?? ''),
     };
   }
 

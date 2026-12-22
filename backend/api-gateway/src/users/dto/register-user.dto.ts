@@ -1,11 +1,14 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsEmail,
   IsString,
   IsOptional,
   IsEnum,
   IsObject,
+  ValidateNested,
 } from 'class-validator';
+import { ProfileFieldsDto } from './update-profile.dto';
 
 export class RegisterUserDto {
   static name = 'User.Register';
@@ -34,13 +37,15 @@ export class RegisterUserDto {
   userType?: 'customer' | 'repairer';
 
   @ApiProperty({
-    description: 'User profile data',
-    type: 'object',
-    additionalProperties: true,
+    description: 'User profile fields; any other is dropped',
+    type: ProfileFieldsDto,
+    required: false,
   })
   @IsOptional()
   @IsObject()
-  profile?: Record<string, any>;
+  @ValidateNested()
+  @Type(() => ProfileFieldsDto)
+  profile?: ProfileFieldsDto;
 
   @ApiProperty({
     description: 'reCAPTCHA v3 token',

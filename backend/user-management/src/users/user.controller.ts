@@ -340,7 +340,9 @@ export class UserController {
       if (!user) throw new RpcException('INVALID_OR_EXPIRED_TOKEN');
 
       user.isVerified = true;
-      user.confirmationToken = undefined; // ⚡ Supprime le token après activation
+      // null, not undefined: TypeORM leaves an undefined column as it is.
+      user.confirmationToken = null;
+      user.confirmationTokenExpiresAt = null;
       await this.userService.update(user);
 
       return {
@@ -368,9 +370,7 @@ export class UserController {
       if (!user) {
         throw new RpcException('User not found');
       }
-      const resetToken = crypto.randomBytes(32).toString('hex');
-      user.resetToken = resetToken;
-      await this.userService.update(user);
+      const resetToken = await this.userService.issueResetToken(user);
       const emailSent = await this.userService.sendResetPasswordEmail(
         body.email,
         resetToken,
@@ -417,16 +417,17 @@ export class UserController {
   }
 
   /**
-   * Retrieves a user's profile by email.
+   * Retrieves the profile of the account signed in, by its id: a token acting
+   * for an account carries no email.
    *
    * @MessagePattern { cmd: 'get_user_profile' }
-   * @param body - Object containing the user's email.
+   * @param body - Object containing the user's id.
    * @throws RpcException if retrieval fails.
    */
   @MessagePattern({ cmd: 'get_user_profile' })
-  async getProfile(@Body() body: { email: string }) {
+  async getProfile(@Body() body: { userId: number }) {
     try {
-      return toSafeUser(await this.userService.findByEmail(body.email));
+      return toSafeUser(await this.userService.findById(body.userId));
     } catch (error) {
       throw new RpcException(error.message || 'Failed to get user profile');
     }

@@ -152,15 +152,12 @@ describe('SurveysService', () => {
       jest.spyOn(responseRepo, 'create').mockReturnValue(mockResponse as any);
       jest.spyOn(responseRepo, 'save').mockResolvedValue(mockResponse as any);
 
-      const result = await service.saveResponse('test-key', {}, 'user-1', 'session-1', 'trace-1');
+      const result = await service.saveResponse('test-key', {});
 
       expect(result).toEqual(mockResponse);
       expect(responseRepo.create).toHaveBeenCalledWith({
         surveyId: mockSurvey.id,
-        userId: 'user-1',
         answers: {},
-        sessionId: 'session-1',
-        traceId: 'trace-1',
       });
       expect(responseRepo.save).toHaveBeenCalled();
     });
@@ -169,7 +166,7 @@ describe('SurveysService', () => {
       jest.spyOn(service, 'findByTriggerKey').mockResolvedValue(null);
 
       await expect(
-        service.saveResponse('unknown', {}, 'user-1', 'session-1', 'trace-1'),
+        service.saveResponse('unknown', {}),
       ).rejects.toThrow(NotFoundException);
     });
   });

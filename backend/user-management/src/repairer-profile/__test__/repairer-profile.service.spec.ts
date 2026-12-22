@@ -35,9 +35,14 @@ describe('RepairerProfileService', () => {
 
       expect(repo.findOne).toHaveBeenCalledWith({
         where: { user: { id: 1 } },
-        relations: ['user'],
       });
       expect(result).toEqual(profile);
+    });
+
+    it('finds nobody without a user id, rather than the first profile', async () => {
+      repo.findOne.mockResolvedValue({ id: 1 });
+      expect(await service.findByUserId(undefined as never)).toBeNull();
+      expect(repo.findOne).not.toHaveBeenCalled();
     });
 
     it('should return null when not found', async () => {
@@ -100,6 +105,39 @@ describe('RepairerProfileService', () => {
         expect.objectContaining({ deviceSpecialties: specialties }),
       );
       expect(result.deviceSpecialties).toEqual(specialties);
+    });
+  });
+
+  describe('an id or a user in what is sent', () => {
+    const forged = {
+      id: 7,
+      user: { id: 8 },
+      businessName: 'Mine',
+    } as never;
+
+    beforeEach(() => {
+      repo.create.mockImplementation((p: object) => p);
+      repo.save.mockImplementation(async (p: object) => p);
+    });
+
+    it('cannot take over another profile at creation', async () => {
+      repo.findOne.mockResolvedValue(null);
+      await service.create(1, forged);
+      expect(repo.save).toHaveBeenCalledWith({
+        businessName: 'Mine',
+        user: { id: 1 },
+      });
+    });
+
+    it('cannot take over another profile once one exists', async () => {
+      for (const write of ['create', 'update'] as const) {
+        repo.findOne.mockResolvedValue({ id: 3, businessName: 'Old' });
+        await service[write](1, forged);
+        expect(repo.save).toHaveBeenLastCalledWith({
+          id: 3,
+          businessName: 'Mine',
+        });
+      }
     });
   });
 

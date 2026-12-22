@@ -20,6 +20,7 @@ describe('UserController', () => {
       findByToken: jest.fn(),
       update: jest.fn(),
       sendResetPasswordEmail: jest.fn(),
+      issueResetToken: jest.fn().mockResolvedValue('raw-token'),
       resetPassword: jest.fn(),
       findAll: jest.fn(),
       updateProfile: jest.fn(),
@@ -478,6 +479,11 @@ describe('UserController', () => {
       userService.update?.mockResolvedValue({ ...user, isVerified: true });
 
       const result = await controller.confirmAccount({ token: 'token' });
+      expect(userService.update).toHaveBeenCalledWith({
+        isVerified: true,
+        confirmationToken: null,
+        confirmationTokenExpiresAt: null,
+      });
       expect(result).toEqual({
         message:
           'Your account has been successfully activated. You can now log in.',
@@ -496,12 +502,17 @@ describe('UserController', () => {
     it('should send email if user exists', async () => {
       const user = { email: 'test@test.com' };
       userService.findByEmail?.mockResolvedValue(user);
-      userService.update?.mockResolvedValue(user);
       userService.sendResetPasswordEmail?.mockResolvedValue(true);
 
       const result = await controller.resetPasswordRequest({
         email: 'test@test.com',
       });
+      expect(userService.issueResetToken).toHaveBeenCalledWith(user);
+      expect(userService.sendResetPasswordEmail).toHaveBeenCalledWith(
+        'test@test.com',
+        'raw-token',
+        'en',
+      );
       expect(result).toEqual({
         message: 'Reset password email sent',
         emailSent: true,
@@ -552,10 +563,11 @@ describe('UserController', () => {
 
   describe('getProfile', () => {
     it('should return user profile', async () => {
-      const user = { email: 'test@test.com' };
-      userService.findByEmail?.mockResolvedValue(user);
+      const user = { id: 4, email: 'test@test.com' };
+      userService.findById?.mockResolvedValue(user);
 
-      const result = await controller.getProfile({ email: 'test@test.com' });
+      const result = await controller.getProfile({ userId: 4 });
+      expect(userService.findById).toHaveBeenCalledWith(4);
       expect(result).toEqual(user);
     });
   });

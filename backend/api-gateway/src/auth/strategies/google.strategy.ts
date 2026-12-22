@@ -30,10 +30,6 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     profile: any,
     done: VerifyCallback,
   ): Promise<any> {
-    //log
-    console.log('Google profile:', profile);
-    console.log('Access Token:', accessToken);
-    console.log('Refresh Token:', refreshToken);
     const { name, emails, photos } = profile;
     const user = {
       email: emails && emails.length > 0 ? emails[0].value : null,

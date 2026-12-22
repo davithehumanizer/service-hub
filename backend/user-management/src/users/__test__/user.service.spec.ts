@@ -11,11 +11,20 @@ import * as bcrypt from 'bcryptjs';
 import { RecaptchaService } from '../../recaptcha/recaptcha.service';
 import { RefreshTokenService } from '../../auth/refresh-token.service';
 import { of, throwError } from 'rxjs';
+import { createHash } from 'crypto';
+
+const sha256 = (token: string) =>
+  createHash('sha256').update(token).digest('hex');
+const DAY = 24 * 60 * 60 * 1000;
+/** Whether a date is this far ahead, to the minute. */
+const isIn = (date: Date, ms: number) =>
+  Math.abs(date.getTime() - Date.now() - ms) < 60_000;
 
 const mockUserRepository = () => ({
   create: jest.fn(),
   save: jest.fn(),
   findOne: jest.fn(),
+  findOneOrFail: jest.fn(),
   find: jest.fn(),
 });
 
@@ -119,9 +128,30 @@ describe('UserService', () => {
       expect(userRepository.create).toHaveBeenCalledWith(
         expect.objectContaining({
           isVerified: false,
-          confirmationToken: mockToken,
+          confirmationToken: sha256(mockToken),
         }),
       );
+      const [{ confirmationTokenExpiresAt }] =
+        userRepository.create.mock.calls[0];
+      expect(isIn(confirmationTokenExpiresAt, 7 * DAY)).toBe(true);
+    });
+
+    it("never writes onto another account's profile", async () => {
+      profileRepository.create.mockImplementation((p: object) => p);
+      profileRepository.save.mockImplementation(async (p: object) => p);
+
+      await service.create(
+        'new@mail.com',
+        'pwd',
+        { id: 1 } as any,
+        { id: 12, user: { id: 3 }, firstName: 'Eve', language: 'fr' } as any,
+        'token',
+      );
+
+      expect(profileRepository.save).toHaveBeenCalledWith({
+        firstName: 'Eve',
+        language: 'fr',
+      });
     });
 
     it('should create a social user with isVerified true and null confirmationToken', async () => {
@@ -190,15 +220,17 @@ describe('UserService', () => {
         // The invitation's language is the account's, for every email after.
         profile: { firstName: 'Ana', onboardingCompleted: true, language: 'de' },
       });
-      expect(user.resetToken).toMatch(/^[0-9a-f]{64}$/);
       // A hash of a password nobody was told.
       expect(user.password).toMatch(/^\$2[aby]\$/);
       const [, mail] = (notificationsClient.send.mock.calls[0] as any[]);
       expect(mail.to).toBe('saisie@acme.example');
       expect(mail.subject).toBe('Ihr Mitwirkenden-Konto für Service Hub');
-      expect(mail.text).toContain(
-        `http://mock-frontend.com/reset-password/${user.resetToken}`,
+      const [, token] = mail.text.match(
+        /http:\/\/mock-frontend\.com\/reset-password#([0-9a-f]{64})$/,
       );
+      // Stored hashed, and a week to use it.
+      expect(user.resetToken).toBe(sha256(token));
+      expect(isIn(user.resetTokenExpiresAt, 7 * DAY)).toBe(true);
     });
 
     it('writes the invitation in English for a language it does not have', async () => {
@@ -213,7 +245,7 @@ describe('UserService', () => {
       );
       const [, mail] = (notificationsClient.send.mock.calls[0] as any[]);
       expect(mail.subject).toBe('Réinitialisez votre mot de passe');
-      expect(mail.text).toContain('http://mock-frontend.com/reset-password/t');
+      expect(mail.text).toContain('http://mock-frontend.com/reset-password#t');
     });
 
     it('says when the invitation did not leave', async () => {
@@ -419,6 +451,15 @@ describe('UserService', () => {
       expect(result).toEqual(mockUser);
     });
 
+    it('finds nobody without a value, rather than the first account', async () => {
+      userRepository.findOne.mockResolvedValue({ id: 1 });
+      expect(await service.findById(undefined)).toBeNull();
+      expect(await service.findByEmail(undefined)).toBeNull();
+      expect(await service.findByEmail(null)).toBeNull();
+      expect(await service.findByToken(undefined as never)).toBeNull();
+      expect(userRepository.findOne).not.toHaveBeenCalled();
+    });
+
     it('should return null if user not found', async () => {
       userRepository.findOne.mockResolvedValue(null);
 
@@ -450,16 +491,42 @@ describe('UserService', () => {
   });
 
   describe('findByToken', () => {
-    it('should return user with matching token', async () => {
-      const user = { id: 1, confirmationToken: 'abc123' };
+    it('looks for the hash of a token that has not expired', async () => {
+      const user = { id: 1 };
       userRepository.findOne.mockResolvedValue(user);
 
       const result = await service.findByToken('abc123');
 
-      expect(userRepository.findOne).toHaveBeenCalledWith({
-        where: { confirmationToken: 'abc123' },
-      });
+      const [{ where }] = userRepository.findOne.mock.calls[0];
+      expect(where.confirmationToken).toBe(sha256('abc123'));
+      expect(where.confirmationTokenExpiresAt.type).toBe('moreThan');
+      expect(isIn(where.confirmationTokenExpiresAt.value, 0)).toBe(true);
       expect(result).toEqual(user);
+    });
+  });
+
+  describe('issueResetToken', () => {
+    it('returns the token and stores its hash for an hour', async () => {
+      const user: any = { id: 1, resetToken: 'previous' };
+
+      const token = await service.issueResetToken(user);
+
+      expect(token).toMatch(/^[0-9a-f]{64}$/);
+      const [saved] = userRepository.save.mock.calls[0];
+      expect(saved.resetToken).toBe(sha256(token));
+      expect(isIn(saved.resetTokenExpiresAt, 60 * 60 * 1000)).toBe(true);
+    });
+  });
+
+  describe('passwordHashOf', () => {
+    it('reads the hash, and nothing else of the account', async () => {
+      userRepository.findOneOrFail.mockResolvedValue({ id: 1, password: 'h' });
+      expect(await service.passwordHashOf(1)).toBe('h');
+      expect(userRepository.findOneOrFail).toHaveBeenCalledWith({
+        where: { id: 1 },
+        select: { id: true, password: true },
+        loadEagerRelations: false,
+      });
     });
   });
 
@@ -495,7 +562,7 @@ describe('UserService', () => {
       const email = 'user@example.com';
       const resetToken = 'validtoken';
       const newPassword = 'newPassword123';
-      const mockUser = { id: 1, email, resetToken, password: '' };
+      const mockUser = { id: 1, email };
 
       userRepository.findOne.mockResolvedValue(mockUser);
       const hashed: any = await bcrypt.hash(newPassword, 10);
@@ -506,7 +573,9 @@ describe('UserService', () => {
 
       await service.resetPassword(email, newPassword, resetToken);
 
-      expect(userRepository.findOne).toHaveBeenCalledWith({ where: { email } });
+      const [{ where }] = userRepository.findOne.mock.calls[0];
+      expect(where).toMatchObject({ email, resetToken: sha256(resetToken) });
+      expect(where.resetTokenExpiresAt.type).toBe('moreThan');
       expect(bcrypt.hash).toHaveBeenCalledWith(newPassword, 10);
       expect(userRepository.save).toHaveBeenCalledWith({
         id: 1,
@@ -514,24 +583,30 @@ describe('UserService', () => {
         password: hashed,
         // The link cannot set the password a second time.
         resetToken: null,
+        resetTokenExpiresAt: null,
+        // It came by email: the address is confirmed.
+        isVerified: true,
+        confirmationToken: null,
+        confirmationTokenExpiresAt: null,
       });
     });
 
-    it('should throw if user not found', async () => {
+    it('refuses an unknown address, a wrong or an expired token alike', async () => {
       userRepository.findOne.mockResolvedValue(null);
 
       await expect(
         service.resetPassword('unknown@mail.com', 'pwd', 'token'),
-      ).rejects.toThrow('User not found');
+      ).rejects.toThrow('INVALID_OR_EXPIRED_TOKEN');
+      expect(userRepository.save).not.toHaveBeenCalled();
     });
 
-    it('should throw if reset token is invalid', async () => {
-      const mockUser = { id: 1, email: 'a@b.com', resetToken: 'correct' };
-      userRepository.findOne.mockResolvedValue(mockUser);
+    it('refuses a missing token without looking for one', async () => {
+      userRepository.findOne.mockResolvedValue({ id: 1 });
 
       await expect(
-        service.resetPassword('a@b.com', 'pwd', 'wrong'),
-      ).rejects.toThrow('Invalid reset token');
+        service.resetPassword('a@b.com', 'pwd', undefined as never),
+      ).rejects.toThrow('INVALID_OR_EXPIRED_TOKEN');
+      expect(userRepository.findOne).not.toHaveBeenCalled();
     });
   });
 
@@ -554,7 +629,6 @@ describe('UserService', () => {
 
       expect(profileRepository.findOne).toHaveBeenCalledWith({
         where: { user: { id: userId } },
-        relations: ['user'],
       });
       expect(profileRepository.save).toHaveBeenCalledWith({
         ...existingProfile,
@@ -581,6 +655,14 @@ describe('UserService', () => {
         firstName: 'New',
         onboardingCompleted: true,
       });
+    });
+
+    it('updates nobody without a user id, rather than the first profile', async () => {
+      profileRepository.findOne.mockResolvedValue({ id: 10 });
+      await expect(
+        service.updateProfile(undefined as never, { firstName: 'X' }),
+      ).rejects.toThrow('not found');
+      expect(profileRepository.save).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException if profile does not exist', async () => {

@@ -9,33 +9,18 @@ import { Button } from '@windmill/react-ui';
 
 const ConfirmAccount = () => {
   const { t } = useTranslation();
-  const { token } = useParams<{ token: string }>();
-  const [message, setMessage] = useState<string>('');
-  const [isError, setIsError] = useState<boolean>(false);
+  const { token = window.location.hash.slice(1) } = useParams<{ token?: string }>();
+  const [status, setStatus] = useState<'pending' | 'confirmed' | 'refused'>('pending');
   useEffect(() => {
     const confirm = async () => {
-      try {
-        const response = await authService.confirmAccount(token);
-
-        if (response.ok) {
-          const {data} = response;
-          setMessage(data.message);
-          setIsError(false);
-        } else {
-          const {error} = response;
-          setMessage(error || 'Failed to confirm account');
-          setIsError(true);
-        }
-      } catch (error : any) {
-        console.log(error)
-        setMessage('An error occurred while confirming your account.');
-        setIsError(true);
-        setIsError(true);
-      }
+      const response = await authService.confirmAccount(token);
+      setStatus(response.ok ? 'confirmed' : 'refused');
     };
 
     if (token) {
       confirm();
+    } else {
+      setStatus('refused');
     }
   }, [token]);
 
@@ -62,19 +47,25 @@ const ConfirmAccount = () => {
               <h1 className="mb-4 text-xl font-semibold text-gray-700 dark:text-gray-200">
                 {t('auth.confirmAccount.title')}
               </h1>
-              {
-                message && (
-                    <>
-                        <p className='dark:text-customgreen'>{message}</p>
-                        <Link to="/login">
-                            <Button tag={"button"} block className="mt-4">
-                                {t('auth.confirmAccount.login')}
-                            </Button>
-                        </Link>
-                    </>
-                )
-              }
-              {isError && <p className="text-red-500 text-center">{message}</p>}
+              {status !== 'pending' && (
+                <>
+                  {status === 'confirmed' ? (
+                    <p className="dark:text-customgreen">{t('auth.confirmAccount.success')}</p>
+                  ) : (
+                    <p className="text-gray-700 dark:text-gray-300">
+                      {t('auth.confirmAccount.expired')}{' '}
+                      <Link to="/forgot-password" className="text-purple-600 underline dark:text-purple-400">
+                        {t('auth.confirmAccount.newPassword')}
+                      </Link>
+                    </p>
+                  )}
+                  <Link to="/login">
+                    <Button tag={"button"} block className="mt-4">
+                      {t('auth.confirmAccount.login')}
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
           </main>
         </div>

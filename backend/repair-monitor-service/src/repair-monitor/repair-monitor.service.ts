@@ -15,6 +15,26 @@ import { UpdateRepairRecordDto } from "./dto/update-repair-record.dto";
 import { QueryRepairRecordsDto } from "./dto/query-repair-records.dto";
 import { RepairStatus } from "./enums/repair-status.enum";
 
+export type PublicRepairRecord = Omit<RepairRecord, "submittedByUserId">;
+
+const EMAIL = /[^\s@<>()[\],;:"']+@[^\s@<>()[\],;:"']+\.[a-z]{2,}/gi;
+const withoutEmails = (text: string): string =>
+  text ? text.replace(EMAIL, "[email]") : text;
+
+/**
+ * A record without its author, nor the addresses people leave in what they
+ * write: these routes are open to anyone.
+ */
+const toPublicRecord = ({
+  submittedByUserId: _author,
+  ...record
+}: RepairRecord): PublicRepairRecord => ({
+  ...record,
+  problem: withoutEmails(record.problem),
+  repairSolution: withoutEmails(record.repairSolution),
+  repairExplanation: withoutEmails(record.repairExplanation),
+});
+
 @Injectable()
 export class RepairMonitorService implements OnModuleInit {
   private readonly logger = new Logger(RepairMonitorService.name);
@@ -273,8 +293,9 @@ export class RepairMonitorService implements OnModuleInit {
     return saved;
   }
 
+  /** The records as anyone may read them. */
   async findAll(query: QueryRepairRecordsDto): Promise<{
-    data: RepairRecord[];
+    data: PublicRepairRecord[];
     total: number;
     page: number;
     limit: number;
@@ -303,7 +324,11 @@ export class RepairMonitorService implements OnModuleInit {
       take: limit,
       order: { recordDate: "DESC" },
     });
-    return { data, total, page, limit };
+    return { data: data.map(toPublicRecord), total, page, limit };
+  }
+
+  async findOnePublic(id: string): Promise<PublicRepairRecord> {
+    return toPublicRecord(await this.findOne(id));
   }
 
   async findOne(id: string): Promise<RepairRecord> {

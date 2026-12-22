@@ -9,7 +9,7 @@ import ImageDark from '../assets/img/forgot-password-office-dark.jpeg';
 
 function ResetPassword() {
   const { t } = useTranslation();
-  const { token } = useParams<{ token: string }>();
+  const { token = window.location.hash.slice(1) } = useParams<{ token?: string }>();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordMatchError, setPasswordMatchError] = useState('');

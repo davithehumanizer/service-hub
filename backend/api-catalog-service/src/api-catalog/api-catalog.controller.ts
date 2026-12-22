@@ -19,7 +19,7 @@ export class ApiCatalogController {
 
   @MessagePattern({ cmd: "get_tool_by_id" })
   async getById(@Payload() data: { id: string }) {
-    return this.apiCatalogService.getById(data.id);
+    return this.apiCatalogService.getApproved(data.id);
   }
 
   @MessagePattern({ cmd: "submit_tool" })

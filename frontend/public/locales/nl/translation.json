@@ -128,7 +128,9 @@
     "confirmAccount": {
       "title": "Accountbevestiging",
       "login": "Inloggen",
-      "error": "Er is een fout opgetreden bij het bevestigen van uw account."
+      "success": "Uw account is actief. U kunt nu inloggen.",
+      "expired": "Deze link is niet meer geldig. Is uw account al actief, log dan in. Kies anders een nieuw wachtwoord: ook daarmee wordt het geactiveerd.",
+      "newPassword": "Een wachtwoordlink ontvangen"
     }
   },
   "home": {
@@ -1403,7 +1405,7 @@
     "generic": "Er is een fout opgetreden.",
     "saveFailed": "Uw gegevens konden niet worden opgeslagen. Probeer het zo meteen opnieuw.",
     "USER_ALREADY_EXISTS": "Er bestaat al een account met dit e-mailadres.",
-    "INVALID_OR_EXPIRED_TOKEN": "Ongeldige of verlopen token.",
+    "INVALID_OR_EXPIRED_TOKEN": "Deze link is niet meer geldig. Vraag een nieuwe aan.",
     "ACCOUNT_CREATED_VERIFY_EMAIL": "Account aangemaakt. Controleer uw e-mail om uw account te activeren.",
     "PASSWORD_TOO_SHORT": "Het wachtwoord moet minimaal 8 tekens bevatten.",
     "PASSWORD_NO_UPPERCASE": "Het wachtwoord moet minimaal één hoofdletter bevatten.",

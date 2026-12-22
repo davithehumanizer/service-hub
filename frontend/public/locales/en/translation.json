@@ -128,7 +128,9 @@
     "confirmAccount": {
       "title": "Account confirmation",
       "login": "Login",
-      "error": "An error occurred while confirming your account."
+      "success": "Your account is active. You can now log in.",
+      "expired": "This link is no longer valid. If your account is already active, log in. Otherwise, choose a new password: that activates it too.",
+      "newPassword": "Get a password link"
     }
   },
   "home": {
@@ -1403,7 +1405,7 @@
     "generic": "An error occurred.",
     "saveFailed": "Your information could not be saved. Please try again in a moment.",
     "USER_ALREADY_EXISTS": "An account with this email already exists.",
-    "INVALID_OR_EXPIRED_TOKEN": "Invalid or expired token.",
+    "INVALID_OR_EXPIRED_TOKEN": "This link is no longer valid. Ask for a new one.",
     "ACCOUNT_CREATED_VERIFY_EMAIL": "Account created. Please check your email to activate your account.",
     "PASSWORD_TOO_SHORT": "Password must be at least 8 characters long.",
     "PASSWORD_NO_UPPERCASE": "Password must contain at least one uppercase letter.",

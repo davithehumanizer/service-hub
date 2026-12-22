@@ -31,6 +31,9 @@ const mockTool: Partial<ApiTool> = {
   updatedAt: new Date("2026-01-01"),
 };
 
+/** What the public reads of it. */
+const { submitterUserId: _submitter, ...publicTool } = mockTool;
+
 const mockPendingTool: Partial<ApiTool> = {
   ...mockTool,
   id: "tool-uuid-456",
@@ -71,7 +74,8 @@ describe("ApiCatalogService", () => {
     it("should return approved tools ordered by approvedAt DESC", async () => {
       jest.spyOn(repo, "find").mockResolvedValue([mockTool] as ApiTool[]);
       const result = await service.listApproved();
-      expect(result).toEqual([mockTool]);
+      expect(result).toEqual([publicTool]);
+      expect(result[0]).not.toHaveProperty("submitterUserId");
       expect(repo.find).toHaveBeenCalledWith({
         where: { status: ApiToolStatus.APPROVED },
         order: { isBuiltIn: "DESC", approvedAt: "DESC" },
@@ -90,6 +94,30 @@ describe("ApiCatalogService", () => {
       expect(repo.find).toHaveBeenCalledWith({
         where: { status: ApiToolStatus.PENDING },
         order: { createdAt: "ASC" },
+      });
+    });
+  });
+
+  // -------------------------------------------------------------------
+  describe("getApproved", () => {
+    it("gives an approved tool without who submitted or approved it", async () => {
+      jest.spyOn(repo, "findOne").mockResolvedValue({
+        ...mockTool,
+        approvedBy: "1",
+        rejectionReason: "old",
+      } as ApiTool);
+      const result = await service.getApproved("tool-uuid-123");
+      expect(result).toEqual(publicTool);
+      for (const hidden of ["submitterUserId", "approvedBy", "rejectionReason"]) {
+        expect(result).not.toHaveProperty(hidden);
+      }
+    });
+
+    it("looks among the approved ones only", async () => {
+      jest.spyOn(repo, "findOne").mockResolvedValue(null);
+      expect(await service.getApproved("tool-uuid-456")).toBeNull();
+      expect(repo.findOne).toHaveBeenCalledWith({
+        where: { id: "tool-uuid-456", status: ApiToolStatus.APPROVED },
       });
     });
   });
