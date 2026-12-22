@@ -23,7 +23,8 @@ api.interceptors.request.use(
       const traceId = telemetry.generateTraceId();
       config.headers["x-trace-id"] = traceId;
       config.headers["x-correlation-id"] = traceId; // Start of a chain, so correlationId = traceId
-      config.headers["x-session-id"] = telemetry.getSessionId();
+      const sessionId = telemetry.getSessionId();
+      if (sessionId) config.headers["x-session-id"] = sessionId;
 
       if (getState) {
         // Vérifie si la fonction est définie

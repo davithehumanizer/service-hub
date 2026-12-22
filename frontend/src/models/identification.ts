@@ -13,7 +13,6 @@ export interface IdentificationResponse {
   error?: string;
   notFound?: boolean;
   timestamp: string;
-  imageUrl?: string;
 }
 
 export interface HandoffSession {

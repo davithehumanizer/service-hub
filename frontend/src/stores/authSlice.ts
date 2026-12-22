@@ -113,6 +113,12 @@ type GeolocationPayload = PayloadAction<{
   source: GeolocationSource;
 }>;
 
+const forgetGeolocation = (state: AuthState) => {
+  state.latitude = null;
+  state.longitude = null;
+  state.geolocationSource = null;
+};
+
 const applyGeolocation = (state: AuthState, action: GeolocationPayload) => {
   state.latitude = action.payload.latitude;
   state.longitude = action.payload.longitude;
@@ -186,6 +192,11 @@ const authSlice = createSlice({
       if (state.geolocationSource === "manual" || state.geolocationSource === "map") return;
       applyGeolocation(state, action);
     },
+    /** Without consent, only a place the user gave is kept. */
+    forgetDetectedGeolocation: (state) => {
+      if (state.geolocationSource === "manual" || state.geolocationSource === "map") return;
+      forgetGeolocation(state);
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -225,12 +236,14 @@ const authSlice = createSlice({
         state.user = null;
         state.token = null;
         state.refreshToken = null;
+        forgetGeolocation(state);
       })
       .addCase(logoutUser.rejected, (state) => {
         state.guest = false;
         state.user = null;
         state.token = null;
         state.refreshToken = null;
+        forgetGeolocation(state);
       })
       .addCase(checkAuth.fulfilled, (state, action) => {
         console.log("checkAuth fulfilled", action.payload);
@@ -263,6 +276,7 @@ export const {
   userDevicesUpdated,
   setGeolocation,
   setDetectedGeolocation,
+  forgetDetectedGeolocation,
 } = authSlice.actions;
 export default authSlice.reducer;
 

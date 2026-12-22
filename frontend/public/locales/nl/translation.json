@@ -1399,7 +1399,9 @@
     "error": "Fout",
     "success": "Geslaagd",
     "progress": "Voortgang",
-    "or": "of"
+    "or": "of",
+    "photoNotice": "Uw foto wordt naar Google (Gemini) gestuurd om te worden geanalyseerd. Wij bewaren hem niet.",
+    "photoNoticeKept": "Uw foto wordt naar Google (Gemini) gestuurd om te worden geanalyseerd. Als u het apparaat registreert, wordt hij bij het dossier gevoegd."
   },
   "errors": {
     "generic": "Er is een fout opgetreden.",
@@ -2733,6 +2735,47 @@
       "recycleAsk": "Gaat dit apparaat naar de recycling?",
       "recycle": "Markeren als gerecycled",
       "keepStatus": "Nu niet"
+    }
+  },
+  "cookies": {
+    "title": "Cookies en diensten van derden",
+    "text": "Met uw toestemming gebruiken we cookies en externe diensten om {{purposes}}. Zonder uw toestemming start niets daarvan en blijft de site bruikbaar. U kunt op elk moment van gedachten veranderen via ‘Mijn cookies beheren’ in het menu.",
+    "settingsText": "Kies wat u accepteert. Uw keuze wordt 6 maanden in deze browser bewaard.",
+    "acceptAll": "Alles accepteren",
+    "refuseAll": "Alles weigeren",
+    "choose": "Kiezen",
+    "save": "Mijn keuzes opslaan",
+    "manage": "Mijn cookies beheren",
+    "alwaysOn": "Altijd actief",
+    "savedOn": "Keuze opgeslagen op {{date}}.",
+    "assistantOff": "De informatieagent is uitgeschakeld",
+    "assistantTurnOn": "Agent inschakelen",
+    "picturesHidden": "Afbeeldingen van iFixit en YouTube zijn verborgen.",
+    "categories": {
+      "necessary": {
+        "name": "Noodzakelijk",
+        "text": "Inloggen, taal, thema, lopende reparatie en deze keuze. Google reCAPTCHA beschermt het inloggen en registreren tegen bots, alleen op die pagina's. Zonder deze onderdelen werkt de site niet."
+      },
+      "audience": {
+        "name": "Bezoekersmeting",
+        "purpose": "bezoeken te meten",
+        "text": "De pagina's die u opent en een bezoek-ID, dat wordt gewist wanneer u het tabblad sluit. Deze gegevens blijven op onze servers."
+      },
+      "location": {
+        "name": "Locatie",
+        "purpose": "u te lokaliseren",
+        "text": "Uw positie, om reparateurs op afstand te sorteren. Die komt van uw profieladres, uw browser of uw IP-adres, via OpenStreetMap (Nominatim) en geojs.io. Als u weigert, typt u een plaats in."
+      },
+      "assistant": {
+        "name": "Informatieagent",
+        "purpose": "de informatieagent te laten werken",
+        "text": "De agent is een dienst van DAVI (Retorik), die Microsoft Azure voor de stem gebruikt. Uw berichten en gebruiksgegevens worden naar hen gestuurd. Sommige bestanden komen ook van unpkg.com en raw.githack.com."
+      },
+      "external": {
+        "name": "Externe afbeeldingen",
+        "purpose": "elders gehoste afbeeldingen te tonen",
+        "text": "Afbeeldingen bij handleidingen (iFixit, YouTube) en de standaardavatar (Unsplash). Deze sites ontvangen uw IP-adres. Als u weigert, komt er een pictogram in de plaats."
+      }
     }
   }
 }

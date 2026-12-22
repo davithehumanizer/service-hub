@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Card, Text, Title, Alert, Loader, Center, Stack } from '@mantine/core';
 import { deviceService } from '../services/deviceService';
 import BarcodeScanner from '../components/BarcodeScanner';
+import { ManageCookiesButton } from '../components/CookieConsent';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
@@ -113,6 +114,9 @@ const MobilePhotoHandoff: React.FC = () => {
                   })
                 : t('photoHandoff.subtitle')}
             </Text>
+            {!isBarcode && (
+              <p className="mb-6 text-xs text-gray-500 dark:text-gray-400">{t('common.photoNotice')}</p>
+            )}
 
             {isBarcode && status !== 'sending' && (
               <BarcodeScanner onDetected={handleBarcode} />
@@ -194,6 +198,9 @@ const MobilePhotoHandoff: React.FC = () => {
             </Stack>
           </>
         )}
+        <p className="mt-6 text-xs text-gray-500 dark:text-gray-400">
+          <ManageCookiesButton />
+        </p>
       </Card>
     </div>
   );

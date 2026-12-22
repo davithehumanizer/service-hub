@@ -28,10 +28,4 @@ export class IdentificationResponseDto {
 
   @ApiProperty({ description: 'Timestamp of the processing' })
   timestamp: string;
-
-  @ApiProperty({
-    description: 'Public URL of the uploaded image in storage',
-    required: false,
-  })
-  imageUrl?: string;
 }

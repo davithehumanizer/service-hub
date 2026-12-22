@@ -28,7 +28,7 @@ export class IdentificationController {
   constructor(private readonly identificationService: IdentificationService) {}
 
   @Post('analyze')
-  // Unauthenticated, stores a file and runs an ML model: the most expensive
+  // Unauthenticated and runs an ML model: the most expensive
   // thing an anonymous caller can trigger.
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @UseInterceptors(FileInterceptor('file', imageUploadOptions))

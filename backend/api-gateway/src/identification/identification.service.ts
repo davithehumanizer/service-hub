@@ -3,9 +3,6 @@ import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { firstValueFrom } from 'rxjs';
 import * as FormData from 'form-data';
-import { randomUUID } from 'crypto';
-import { extensionForMimeType } from '../common/upload.constraints';
-import { StorageService } from 'src/storage/storage.service';
 import { IdentificationResponseDto } from './dto/identification-response.dto';
 import { IdentificationResultDto } from './dto/identification-result.dto';
 
@@ -17,7 +14,6 @@ export class IdentificationService {
   constructor(
     private readonly httpService: HttpService,
     private readonly configService: ConfigService,
-    private readonly storageService: StorageService,
   ) {
     this.serviceUrl = this.configService.get<string>(
       'IDENTIFICATION_SERVICE_URL',
@@ -25,6 +21,7 @@ export class IdentificationService {
     );
   }
 
+  /** The photo is read by Gemini and kept nowhere on our side. */
   async identifyImage(file: any): Promise<IdentificationResponseDto> {
     const startTime = Date.now();
 
@@ -38,27 +35,6 @@ export class IdentificationService {
       mimetype: file?.mimetype,
       size_bytes: file?.size,
     });
-
-    // Upload image to storage before analysis so the URL can be returned
-    let imageUrl: string | undefined;
-    try {
-      // Extension comes from the MIME type validated by the file filter, not
-      // from the caller's filename — the stored file is served back from our
-      // own origin, so letting the caller pick `.html` would be stored XSS.
-      const ext = extensionForMimeType(file.mimetype);
-      const filename = `${randomUUID()}${ext}`;
-      const uploaded = await this.storageService.uploadFile(file.buffer, {
-        folder: 'identification',
-        filename,
-        mimeType: file.mimetype,
-      });
-      imageUrl = uploaded.url;
-    } catch (uploadError) {
-      this.logger.warn(
-        `Failed to upload identification image to storage: ${uploadError.message}`,
-      );
-      // Non-blocking: proceed with analysis even if storage upload fails
-    }
 
     const formData = new FormData();
     formData.append('file', file.buffer, {
@@ -92,7 +68,6 @@ export class IdentificationService {
       return {
         success: true,
         data: result,
-        imageUrl,
         timestamp: new Date().toISOString(),
       };
     } catch (error) {
@@ -115,7 +90,6 @@ export class IdentificationService {
           notFound: true,
           data: null,
           error: errorMessage,
-          imageUrl,
           timestamp: new Date().toISOString(),
         };
       }

@@ -10,6 +10,7 @@ import { useSyncRepairJourneys } from './hooks/useSyncRepairJourneys'
 import { SurveyProvider } from './context/SurveyContext'
 
 import PageTracker from './components/PageTracker'
+import CookieConsent from './components/CookieConsent'
 
 const Layout = lazy(() => import('./containers/Layout'))
 const Login = lazy(() => import('./pages/Login'))
@@ -36,6 +37,8 @@ const App = () => {
 
   return (
     <SurveyProvider>
+      {/* First, so that the keyboard reaches it first. */}
+      <CookieConsent />
       <Router>
         <PageTracker />
         <AccessibleNavigationAnnouncer />

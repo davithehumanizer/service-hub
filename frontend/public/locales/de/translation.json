@@ -1399,7 +1399,9 @@
     "error": "Fehler",
     "success": "Erfolg",
     "progress": "Fortschritt",
-    "or": "oder"
+    "or": "oder",
+    "photoNotice": "Ihr Foto wird zur Analyse an Google (Gemini) gesendet. Wir speichern es nicht.",
+    "photoNoticeKept": "Ihr Foto wird zur Analyse an Google (Gemini) gesendet. Wenn Sie das Gerät registrieren, wird es dem Eintrag beigefügt."
   },
   "errors": {
     "generic": "Ein Fehler ist aufgetreten.",
@@ -2733,6 +2735,47 @@
       "recycleAsk": "Geht dieses Gerät ins Recycling?",
       "recycle": "Als recycelt markieren",
       "keepStatus": "Nicht jetzt"
+    }
+  },
+  "cookies": {
+    "title": "Cookies und Dienste Dritter",
+    "text": "Mit Ihrer Einwilligung verwenden wir Cookies und externe Dienste, um {{purposes}}. Ohne Ihre Einwilligung startet nichts davon, und die Website bleibt nutzbar. Sie können Ihre Meinung jederzeit im Menü unter „Meine Cookies verwalten“ ändern.",
+    "settingsText": "Wählen Sie, was Sie akzeptieren. Ihre Auswahl wird 6 Monate in diesem Browser gespeichert.",
+    "acceptAll": "Alle akzeptieren",
+    "refuseAll": "Alle ablehnen",
+    "choose": "Auswählen",
+    "save": "Meine Auswahl speichern",
+    "manage": "Meine Cookies verwalten",
+    "alwaysOn": "Immer aktiv",
+    "savedOn": "Auswahl gespeichert am {{date}}.",
+    "assistantOff": "Der Informationsagent ist ausgeschaltet",
+    "assistantTurnOn": "Agent einschalten",
+    "picturesHidden": "Bilder von iFixit und YouTube sind ausgeblendet.",
+    "categories": {
+      "necessary": {
+        "name": "Notwendig",
+        "text": "Anmeldung, Sprache, Design, laufende Reparatur und diese Auswahl. Google reCAPTCHA schützt Anmeldung und Registrierung vor Bots, nur auf diesen Seiten. Ohne sie funktioniert die Website nicht."
+      },
+      "audience": {
+        "name": "Reichweitenmessung",
+        "purpose": "Besuche zu messen",
+        "text": "Die Seiten, die Sie öffnen, und eine Besuchskennung, die beim Schließen des Tabs gelöscht wird. Diese Daten bleiben auf unseren Servern."
+      },
+      "location": {
+        "name": "Standort",
+        "purpose": "Ihren Standort zu bestimmen",
+        "text": "Ihr Standort, um Reparaturbetriebe nach Entfernung zu sortieren. Er stammt aus Ihrer Profiladresse, Ihrem Browser oder Ihrer IP-Adresse, über OpenStreetMap (Nominatim) und geojs.io. Wenn Sie ablehnen, geben Sie einen Ort ein."
+      },
+      "assistant": {
+        "name": "Informationsagent",
+        "purpose": "den Informationsagenten zu betreiben",
+        "text": "Der Agent ist ein Dienst von DAVI (Retorik), der Microsoft Azure für die Stimme nutzt. Ihre Nachrichten und Nutzungsdaten werden an sie gesendet. Einige Dateien kommen auch von unpkg.com und raw.githack.com."
+      },
+      "external": {
+        "name": "Externe Bilder",
+        "purpose": "anderswo gehostete Bilder anzuzeigen",
+        "text": "Bilder der Anleitungen (iFixit, YouTube) und der Standard-Avatar (Unsplash). Diese Websites erhalten Ihre IP-Adresse. Wenn Sie ablehnen, ersetzt sie ein Symbol."
+      }
     }
   }
 }

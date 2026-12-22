@@ -394,9 +394,14 @@ changing a CSP, inventory what the app actually loads:
 grep -oE 'https?://[a-zA-Z0-9.-]+' frontend/public/index.html | sort -u
 ```
 
-The frontend pulls four Google Fonts stylesheets, including **Material Symbols
-Outlined** for every icon: `style-src` must allow `fonts.googleapis.com` and
-`font-src` must allow `fonts.gstatic.com`.
+The fonts, including **Material Symbols Outlined** for every icon, are served by
+the frontend itself (`src/assets/css/fonts.css`).
+
+**Nothing outside the platform is contacted before the visitor agrees.** A new
+outside service takes a category of the cookie banner
+(`frontend/src/services/consent.ts`): call it only when `useConsent(category)`
+is true, name it in the category's text in the four languages, and raise
+`TEXT_VERSION` so that everyone is asked again.
 
 **Before pushing, check that committed code does not import untracked files.**
 A build failure exposed one such case; investigating found three more, including

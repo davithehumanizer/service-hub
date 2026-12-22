@@ -7,7 +7,6 @@ import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { of, throwError } from 'rxjs';
 import { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
-import { StorageService } from 'src/storage/storage.service';
 
 describe('IdentificationController', () => {
   let controller: IdentificationController;
@@ -41,14 +40,6 @@ describe('IdentificationController', () => {
           provide: ConfigService,
           useValue: {
             get: jest.fn().mockReturnValue('http://mock-service:8000'),
-          },
-        },
-        {
-          provide: StorageService,
-          useValue: {
-            uploadFile: jest.fn(),
-            deleteFile: jest.fn(),
-            getPublicUrl: jest.fn(),
           },
         },
       ],

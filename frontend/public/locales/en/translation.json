@@ -1399,7 +1399,9 @@
     "error": "Error",
     "success": "Success",
     "progress": "Progress",
-    "or": "or"
+    "or": "or",
+    "photoNotice": "Your photo will be sent to Google (Gemini) to be analysed. We do not keep it.",
+    "photoNoticeKept": "Your photo will be sent to Google (Gemini) to be analysed. If you register the device, it is attached to its record."
   },
   "errors": {
     "generic": "An error occurred.",
@@ -2733,6 +2735,47 @@
       "recycleAsk": "Has this device gone for recycling?",
       "recycle": "Mark as recycled",
       "keepStatus": "Not now"
+    }
+  },
+  "cookies": {
+    "title": "Cookies and third-party services",
+    "text": "With your agreement, we use cookies and outside services to {{purposes}}. Without it, none of this starts and the site still works. You can change your mind at any time with “Manage my cookies”, in the menu.",
+    "settingsText": "Choose what you accept. Your choice is kept for 6 months in this browser.",
+    "acceptAll": "Accept all",
+    "refuseAll": "Refuse all",
+    "choose": "Choose",
+    "save": "Save my choices",
+    "manage": "Manage my cookies",
+    "alwaysOn": "Always on",
+    "savedOn": "Choice saved on {{date}}.",
+    "assistantOff": "The information agent is turned off",
+    "assistantTurnOn": "Turn the agent on",
+    "picturesHidden": "Pictures from iFixit and YouTube are hidden.",
+    "categories": {
+      "necessary": {
+        "name": "Necessary",
+        "text": "Sign-in, language, theme, repair in progress and this choice. Google reCAPTCHA protects sign-in and sign-up against bots, on those pages only. The site does not work without them."
+      },
+      "audience": {
+        "name": "Audience measurement",
+        "purpose": "measure visits",
+        "text": "The pages you open and a visit identifier, erased when you close the tab. This data stays on our servers."
+      },
+      "location": {
+        "name": "Location",
+        "purpose": "locate you",
+        "text": "Your position, to sort repairers by distance. It comes from your profile address, your browser or your IP address, through OpenStreetMap (Nominatim) and geojs.io. If you refuse, you type a town."
+      },
+      "assistant": {
+        "name": "Information agent",
+        "purpose": "run the information agent",
+        "text": "The agent is a service by DAVI (Retorik), which uses Microsoft Azure for its voice. Your messages and usage data are sent to them. Some files also come from unpkg.com and raw.githack.com."
+      },
+      "external": {
+        "name": "External pictures",
+        "purpose": "show pictures hosted elsewhere",
+        "text": "Tutorial pictures (iFixit, YouTube) and the default avatar (Unsplash). These sites receive your IP address. If you refuse, an icon replaces them."
+      }
     }
   }
 }

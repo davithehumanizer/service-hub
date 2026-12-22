@@ -1399,7 +1399,9 @@
     "error": "Erreur",
     "success": "Succès",
     "progress": "Progression",
-    "or": "ou"
+    "or": "ou",
+    "photoNotice": "Votre photo sera envoyée à Google (Gemini) pour être analysée. Nous ne la gardons pas.",
+    "photoNoticeKept": "Votre photo sera envoyée à Google (Gemini) pour être analysée. Si vous enregistrez l'appareil, elle est jointe à son suivi."
   },
   "errors": {
     "generic": "Une erreur s'est produite.",
@@ -2733,6 +2735,47 @@
       "recycleAsk": "Cet appareil part-il au recyclage ?",
       "recycle": "Marquer comme recyclé",
       "keepStatus": "Pas maintenant"
+    }
+  },
+  "cookies": {
+    "title": "Cookies et services tiers",
+    "text": "Avec votre accord, nous utilisons des cookies et des services extérieurs pour {{purposes}}. Sans votre accord, rien de tout cela ne démarre, et le site reste utilisable. Vous pouvez changer d'avis à tout moment avec « Gérer mes cookies », dans le menu.",
+    "settingsText": "Choisissez ce que vous acceptez. Votre choix est gardé 6 mois dans ce navigateur.",
+    "acceptAll": "Tout accepter",
+    "refuseAll": "Tout refuser",
+    "choose": "Choisir",
+    "save": "Enregistrer mes choix",
+    "manage": "Gérer mes cookies",
+    "alwaysOn": "Toujours actif",
+    "savedOn": "Choix enregistré le {{date}}.",
+    "assistantOff": "L'agent d'information est désactivé",
+    "assistantTurnOn": "Activer l'agent",
+    "picturesHidden": "Les images d'iFixit et de YouTube sont masquées.",
+    "categories": {
+      "necessary": {
+        "name": "Nécessaires",
+        "text": "Connexion, langue, thème, réparation en cours et ce choix. Google reCAPTCHA protège la connexion et l'inscription contre les robots, sur ces pages seulement. Le site ne fonctionne pas sans eux."
+      },
+      "audience": {
+        "name": "Mesure d'audience",
+        "purpose": "mesurer les visites",
+        "text": "Les pages que vous ouvrez et un identifiant de visite, effacé quand vous fermez l'onglet. Ces données restent sur nos serveurs."
+      },
+      "location": {
+        "name": "Localisation",
+        "purpose": "vous localiser",
+        "text": "Votre position, pour classer les réparateurs par distance. Elle vient de l'adresse de votre profil, de votre navigateur ou de votre adresse IP, avec OpenStreetMap (Nominatim) et geojs.io. Si vous refusez, vous saisissez une ville."
+      },
+      "assistant": {
+        "name": "Agent d'information",
+        "purpose": "faire fonctionner l'agent d'information",
+        "text": "L'agent est un service de DAVI (Retorik), qui utilise Microsoft Azure pour la voix. Vos messages et des données d'usage leur sont envoyés. Des fichiers viennent aussi d'unpkg.com et de raw.githack.com."
+      },
+      "external": {
+        "name": "Images externes",
+        "purpose": "afficher des images hébergées ailleurs",
+        "text": "Les images des tutoriels (iFixit, YouTube) et l'avatar par défaut (Unsplash). Ces sites reçoivent votre adresse IP. Si vous refusez, une icône les remplace."
+      }
     }
   }
 }

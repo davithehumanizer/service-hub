@@ -39,7 +39,6 @@ export default function PhotoIdentification({
   const isRepairer = useSelector((state: RootState) => state.repairWorkflow.repairContext) === 'repairer';
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [remotePreviewUrl, setRemotePreviewUrl] = useState<string | null>(null);
   const [showHandoff, setShowHandoff] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
@@ -57,9 +56,7 @@ export default function PhotoIdentification({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
-  const hasSelection = Boolean(
-    selectedFile || remotePreviewUrl || identificationResult || notFoundInImage,
-  );
+  const hasSelection = Boolean(selectedFile || identificationResult || notFoundInImage);
 
   // No result to show yet on this specific photo — keep the compact
   // image-plus-actions layout instead of the two-column results layout.
@@ -147,7 +144,6 @@ export default function PhotoIdentification({
     setShowOptions(false);
     setIsStrictMode(true);
     setFoundDevices([]);
-    setRemotePreviewUrl(response.imageUrl || null);
     onPhotoChange?.(null);
     await handleIdentificationResponse(response);
   };
@@ -279,7 +275,6 @@ export default function PhotoIdentification({
     setSelectedFile(null);
     onPhotoChange?.(null);
     setPreviewUrl(null);
-    setRemotePreviewUrl(null);
     setShowHandoff(false);
     setError(null);
     setNotFoundInImage(false);
@@ -428,6 +423,10 @@ export default function PhotoIdentification({
               // screens, which is what was actually forcing these pills to
               // the card's full width — not the button's height.
               <div className="flex flex-col items-center gap-3" style={{ width: 'max-content', maxWidth: '100%' }}>
+                <p className="max-w-xs text-xs text-gray-500 dark:text-gray-400">
+                  {/* A caller given the photo keeps it with the device it registers. */}
+                  {t(onPhotoChange ? 'common.photoNoticeKept' : 'common.photoNotice')}
+                </p>
                 <Button
                   size="lg"
                   radius="xl"
@@ -461,10 +460,11 @@ export default function PhotoIdentification({
           {/* Photo panel — what we saw. Sticky on large screens so it stays in
               view while the search outcome below it changes and scrolls. */}
           <div className="max-w-2xl mx-auto lg:max-w-none lg:mx-0 lg:col-span-4 lg:sticky lg:top-6 space-y-4 mb-6 lg:mb-0">
-            {(previewUrl || remotePreviewUrl) && (
+            {/* None for a photo taken on the phone: it is not kept anywhere. */}
+            {previewUrl && (
               <Card shadow="md" padding="lg" radius="lg" withBorder className="bg-white dark:bg-gray-900">
                 <img
-                  src={previewUrl || remotePreviewUrl || ''}
+                  src={previewUrl}
                   alt={t('wizard.deviceSearch.devicePreviewAlt')}
                   className="max-w-full max-h-96 mx-auto rounded-lg object-contain"
                 />

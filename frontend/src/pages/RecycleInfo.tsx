@@ -3,6 +3,7 @@ import { useSelector } from "react-redux";
 import { useHistory } from "react-router-dom";
 import { useTranslation } from 'react-i18next';
 import { RootState } from "../stores/globalStore";
+import { useConsent } from "../hooks/useConsent";
 
 // `country` is Nominatim's country_code.
 const COLLECTION_RESOURCES = [
@@ -50,10 +51,11 @@ type CollectionResource = (typeof COLLECTION_RESOURCES)[number];
  */
 const useVisitorCountry = (): string | null => {
   const { latitude, longitude } = useSelector((state: RootState) => state.auth);
+  const allowed = useConsent("location");
   const [country, setCountry] = useState<string | null>(null);
 
   useEffect(() => {
-    if (latitude == null || longitude == null) {
+    if (latitude == null || longitude == null || !allowed) {
       setCountry(null);
       return;
     }
@@ -67,7 +69,7 @@ const useVisitorCountry = (): string | null => {
         if (!cancelled) setCountry(null);
       });
     return () => { cancelled = true; };
-  }, [latitude, longitude]);
+  }, [latitude, longitude, allowed]);
 
   return country;
 };
