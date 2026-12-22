@@ -11,7 +11,8 @@ export class RepairerSearchService {
 
   constructor(private readonly elasticsearchService: ElasticsearchService) {}
 
-  async indexRepairer(repairer: any) {
+  /** False when refused. `synced_at` lets a full sync remove what it did not see. */
+  async indexRepairer(repairer: any): Promise<boolean> {
     try {
       await this.elasticsearchService.index({
         index: 'repairers',
@@ -26,13 +27,35 @@ export class RepairerSearchService {
           logo_url: repairer.logo_url || '',
           rating: repairer.rating || 0,
           repairer_id: repairer.repairer_id,
+          synced_at: new Date().toISOString(),
         },
       });
+      return true;
     } catch (error) {
       this.logger.error(
         `Failed to index repairer ${repairer.repairer_id}: ${error.message}`,
       );
+      return false;
     }
+  }
+
+  /** The documents a full sync started at `since` did not write: deleted or unpublished repairers. */
+  async removeUnseen(since: Date): Promise<number> {
+    const result = await this.elasticsearchService.deleteByQuery({
+      index: 'repairers',
+      query: {
+        bool: {
+          should: [
+            { range: { synced_at: { lt: since.toISOString() } } },
+            // Written before the field existed.
+            { bool: { must_not: { exists: { field: 'synced_at' } } } },
+          ],
+        },
+      },
+      refresh: true,
+      conflicts: 'proceed',
+    });
+    return result.deleted ?? 0;
   }
 
   async removeRepairer(repairerId: string) {

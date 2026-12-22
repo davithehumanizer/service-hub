@@ -115,6 +115,7 @@ Everything below is idempotent and none of it touches the `devices` table
 | `ownership-service` | `ForgetDeletedAccounts1797587261403` | `DROP NOT NULL` on four author and address columns of `device_events`, `device_attachments`, `device_transfers` |
 | `repairers-service` | `UnnameDeletedAuthors1797587668392` | `DROP NOT NULL` on `repairer_revisions.created_by` |
 | `repairers-service` | `LetOwnersCorrectOrRemoveRepairers1797610566472` | `CREATE TABLE IF NOT EXISTS` ×2 and `ADD COLUMN IF NOT EXISTS` `from_owner` on `repairer_revisions` |
+| `repairers-service` | `MergeImportedRepairerCopies1797864151795` | `CREATE INDEX IF NOT EXISTS` on `repairer_devices.repairer_id` (~0.5M rows), then `DELETE` of the copies imports added to `repairers` (10,854 locally, 4 s); finds none when run again; not reverted |
 | `oauth-service` | `HashOauthClientSecrets1764500000000` | Rewrites `oauth_clients.client_secret` (a handful of rows) |
 | `oauth-service` | `LinkOauthClientsToAccounts1797344312507` | `ADD COLUMN IF NOT EXISTS` `user_id` and `created_at`, and a unique index, on `oauth_clients` (a handful of rows) |
 

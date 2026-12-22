@@ -1,5 +1,6 @@
 import {
   Entity,
+  Index,
   PrimaryGeneratedColumn,
   Column,
   ManyToOne,
@@ -12,6 +13,8 @@ export class RepairerDevice {
   @PrimaryGeneratedColumn()
   repairer_device_id: number;
 
+  // Read with every repairer, and by each delete's cascade.
+  @Index('repairer_devices_repairer_idx')
   @ManyToOne(() => Repairer, (repairer) => repairer.repairerDevices, {
     onDelete: 'CASCADE',
   })

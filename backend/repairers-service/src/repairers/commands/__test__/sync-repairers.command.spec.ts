@@ -16,7 +16,8 @@ describe('SyncRepairersCommand', () => {
     };
 
     repairerSearchService = {
-      indexRepairer: jest.fn(),
+      indexRepairer: jest.fn().mockResolvedValue(true),
+      removeUnseen: jest.fn().mockResolvedValue(4),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -49,7 +50,21 @@ describe('SyncRepairersCommand', () => {
       repairer_id: '2',
       name: 'Repairer 2',
     });
+    // Then what it did not write: deleted or unpublished repairers.
+    expect(repairerSearchService.removeUnseen).toHaveBeenCalledWith(expect.any(Date));
+    expect(consoleSpy).toHaveBeenCalledWith('Removed from the index: 4');
     
+    consoleSpy.mockRestore();
+  });
+
+  it('removes nothing after a refusal, which keeps its former document', async () => {
+    repairerSearchService.indexRepairer.mockResolvedValueOnce(false);
+    const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
+
+    await command.sync();
+
+    expect(repairerSearchService.removeUnseen).not.toHaveBeenCalled();
+    expect(consoleSpy).toHaveBeenCalledWith('1 refused: nothing removed from the index.');
     consoleSpy.mockRestore();
   });
 

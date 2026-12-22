@@ -16,6 +16,18 @@ import { partnerTypesMatching } from '../constants/partner-type-whitelist';
 import { PUBLISHED } from '../constants/repairer-status';
 import { Editor, NO_EDITOR, mayEdit } from '../../types/author';
 
+/** Within about a kilometre, or both without coordinates. */
+export const samePlace = (
+  a: { latitude?: unknown; longitude?: unknown },
+  b: { latitude?: unknown; longitude?: unknown },
+): boolean => {
+  if (a.latitude == null || b.latitude == null) return a.latitude == null && b.latitude == null;
+  return (
+    Math.abs(Number(a.latitude) - Number(b.latitude)) < 0.01 &&
+    Math.abs(Number(a.longitude) - Number(b.longitude)) < 0.01
+  );
+};
+
 /** Geographic bounds of the visible map, as Leaflet reports them. */
 export interface MapBounds {
   north: number;
@@ -426,9 +438,26 @@ export class RepairersService implements IRepairersService {
    * @returns The created Repairer entity.
    */
   async create(data: Repairer): Promise<Repairer> {
+    // An import run again finds what it created instead of adding a copy.
+    const existing = await this.importedCopyOf(data);
+    if (existing) return existing;
     const saved = await this.repairerRepository.save(data);
     await this.repairerSearchService.indexRepairer(saved);
     return saved;
+  }
+
+  /**
+   * The repairer an import already created: same source, same id, same place.
+   * The place too, as some sources give two shops one id.
+   */
+  private async importedCopyOf(data: Repairer): Promise<Repairer | null> {
+    const importId = data.repairer_import_id?.trim();
+    if (!importId) return null;
+    const candidates = await this.repairerRepository.find({
+      where: { repairer_import_id: importId, source: data.source ?? 'UNKNOWN' },
+      relations: ['repairerDevices'],
+    });
+    return candidates.find((candidate) => samePlace(candidate, data)) ?? null;
   }
 
   /**

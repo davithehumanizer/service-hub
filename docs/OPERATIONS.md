@@ -361,6 +361,26 @@ postcode, e-mail, phone and import id in `repairer_exclusions`, and
 importer logging that error is doing its job. The demo CSV import skips it
 too, and no longer overwrites a repairer whose correction was applied.
 
+### Repairer imports and the search index
+
+`POST /api/v1/repairers` returns, unchanged, the repairer an import already
+created with the same source, id and place (within about a kilometre: some
+sources give two shops one id). Running an import again adds nothing; it used
+to add every repairer once more, and `MergeImportedRepairerCopies` removed
+those copies.
+
+The `repairers` search index, which the global search reads directly, still
+holds the removed ones until a full sync, which writes every published
+repairer and then removes what it did not write:
+
+```bash
+docker compose exec -T -e TYPEORM_LOGGING=false repairers-service \
+  npm run cli -- search:sync-repairers
+```
+
+Run it once after deploying that migration. A refused document stops the
+removal, so that it is not taken out of the index.
+
 ### Logs
 
 - **Elasticsearch** deletes each daily index 365 days after it was created:
