@@ -2829,7 +2829,7 @@
       "intro": "Service Hub helpt om apparaten te laten herstellen, hergebruiken of recyclen. Deze pagina zegt welke gegevens we verwerken, waarom, hoe lang, wie ze ontvangt en hoe u uw rechten uitoefent.",
       "who": {
         "title": "Wie is verantwoordelijk",
-        "text": "{{publisher}} is verwerkingsverantwoordelijke voor uw gegevens. Voor elke vraag, of om uw rechten uit te oefenen, schrijft u naar onze functionaris voor gegevensbescherming: <email>{{email}}</email>."
+        "text": "{{publisher}} is verwerkingsverantwoordelijke voor uw gegevens. Voor elke vraag, of om uw rechten uit te oefenen, schrijft u naar <email>{{email}}</email>."
       },
       "data": {
         "title": "Wat we verwerken, en waarom",
@@ -2849,7 +2849,7 @@
       "items": {
         "account": {
           "title": "Uw account",
-          "data": "E-mailadres, wachtwoord (bewaard in een vorm waaruit het niet terug te halen is), accounttype en taal; als u ze geeft, voornaam, achternaam, telefoon, adres, stad en land. Met aanmelden via Google: uw naam, e-mailadres en profielfoto.",
+          "data": "E-mailadres, wachtwoord (bewaard in een vorm waaruit het niet terug te halen is), accounttype en taal; als u ze geeft, voornaam, achternaam, telefoon, adres, stad en land.",
           "purpose": "U aanmelden, uw apparaten en trajecten bewaren, u schrijven over uw account.",
           "kept": "Zolang het account bestaat. Een nooit bevestigd account wordt na 30 dagen verwijderd; een account dat 2 jaar niet gebruikt werd ook, na een e-mail die u 30 dagen vooraf verwittigt."
         },
@@ -2936,7 +2936,7 @@
         "title": "Wie uw gegevens ontvangt",
         "intro": "Onze teams en onze hostingprovider, {{host}}, in de Europese Unie. Daarna, afhankelijk van wat u gebruikt:",
         "items": {
-          "google": "Google (Verenigde Staten): reCAPTCHA bij aanmelden en registreren, analyse van foto's om te herkennen (Gemini), aanmelden via Google, YouTube-video's.",
+          "google": "Google (Verenigde Staten): reCAPTCHA bij aanmelden en registreren, analyse van foto's om te herkennen (Gemini), YouTube-video's.",
           "agent": "Retorik, onze informatieagent, en Microsoft Azure voor zijn stem, in West-Europa, als u hem inschakelt.",
           "maps": "OpenStreetMap voor de kaarten en, als u locatie aanvaardt, het opzoeken van adressen (Nominatim); geojs.io voor een benaderende positie op basis van uw IP-adres; Photon (komoot) voor de stad die u intypt.",
           "images": "Icecat voor de afbeeldingen van de apparatencatalogus; iFixit, YouTube en Unsplash voor de afbeeldingen van tutorials en de standaardavatar, als u externe afbeeldingen aanvaardt.",

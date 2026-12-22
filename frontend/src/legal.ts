@@ -15,5 +15,5 @@ export const LEGAL = {
   hostAddress: "Weena 690 - Unit 15.14, 3012 CN Rotterdam, Nederland · +31 78 652 4333 · KvK 58156445",
   privacyEmail: "privacy@care2repair.eu",
   // Raise it whenever the privacy policy changes.
-  privacyUpdated: "2026-12-18",
+  privacyUpdated: "2026-12-21",
 };

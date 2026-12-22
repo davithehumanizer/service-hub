@@ -2829,7 +2829,7 @@
       "intro": "Service Hub hilft, Geräte reparieren, wiederverwenden oder recyceln zu lassen. Diese Seite sagt, welche Daten wir verarbeiten, warum, wie lange, wer sie erhält und wie Sie Ihre Rechte ausüben.",
       "who": {
         "title": "Wer verantwortlich ist",
-        "text": "{{publisher}} ist für die Verarbeitung Ihrer Daten verantwortlich. Bei Fragen oder um Ihre Rechte auszuüben, schreiben Sie unserem Datenschutzbeauftragten: <email>{{email}}</email>."
+        "text": "{{publisher}} ist für die Verarbeitung Ihrer Daten verantwortlich. Bei Fragen oder um Ihre Rechte auszuüben, schreiben Sie an <email>{{email}}</email>."
       },
       "data": {
         "title": "Was wir verarbeiten, und warum",
@@ -2849,7 +2849,7 @@
       "items": {
         "account": {
           "title": "Ihr Konto",
-          "data": "E-Mail-Adresse, Passwort (in einer Form gespeichert, aus der es sich nicht zurückgewinnen lässt), Kontotyp und Sprache; falls Sie sie angeben, Vorname, Nachname, Telefon, Adresse, Stadt und Land. Bei Anmeldung mit Google: Ihr Name, Ihre E-Mail-Adresse und Ihr Profilbild.",
+          "data": "E-Mail-Adresse, Passwort (in einer Form gespeichert, aus der es sich nicht zurückgewinnen lässt), Kontotyp und Sprache; falls Sie sie angeben, Vorname, Nachname, Telefon, Adresse, Stadt und Land.",
           "purpose": "Sie anmelden, Ihre Geräte und Verläufe aufbewahren, Ihnen zu Ihrem Konto schreiben.",
           "kept": "Solange das Konto besteht. Ein nie bestätigtes Konto wird nach 30 Tagen gelöscht; ein Konto, das 2 Jahre nicht genutzt wurde, ebenfalls, nach einer E-Mail, die Sie 30 Tage vorher warnt."
         },
@@ -2936,7 +2936,7 @@
         "title": "Wer Ihre Daten erhält",
         "intro": "Unsere Teams und unser Hoster, {{host}}, in der Europäischen Union. Dann, je nachdem, was Sie nutzen:",
         "items": {
-          "google": "Google (Vereinigte Staaten): reCAPTCHA bei Anmeldung und Registrierung, Analyse von Fotos zur Erkennung (Gemini), Anmeldung mit Google, YouTube-Videos.",
+          "google": "Google (Vereinigte Staaten): reCAPTCHA bei Anmeldung und Registrierung, Analyse von Fotos zur Erkennung (Gemini), YouTube-Videos.",
           "agent": "Retorik, unser Informationsagent, und Microsoft Azure für seine Stimme, in Westeuropa, wenn Sie ihn einschalten.",
           "maps": "OpenStreetMap für die Kartenkacheln und, wenn Sie den Standort akzeptieren, die Adresssuche (Nominatim); geojs.io für eine ungefähre Position aus Ihrer IP-Adresse; Photon (komoot) für den Ort, den Sie eingeben.",
           "images": "Icecat für die Bilder des Gerätekatalogs; iFixit, YouTube und Unsplash für die Bilder der Anleitungen und den Standard-Avatar, wenn Sie externe Bilder akzeptieren.",

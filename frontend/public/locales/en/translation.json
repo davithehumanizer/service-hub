@@ -2829,7 +2829,7 @@
       "intro": "Service Hub helps people get their devices repaired, reused or recycled. This page says which data we process, why, for how long, who receives it and how to exercise your rights.",
       "who": {
         "title": "Who is responsible",
-        "text": "{{publisher}} is the controller of your data. For any question, or to exercise your rights, write to our data protection officer: <email>{{email}}</email>."
+        "text": "{{publisher}} is the controller of your data. For any question, or to exercise your rights, write to <email>{{email}}</email>."
       },
       "data": {
         "title": "What we process, and why",
@@ -2849,7 +2849,7 @@
       "items": {
         "account": {
           "title": "Your account",
-          "data": "Email address, password (kept in a form that cannot be turned back into it), account type and language; if you give them, first name, last name, phone, address, city and country. With Google sign-in: your name, email address and profile picture.",
+          "data": "Email address, password (kept in a form that cannot be turned back into it), account type and language; if you give them, first name, last name, phone, address, city and country.",
           "purpose": "Signing you in, keeping your devices and journeys, writing to you about your account.",
           "kept": "As long as the account exists. An account never confirmed is deleted after 30 days; so is an account unused for 2 years, after an email warning you 30 days before."
         },
@@ -2936,7 +2936,7 @@
         "title": "Who receives your data",
         "intro": "Our teams and our host, {{host}}, in the European Union. Then, depending on what you use:",
         "items": {
-          "google": "Google (United States): reCAPTCHA on sign-in and sign-up, analysis of photos to identify (Gemini), Google sign-in, YouTube videos.",
+          "google": "Google (United States): reCAPTCHA on sign-in and sign-up, analysis of photos to identify (Gemini), YouTube videos.",
           "agent": "Retorik, our information agent, and Microsoft Azure for its voice, in Western Europe, if you turn it on.",
           "maps": "OpenStreetMap for the map tiles and, if you accept location, address lookup (Nominatim); geojs.io for an approximate position from your IP address; Photon (komoot) for the town you type.",
           "images": "Icecat for the pictures of the device catalogue; iFixit, YouTube and Unsplash for tutorial pictures and the default avatar, if you accept external pictures.",
