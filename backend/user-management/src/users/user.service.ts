@@ -1,6 +1,6 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, MoreThan, Repository } from 'typeorm';
+import { Between, In, MoreThan, Repository } from 'typeorm';
 import { User } from './user.entity';
 import { UserProfile } from '../user-profile/user-profile.entity';
 import * as bcrypt from 'bcryptjs';
@@ -40,6 +40,8 @@ const editableFields = (data: Partial<UserProfile> = {}) =>
 const HOUR = 60 * 60 * 1000;
 /** How long an emailed link works. */
 const RESET_TTL = HOUR;
+/** One reset link per address in this time: a mailbox is not to be flooded. */
+const RESET_INTERVAL = 5 * 60 * 1000;
 const CONFIRMATION_TTL = 7 * 24 * HOUR;
 const INVITATION_TTL = 7 * 24 * HOUR;
 
@@ -353,13 +355,29 @@ export class UserService {
     });
   }
 
-  /** Gives the account a new reset link, the previous one ceasing to work. */
-  async issueResetToken(user: User): Promise<string> {
+  /**
+   * Gives the account a new reset link, the previous one ceasing to work. Null
+   * when one was given less than five minutes ago: its expiry is then less than
+   * five minutes short of a full hour, which an invitation's never is.
+   */
+  async issueResetToken(user: User): Promise<string | null> {
+    const recent = await this.userRepository.exists({
+      where: {
+        id: user.id,
+        resetTokenExpiresAt: Between(expiresIn(RESET_TTL - RESET_INTERVAL), expiresIn(RESET_TTL)),
+      },
+    });
+    if (recent) return null;
     const token = newToken();
     user.resetToken = hashOf(token);
     user.resetTokenExpiresAt = expiresIn(RESET_TTL);
     await this.userRepository.save(user);
     return token;
+  }
+
+  /** A link whose email did not leave: asking again must not wait for it. */
+  async dropResetToken(user: User): Promise<void> {
+    await this.userRepository.update(user.id, { resetToken: null, resetTokenExpiresAt: null });
   }
 
   /**

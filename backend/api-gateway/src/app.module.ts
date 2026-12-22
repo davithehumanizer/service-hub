@@ -32,6 +32,7 @@ import { DemoDataModule } from './demo-data/demo-data.module';
 import { ContributionsModule } from './contributions/contributions.module';
 import { AccountModule } from './account/account.module';
 import { RetentionModule } from './retention/retention.module';
+import { ErasureJournalModule } from './retention/erasure-journal';
 import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
@@ -73,6 +74,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     AccountModule,
     ScheduleModule.forRoot(),
     RetentionModule,
+    ErasureJournalModule,
   ],
   controllers: [AppController, LogsController],
   providers: [

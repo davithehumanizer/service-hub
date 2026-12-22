@@ -6,6 +6,11 @@ import { firstValueFrom } from 'rxjs';
 import * as fs from 'fs';
 import * as path from 'path';
 import { AccountDeletionService } from 'src/account/account-deletion.service';
+import { carriesMetadata, imageTypeOf, withoutMetadata } from 'src/storage/without-metadata';
+import { ErasureJournal } from './erasure-journal';
+
+/** Sees a repairer whatever its state. */
+const ADMIN = { created_by: null, is_demo: false, admin: true };
 
 type Due = { userId: number; email: string; reason: 'unconfirmed' | 'inactive' };
 
@@ -14,7 +19,11 @@ export type RetentionReport = {
   /** Rows erased or emptied, per service and rule; counted only in a trial. */
   erased: Record<string, Record<string, number>>;
   accounts: { unconfirmed: number; inactive: number; deleted: number; failed: number };
+  /** Erased on request, then brought back by a restored dump. */
+  erasuresRedone: number;
   identificationPhotos: number;
+  /** Stored before uploads lost their metadata, or put there by hand. */
+  photosWithMetadata: number;
   /** Services that did not answer: tried again the next night. */
   failed: string[];
 };
@@ -35,10 +44,11 @@ export class RetentionService {
     @Inject('OWNERSHIP_SERVICE') ownership: ClientProxy,
     @Inject('REPAIR_MONITOR_SERVICE') repairMonitor: ClientProxy,
     @Inject('NOTIFICATIONS_SERVICE') notifications: ClientProxy,
-    @Inject('REPAIRERS_SERVICE') repairers: ClientProxy,
+    @Inject('REPAIRERS_SERVICE') private readonly repairers: ClientProxy,
     @Inject('SURVEYS_SERVICE') surveys: ClientProxy,
     private readonly deletion: AccountDeletionService,
     private readonly config: ConfigService,
+    private readonly journal: ErasureJournal,
   ) {
     this.services = [
       ['accounts', users],
@@ -68,7 +78,9 @@ export class RetentionService {
         dryRun,
         erased: {},
         accounts: { unconfirmed: 0, inactive: 0, deleted: 0, failed: 0 },
+        erasuresRedone: 0,
         identificationPhotos: 0,
+        photosWithMetadata: 0,
         failed: [],
       };
       for (const [name, client] of this.services) {
@@ -80,7 +92,9 @@ export class RetentionService {
         }
       }
       await this.deleteDueAccounts(dryRun, report);
+      await this.redoErasures(dryRun, report);
       report.identificationPhotos = await this.identificationPhotos(dryRun);
+      report.photosWithMetadata = await this.photosWithMetadata(dryRun);
       // Counts only: nothing here names a person.
       this.logger.log('Retention done', { event: 'retention', category: 'retention', ...report });
       return report;
@@ -109,6 +123,59 @@ export class RetentionService {
         report.accounts.failed += 1;
       }
     }
+  }
+
+  /** What was erased on request and is there again, after a dump was restored. */
+  private async redoErasures(dryRun: boolean, report: RetentionReport): Promise<void> {
+    for (const erasure of await this.journal.recent(!dryRun)) {
+      try {
+        if ('account' in erasure) {
+          const user = await firstValueFrom(this.users.send({ cmd: 'find_user_by_id' }, erasure.account));
+          // The same account, not one given its number since.
+          if (!user || user.created_at !== erasure.created) continue;
+          report.erasuresRedone += 1;
+          if (!dryRun) await this.deletion.delete(user.id, user.email);
+        } else {
+          const found = await firstValueFrom(
+            this.repairers.send({ cmd: 'get_repairer' }, { id: erasure.repairer, viewer: ADMIN }),
+          ).catch(() => null);
+          if (!found) continue;
+          report.erasuresRedone += 1;
+          if (!dryRun) {
+            await firstValueFrom(
+              this.repairers.send({ cmd: 'delete_repairer' }, { id: erasure.repairer, exclude: true }),
+            );
+          }
+        }
+      } catch (error) {
+        if (!report.failed.includes('erasures')) report.failed.push('erasures');
+        this.logger.error('An erasure could not be done again', error?.stack);
+      }
+    }
+  }
+
+  /** Takes out of stored images where they were taken, and with what. */
+  private async photosWithMetadata(dryRun: boolean): Promise<number> {
+    if (this.config.get<string>('STORAGE_PROVIDER', 's3') !== 'local') return 0;
+    const root = this.config.get<string>('LOCAL_STORAGE_PATH', '/app/uploads');
+    const entries = await fs.promises
+      .readdir(root, { recursive: true, withFileTypes: true })
+      .catch((): fs.Dirent[] => []);
+    let found = 0;
+    for (const entry of entries) {
+      if (!entry.isFile()) continue;
+      const file = path.join(entry.parentPath, entry.name);
+      if (!(await carriesMetadata(file))) continue;
+      found += 1;
+      if (dryRun) continue;
+      try {
+        const stripped = await withoutMetadata(await fs.promises.readFile(file), imageTypeOf(file));
+        await fs.promises.writeFile(file, stripped);
+      } catch (error) {
+        this.logger.error(`Metadata left in ${file}`, error?.stack);
+      }
+    }
+    return found;
   }
 
   /** Photos of the former identification, kept by nothing since. */

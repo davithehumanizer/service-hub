@@ -156,7 +156,7 @@ export class TrackingAttachmentsController {
     try {
       for (const file of files) {
         // The URL it returns is ignored: this folder is not served.
-        const { key } = await this.storage.uploadFile(file.buffer, {
+        const { key, size } = await this.storage.uploadFile(file.buffer, {
           folder: ATTACHMENTS_FOLDER,
           filename: `${randomUUID()}${extensionForMimeType(file.mimetype)}`,
           mimeType: file.mimetype,
@@ -165,7 +165,7 @@ export class TrackingAttachmentsController {
           storageKey: key,
           mimeType: file.mimetype,
           originalName: nameOf(file),
-          sizeBytes: file.size,
+          sizeBytes: size,
         });
       }
       return await this.call('tracking_add_attachments', {

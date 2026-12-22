@@ -55,6 +55,7 @@ import {
   ReviewRepairerProposalDto,
   ReviewRepairerRevisionDto,
 } from './dto/propose-repairer.dto';
+import { ErasureJournal } from '../retention/erasure-journal';
 
 /** The HTTP status of a refusal from repairers-service, by its message. */
 export const statusOf = (message: string): HttpStatus =>
@@ -97,6 +98,7 @@ export class RepairersController {
   constructor(
     @Inject('REPAIRERS_SERVICE') private readonly repairersService: ClientProxy,
     @Inject('USER_SERVICE') private readonly users: ClientProxy,
+    private readonly journal: ErasureJournal,
   ) {}
 
   /**
@@ -718,11 +720,14 @@ export class RepairersController {
     @Body() dto: DeleteRepairerDto = {},
   ) {
     this.logger.log('deleteRepairer called', { id, exclude: dto.exclude === true });
-    return this.call(
+    const result = await this.call(
       'delete_repairer',
       { id, exclude: dto.exclude === true },
       'Failed to delete repairer',
     );
+    // On its holder's request: done again if a restored dump brings it back.
+    if (dto.exclude === true) await this.journal.record({ repairer: id });
+    return result;
   }
 
   @UseGuards(FlexibleAuthGuard, PermissionsGuard)

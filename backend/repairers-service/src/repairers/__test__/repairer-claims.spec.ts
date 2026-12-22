@@ -63,7 +63,7 @@ describe('RepairerClaimsService', () => {
   });
 
   it('removes the page and its copies for good: kept out of the imports, then deleted', async () => {
-    await expect(service.remove('t')).resolves.toEqual({ removed: true });
+    await expect(service.remove('t')).resolves.toEqual({ removed: true, repairerId: 'r1' });
     expect(exclusions.exclude).toHaveBeenCalledWith('r1', 'owner');
     expect(repairers.delete.mock.calls).toEqual([['r1'], ['r9']]);
     expect(exclusions.exclude.mock.invocationCallOrder[0]).toBeLessThan(repairers.delete.mock.invocationCallOrder[0]);
@@ -87,7 +87,7 @@ describe('RepairerClaimsService', () => {
     await expect(controller.open({ token: 't' })).resolves.toBe(repairer);
     await expect(controller.correct({ token: 't', changes: undefined as never })).resolves.toEqual({ changed: true });
     expect(proposals.ownerChange).toHaveBeenLastCalledWith('r1', {});
-    await expect(controller.remove({ token: 't' })).resolves.toEqual({ removed: true });
+    await expect(controller.remove({ token: 't' })).resolves.toEqual({ removed: true, repairerId: 'r1' });
     claims.query.mockResolvedValueOnce([{ recent: true }]);
     await expect(controller.start({ repairerId: 'r1' })).rejects.toMatchObject({ message: 'CLAIM_TOO_SOON' });
   });

@@ -108,7 +108,7 @@
       "sendResetLink": "Send reset link",
       "sending": "Sending...",
       "backToLogin": "Back to Login",
-      "resetSent": "A password reset link has been sent to your email.",
+      "resetSent": "If an account uses this address, a reset link has just been sent to it. It works for one hour.",
       "notSent": "The email with the link could not be sent. Please try again later."
     },
     "resetPassword": {

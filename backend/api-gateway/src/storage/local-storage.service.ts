@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { StorageService } from './storage.service';
 import { UploadOptions, UploadResult } from './storage.types';
+import { withoutMetadata } from './without-metadata';
 
 @Injectable()
 export class LocalStorageService extends StorageService {
@@ -32,7 +33,8 @@ export class LocalStorageService extends StorageService {
     fs.mkdirSync(folderPath, { recursive: true });
 
     const filePath = path.join(folderPath, options.filename);
-    await fs.promises.writeFile(filePath, buffer);
+    const stored = await withoutMetadata(buffer, options.mimeType);
+    await fs.promises.writeFile(filePath, stored);
 
     const key = `${options.folder}/${options.filename}`;
     this.logger.log(`Saved file locally: ${filePath}`);
@@ -40,6 +42,7 @@ export class LocalStorageService extends StorageService {
     return {
       key,
       url: this.getPublicUrl(key),
+      size: stored.length,
     };
   }
 

@@ -7,6 +7,12 @@ import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { of, throwError } from 'rxjs';
 import { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import { withoutMetadata } from '../../storage/without-metadata';
+
+// Tested on its own: here the files are not real images.
+jest.mock('../../storage/without-metadata', () => ({
+  withoutMetadata: jest.fn(async (buffer: Buffer) => buffer),
+}));
 
 describe('IdentificationController', () => {
   let controller: IdentificationController;
@@ -67,6 +73,7 @@ describe('IdentificationController', () => {
       const result = await controller.analyze(mockFile);
 
       expect(httpService.post).toHaveBeenCalled();
+      expect(withoutMetadata).toHaveBeenCalledWith(mockFile.buffer, mockFile.mimetype);
       expect(result.success).toBe(true);
       expect(result.data).toEqual(mockAxiosResponse.data);
       expect(result.timestamp).toBeDefined();

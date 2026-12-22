@@ -64,11 +64,11 @@ export class RepairerClaimsService {
   }
 
   /** Gone from the directory, and kept out of every import. */
-  async remove(token: string): Promise<{ removed: true }> {
+  async remove(token: string): Promise<{ removed: true; repairerId: string }> {
     const claim = await this.valid(token);
     const pages = await this.exclusions.exclude(claim.repairer_id, 'owner');
     for (const page of pages) await this.repairersService.delete(page);
-    return { removed: true };
+    return { removed: true, repairerId: claim.repairer_id };
   }
 
   /** Waits for an administrator, as any change to a published repairer. */

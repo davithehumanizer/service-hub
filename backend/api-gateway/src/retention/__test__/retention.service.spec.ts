@@ -8,6 +8,15 @@ import { validate } from 'class-validator';
 import { RetentionService } from '../retention.service';
 import { RetentionController } from '../retention.controller';
 import { RetentionRunDto } from '../retention.dto';
+import { ErasureJournal } from '../erasure-journal';
+import sharp = require('sharp');
+
+const PIXEL = { create: { width: 2, height: 1, channels: 3 as const, background: '#336699' } };
+const jpegWithPosition = () =>
+  sharp(PIXEL)
+    .jpeg()
+    .withExif({ IFD0: { Make: 'Phone' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '50/1 51/1 0/1' } })
+    .toBuffer();
 
 const client = (answer: (cmd: string, payload: any) => unknown) => ({
   send: jest.fn(({ cmd }: { cmd: string }, payload: unknown) => {
@@ -35,7 +44,11 @@ describe('RetentionService', () => {
     users = client((cmd) => (cmd === 'retention_due_accounts' ? due : { expiredSessions: 2 }));
     others = Array.from({ length: 6 }, () => client(() => ({ rows: 1 })));
     deletion = { delete: jest.fn(async () => ({ filesLeft: 0 })) };
-    env = { STORAGE_PROVIDER: 'local', LOCAL_STORAGE_PATH: uploads };
+    env = {
+      STORAGE_PROVIDER: 'local',
+      LOCAL_STORAGE_PATH: uploads,
+      ERASURE_JOURNAL_PATH: path.join(uploads, 'erasures', 'erasures.jsonl'),
+    };
     service = build();
   });
 
@@ -53,6 +66,7 @@ describe('RetentionService', () => {
       surveys as never,
       deletion as never,
       { get: (key: string, fallback?: string) => env[key] ?? fallback } as never,
+      new ErasureJournal({ get: (key: string, fallback?: string) => env[key] ?? fallback } as never),
     );
   };
 
@@ -76,7 +90,9 @@ describe('RetentionService', () => {
         surveys: { rows: 1 },
       },
       accounts: { unconfirmed: 1, inactive: 1, deleted: 0, failed: 0 },
+      erasuresRedone: 0,
       identificationPhotos: 1,
+      photosWithMetadata: 0,
       failed: [],
     });
     for (const c of [users, ...others]) {
@@ -112,6 +128,87 @@ describe('RetentionService', () => {
     expect(report.identificationPhotos).toBe(0);
     expect(report.failed).toEqual(['due accounts']);
     expect(fs.existsSync(path.join(uploads, 'identification'))).toBe(true);
+  });
+
+  describe('after a dump was restored', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const created = '2026-01-02T03:04:05.000Z';
+    const line = (ago: number, erasure: object) =>
+      JSON.stringify({ at: new Date(Date.now() - ago).toISOString(), ...erasure });
+    let journal: string;
+
+    beforeEach(() => {
+      journal = env.ERASURE_JOURNAL_PATH;
+      fs.mkdirSync(path.dirname(journal), { recursive: true });
+      fs.writeFileSync(
+        journal,
+        [
+          line(DAY, { account: 3, created }),
+          // Another account was given number 5 since.
+          line(DAY, { account: 5, created }),
+          line(DAY, { repairer: 'r1' }),
+          line(DAY, { repairer: 'gone' }),
+          // Older than any dump kept.
+          line(40 * DAY, { account: 9, created }),
+          'not json',
+        ].join('\n') + '\n',
+      );
+      users = client((cmd, id) => {
+        if (cmd !== 'find_user_by_id') return cmd === 'retention_due_accounts' ? [] : {};
+        if (id === 3) return { id: 3, email: 'back@example.org', created_at: created };
+        if (id === 5) return { id: 5, email: 'new@example.org', created_at: '2026-12-01T00:00:00.000Z' };
+        return null;
+      });
+      others[4] = client((cmd, payload) => {
+        if (cmd === 'get_repairer') return payload.id === 'r1' ? { repairer_id: 'r1' } : new Error('not found');
+        return { rows: 0 };
+      });
+      service = build();
+    });
+
+    it('counts in a trial what is back, and changes nothing', async () => {
+      await expect(service.run(true)).resolves.toMatchObject({ erasuresRedone: 2, failed: [] });
+      expect(deletion.delete).not.toHaveBeenCalled();
+      expect(others[4].send).not.toHaveBeenCalledWith({ cmd: 'delete_repairer' }, expect.anything());
+      expect(fs.readFileSync(journal, 'utf8').split('\n').filter(Boolean)).toHaveLength(6);
+      // Seen whatever its state, as an administrator would.
+      expect(others[4].send).toHaveBeenCalledWith(
+        { cmd: 'get_repairer' },
+        { id: 'r1', viewer: { created_by: null, is_demo: false, admin: true } },
+      );
+    });
+
+    it('erases it again, and lets the oldest lines go', async () => {
+      await expect(service.run(false)).resolves.toMatchObject({ erasuresRedone: 2, failed: [] });
+      expect(deletion.delete.mock.calls).toEqual([[3, 'back@example.org']]);
+      expect(others[4].send).toHaveBeenCalledWith({ cmd: 'delete_repairer' }, { id: 'r1', exclude: true });
+      const left = fs.readFileSync(journal, 'utf8').split('\n').filter(Boolean);
+      expect(left).toHaveLength(4);
+      expect(left.join()).not.toContain('"account":9');
+    });
+
+    it('says so when one fails, and goes on', async () => {
+      deletion.delete.mockRejectedValueOnce(new Error('Deletion stopped at catalogue'));
+      const report = await service.run(false);
+      expect(report.failed).toEqual(['erasures']);
+      expect(others[4].send).toHaveBeenCalledWith({ cmd: 'delete_repairer' }, { id: 'r1', exclude: true });
+    });
+  });
+
+  it('takes the metadata out of stored photos, and only counts in a trial', async () => {
+    const dir = path.join(uploads, 'devices', '7');
+    fs.mkdirSync(dir, { recursive: true });
+    const tagged = path.join(dir, 'a.jpg');
+    fs.writeFileSync(tagged, await jpegWithPosition());
+    fs.writeFileSync(path.join(dir, 'b.png'), await sharp(PIXEL).png().toBuffer());
+    fs.writeFileSync(path.join(dir, 'c.pdf'), '%PDF-1.4');
+
+    await expect(service.run(true)).resolves.toMatchObject({ photosWithMetadata: 1 });
+    expect((await sharp(tagged).metadata()).exif).toBeDefined();
+
+    await expect(service.run(false)).resolves.toMatchObject({ photosWithMetadata: 1 });
+    expect((await sharp(tagged).metadata()).exif).toBeUndefined();
+    await expect(service.run(false)).resolves.toMatchObject({ photosWithMetadata: 0 });
   });
 
   it('counts nothing when the folder is gone', async () => {

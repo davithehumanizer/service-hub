@@ -172,10 +172,14 @@ export class UsersController {
   @ApiBody({ type: ResetPasswordRequestDto })
   @ApiResponse({
     status: 201,
-    description: 'Link saved; `emailSent` says whether the email left.',
+    description:
+      'The same answer whether the address has an account or not. `emailSent` is false only when an email to an account could not leave. One link per address every five minutes.',
     type: ResetPasswordResponseDto,
   })
   @ApiResponse({ status: 400, description: 'Bad Request.' })
+  @ApiResponse({ status: 429, description: 'More than three requests a minute.' })
+  // Unauthenticated and sends an email, like registering.
+  @Throttle({ default: { ttl: 60_000, limit: 3 } })
   async resetPasswordRequestPost(
     @Body() body: ResetPasswordRequestDto,
     @Headers('accept-language') acceptLanguage?: string,

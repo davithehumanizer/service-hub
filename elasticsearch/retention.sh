@@ -6,7 +6,7 @@ set -e
 ES=http://elasticsearch:9200
 
 put() {
-  curl -fsS -X PUT "$ES/$1" -H 'Content-Type: application/json' -d "$2"
+  curl -fsS -u "elastic:$ELASTIC_PASSWORD" -X PUT "$ES/$1" -H 'Content-Type: application/json' -d "$2"
   echo
 }
 

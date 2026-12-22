@@ -30,6 +30,7 @@ describe('TrackingAttachmentsController', () => {
     uploadFile: jest.fn(async (_buffer: Buffer, o: { folder: string; filename: string }) => ({
       key: `${o.folder}/${o.filename}`,
       url: `http://localhost/api/uploads/${o.folder}/${o.filename}`,
+      size: 7,
     })),
     deleteFile: jest.fn(),
     getFile: jest.fn(async () => Buffer.from('invoice')),
@@ -96,7 +97,7 @@ describe('TrackingAttachmentsController', () => {
   });
 
   it('keeps none of the files written when one fails to be', async () => {
-    storage.uploadFile.mockImplementationOnce(async (_b, o) => ({ key: `${o.folder}/${o.filename}`, url: '' }));
+    storage.uploadFile.mockImplementationOnce(async (_b, o) => ({ key: `${o.folder}/${o.filename}`, url: '', size: 1 }));
     storage.uploadFile.mockRejectedValueOnce(new Error('disk full'));
 
     await expect(controller.add(user, 'SH-7K3F9Q', [fileOf('a.pdf'), fileOf('b.pdf')], {})).rejects.toThrow('disk full');

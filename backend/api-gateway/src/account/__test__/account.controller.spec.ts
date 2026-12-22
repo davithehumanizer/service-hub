@@ -23,6 +23,7 @@ describe('AccountController', () => {
   let notifications: ReturnType<typeof service>;
   let storage: { getFile: jest.Mock; deleteFile: jest.Mock };
   let sessions: { forget: jest.Mock };
+  let journal: { record: jest.Mock };
   let controller: AccountController;
   const me = { user: { id: 7 } };
 
@@ -32,6 +33,7 @@ describe('AccountController', () => {
     users = service({
       account_export: { account: { email: 'me@example.org' }, profile: null },
       account_deletion_target: { userId: 7, email: 'me@example.org' },
+      find_user_by_id: { id: 7, email: 'me@example.org', created_at: '2026-01-02T03:04:05.000Z' },
       account_confirm_email_change: { email: 'new@example.org', previous: 'old@example.org', userId: 7 },
     });
     auth = service({ account_export: { connectedApps: [] }, user_apps: [{ clientId: 'app' }] });
@@ -58,6 +60,7 @@ describe('AccountController', () => {
       deleteFile: jest.fn(),
     };
     sessions = { forget: jest.fn() };
+    journal = { record: jest.fn() };
     controller = new AccountController(
       users as never,
       auth as never,
@@ -80,6 +83,7 @@ describe('AccountController', () => {
         notifications as never,
         storage as never,
         sessions as never,
+        journal as never,
       ),
     );
   });
@@ -196,6 +200,7 @@ describe('AccountController', () => {
       .map(({ cmd, payload }) => [cmd, payload]);
     expect(order).toEqual([
       ['account_deletion_target', { token: 't' }],
+      ['find_user_by_id', 7],
       ['account_end_sessions', { userId: 7 }],
       ['account_forget', { userId: 7 }],
       ['account_forget', { userId: 7, email: 'me@example.org' }],
@@ -208,6 +213,9 @@ describe('AccountController', () => {
     ]);
     expect(storage.deleteFile.mock.calls).toEqual([['k1'], ['k2']]);
     expect(sessions.forget).toHaveBeenCalledWith(7);
+    // Before anything goes, so that a restored dump or a stop halfway is made up for.
+    expect(journal.record).toHaveBeenCalledWith({ account: 7, created: '2026-01-02T03:04:05.000Z' });
+    expect(journal.record.mock.invocationCallOrder[0]).toBeLessThan(users.send.mock.invocationCallOrder[2]);
   });
 
   it('refuses a bad link, and stops at a failing step, saying which', async () => {

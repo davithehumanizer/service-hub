@@ -10,6 +10,9 @@ import { RecaptchaService } from 'src/recaptcha/recaptcha.service';
 import { toSafeUser, toSafeUsers } from './user.serializer';
 import { RepairerDecision, languageOf } from './repairer-decision-email';
 
+/** What an address asking for a reset link is told, account or not. */
+const RESET_SENT = { message: 'Reset password email sent', emailSent: true };
+
 /**
  * Controller for user-related operations.
  *
@@ -359,29 +362,26 @@ export class UserController {
    * Generates a reset token, updates the user, and sends a reset email.
    *
    * @MessagePattern { cmd: 'reset_password_request' }
+   * The same answer whether the address has an account or not, and when a
+   * link left it less than five minutes ago.
+   *
    * @param body - Object containing the user's email.
-   * @throws RpcException if the user is not found.
    */
   @MessagePattern({ cmd: 'reset_password_request' })
   async resetPasswordRequest(@Body() body: { email: string; locale?: string }) {
     try {
       console.log('reset_password_request');
       const user = await this.userService.findByEmail(body.email);
-      if (!user) {
-        throw new RpcException('User not found');
-      }
-      const resetToken = await this.userService.issueResetToken(user);
+      const resetToken = user && (await this.userService.issueResetToken(user));
+      if (!user || !resetToken) return RESET_SENT;
       const emailSent = await this.userService.sendResetPasswordEmail(
         body.email,
         resetToken,
         body.locale ?? 'en',
       );
-      return {
-        message: emailSent
-          ? 'Reset password email sent'
-          : 'Reset password email could not be sent',
-        emailSent,
-      };
+      if (emailSent) return RESET_SENT;
+      await this.userService.dropResetToken(user);
+      return { message: 'Reset password email could not be sent', emailSent };
     } catch (error) {
       throw new RpcException(
         error.message || 'Failed to send reset password email',

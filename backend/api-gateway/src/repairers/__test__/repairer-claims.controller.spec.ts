@@ -6,6 +6,7 @@ import { claimEmail } from '../claim-email';
 describe('RepairerClaimsController', () => {
   let repairers: { send: jest.Mock };
   let notifications: { send: jest.Mock };
+  let journal: { record: jest.Mock };
   let controller: RepairerClaimsController;
 
   const frontend = process.env.FRONTEND_URL;
@@ -17,7 +18,8 @@ describe('RepairerClaimsController', () => {
     process.env.FRONTEND_URL = 'https://care2repair.eu';
     repairers = { send: jest.fn(() => of({ token: 'secret', email: 'atelier@example.org', name: 'Atelier' })) };
     notifications = { send: jest.fn(() => of({ success: true })) };
-    controller = new RepairerClaimsController(repairers as never, notifications as never);
+    journal = { record: jest.fn() };
+    controller = new RepairerClaimsController(repairers as never, notifications as never, journal as never);
   });
 
   const statusOf = async (work: Promise<unknown>) => {
@@ -71,7 +73,10 @@ describe('RepairerClaimsController', () => {
   it('opens, removes and corrects through the link', async () => {
     repairers.send.mockReturnValue(of({ ok: true }));
     await controller.open({ token: 't' });
-    await controller.remove({ token: 't' });
+    repairers.send.mockReturnValueOnce(of({ removed: true, repairerId: 'r1' }));
+    // The page id stays here: the visitor only learns it is gone.
+    await expect(controller.remove({ token: 't' })).resolves.toEqual({ removed: true });
+    expect(journal.record).toHaveBeenCalledWith({ repairer: 'r1' });
     await controller.correct({ token: 't', changes: { phone: '02 123' } });
     expect(repairers.send.mock.calls).toEqual([
       [{ cmd: 'repairer_claim_open' }, { token: 't' }],

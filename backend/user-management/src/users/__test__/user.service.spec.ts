@@ -26,6 +26,8 @@ const mockUserRepository = () => ({
   findOne: jest.fn(),
   findOneOrFail: jest.fn(),
   find: jest.fn(),
+  exists: jest.fn().mockResolvedValue(false),
+  update: jest.fn(),
 });
 
 const mockProfileRepository = () => ({
@@ -509,12 +511,32 @@ describe('UserService', () => {
     it('returns the token and stores its hash for an hour', async () => {
       const user: any = { id: 1, resetToken: 'previous' };
 
-      const token = await service.issueResetToken(user);
+      const token = (await service.issueResetToken(user)) as string;
 
       expect(token).toMatch(/^[0-9a-f]{64}$/);
       const [saved] = userRepository.save.mock.calls[0];
       expect(saved.resetToken).toBe(sha256(token));
       expect(isIn(saved.resetTokenExpiresAt, 60 * 60 * 1000)).toBe(true);
+    });
+
+    it('gives none when one was given less than five minutes ago', async () => {
+      userRepository.exists.mockResolvedValue(true);
+
+      await expect(service.issueResetToken({ id: 1 } as any)).resolves.toBeNull();
+      expect(userRepository.save).not.toHaveBeenCalled();
+      // A reset link's expiry, never an invitation's, which is days away.
+      const { id, resetTokenExpiresAt } = userRepository.exists.mock.calls[0][0].where;
+      const [from, to] = resetTokenExpiresAt.value;
+      expect(id).toBe(1);
+      expect(isIn(from, 55 * 60 * 1000)).toBe(true);
+      expect(isIn(to, 60 * 60 * 1000)).toBe(true);
+    });
+  });
+
+  describe('dropResetToken', () => {
+    it('takes the link back', async () => {
+      await service.dropResetToken({ id: 1 } as any);
+      expect(userRepository.update).toHaveBeenCalledWith(1, { resetToken: null, resetTokenExpiresAt: null });
     });
   });
 

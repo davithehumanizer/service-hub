@@ -24,6 +24,7 @@ import {
 } from './dto/repairer-claim.dto';
 import { claimEmail } from './claim-email';
 import { statusOf } from './repairers.controller';
+import { ErasureJournal } from '../retention/erasure-journal';
 
 /**
  * "This is my business": whoever holds the address on a repairer's page
@@ -37,6 +38,7 @@ export class RepairerClaimsController {
   constructor(
     @Inject('REPAIRERS_SERVICE') private readonly repairers: ClientProxy,
     @Inject('NOTIFICATIONS_SERVICE') private readonly notifications: ClientProxy,
+    private readonly journal: ErasureJournal,
   ) {}
 
   // Each call emails a business: few per visitor, and one per page every ten minutes.
@@ -100,8 +102,10 @@ export class RepairerClaimsController {
   @ApiBody({ type: RepairerClaimTokenDto })
   @ApiResponse({ status: 200, type: RepairerClaimRemovedDto })
   @ApiResponse({ status: 400, description: 'INVALID_OR_EXPIRED_TOKEN.' })
-  remove(@Body() dto: RepairerClaimTokenDto): Promise<RepairerClaimRemovedDto> {
-    return this.call('repairer_claim_remove', { token: dto.token });
+  async remove(@Body() dto: RepairerClaimTokenDto): Promise<RepairerClaimRemovedDto> {
+    const { repairerId } = await this.call('repairer_claim_remove', { token: dto.token });
+    await this.journal.record({ repairer: repairerId });
+    return { removed: true };
   }
 
   @Throttle({ default: { ttl: 60_000, limit: 10 } })

@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import * as FormData from 'form-data';
 import { IdentificationResponseDto } from './dto/identification-response.dto';
 import { IdentificationResultDto } from './dto/identification-result.dto';
+import { withoutMetadata } from '../storage/without-metadata';
 
 @Injectable()
 export class IdentificationService {
@@ -37,7 +38,8 @@ export class IdentificationService {
     });
 
     const formData = new FormData();
-    formData.append('file', file.buffer, {
+    // Nothing of where the photo was taken goes to the model's provider.
+    formData.append('file', await withoutMetadata(file.buffer, file.mimetype), {
       filename: file?.originalname,
       contentType: file?.mimetype,
     });

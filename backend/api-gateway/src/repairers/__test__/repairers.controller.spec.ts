@@ -9,6 +9,9 @@ import { of, throwError } from 'rxjs';
 import { HttpException } from '@nestjs/common';
 import { RoleCacheService } from 'src/roles/role-cache.service';
 import { mockAuthService } from 'src/auth/__test__/mocks/auth-service.mock';
+import { ErasureJournal } from '../../retention/erasure-journal';
+
+const mockJournal = { record: jest.fn() };
 
 const EMPTY_QUEUE = () => ({
   proposals: [] as any[],
@@ -27,6 +30,7 @@ describe('RepairersController', () => {
       providers: [
         { provide: 'REPAIRERS_SERVICE', useValue: mockClientProxy },
         { provide: 'USER_SERVICE', useValue: mockUsers },
+        { provide: ErasureJournal, useValue: mockJournal },
         mockAuthService(),
         {
           provide: RoleCacheService,
@@ -387,6 +391,11 @@ describe('RepairersController', () => {
       { cmd: 'delete_repairer' },
       { id: '1', exclude: true },
     );
+    expect(mockJournal.record).toHaveBeenCalledWith({ repairer: '1' });
+    // An ordinary deletion is not a request to be done again.
+    mockJournal.record.mockClear();
+    await controller.deleteRepairer('1');
+    expect(mockJournal.record).not.toHaveBeenCalled();
   });
 
   it('answers 409 to an import of a business that asked to be removed', async () => {

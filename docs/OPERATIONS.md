@@ -386,7 +386,32 @@ removal, so that it is not taken out of the index.
 - **Elasticsearch** deletes each daily index 365 days after it was created:
   policy `logs-12-months`, set at every deploy by the `es-retention` container
   (`elasticsearch/retention.sh`), which then stops. To check:
-  `curl -s 'localhost:9200/api-gateway-*/_ilm/explain?filter_path=indices.*.policy'`.
+  `curl -s -u elastic 'localhost:9200/api-gateway-*/_ilm/explain?filter_path=indices.*.policy'`.
+- **Every client of Elasticsearch signs in.** Four passwords live in the
+  server's root `.env`, letters and digits only (`openssl rand -hex 24`), and
+  `docker-compose.efk.yml` refuses to start without them:
+
+  | Variable | Account | Can |
+  |---|---|---|
+  | `ELASTIC_PASSWORD` | `elastic` | everything: setting up, and making people's accounts |
+  | `KIBANA_SYSTEM_PASSWORD` | `kibana_system` | what Kibana itself needs |
+  | `ES_SERVICE_PASSWORD` | `service_hub` | the `repairers`, `devices` and `device_models` indices, for the gateway, repairers-service and devices-service |
+  | `FLUENTD_ES_PASSWORD` | `fluentd` | write the logs, read none |
+
+  The `es-security` container (`elasticsearch/security.sh`) sets the last
+  three at every deploy, then stops; Kibana and Fluentd wait for it. A
+  password changed in `.env` is applied at the next deploy.
+- **Each person has their own Kibana account**, so that the logs say who read
+  them. Signed in to Kibana as `elastic`: Stack Management → Users → Create
+  user, role `superuser` for an administrator, `viewer` for someone who only
+  reads. Remove the account of someone who leaves. `elastic` is kept for setting
+  up, not for daily use. Apache no longer asks for a shared password in front
+  of `/kibana/`: Kibana's own sign-in replaces it. A dashboard imported through
+  the API takes your account too: `curl -u <you> …`.
+- **Switching it on** for the first time: put the four passwords in the root
+  `.env` before the deploy, and remove the `<Location "/kibana/">` password
+  from the Apache site (`care2repair.eu.conf`) after it. Until Apache is
+  changed, Kibana asks for both.
 - **Docker** keeps what each container prints in json-file logs, rotated by
   size: 5 files of 10 MB per container (`x-logging` in both compose files).
   Docker cannot rotate by date. Only containers created after the change are
@@ -475,6 +500,13 @@ just generate the migration before committing.
 
 **Rebuild, do not restart, to test a source change.** Containers bake the code
 in via `COPY`; `docker compose restart` reuses the old image.
+
+**Production data on a workstation is the shareable dump, never a raw one.** A
+raw dump carries every account, journey and message out of the server, onto
+a machine with none of its protections. `scripts/shareable-dump/README.md` says
+how to make one, on a disposable copy, and how to start from it: the accounts
+are gone, so sign up and make yourself an administrator. Delete the raw dump
+once the copy is made.
 
 ---
 

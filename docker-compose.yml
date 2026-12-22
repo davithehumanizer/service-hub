@@ -87,6 +87,10 @@ services:
       IDENTIFICATION_SERVICE_URL: http://device-identification:8000
       ISSUE_TAG_SERVICE_URL: http://device-issue-tag:8000
       ELASTICSEARCH_URL: http://elasticsearch:9200
+      # Empty: an Elasticsearch without security, as on a workstation
+      # without docker-compose.efk.yml (docs/OPERATIONS.md, Logs).
+      ELASTICSEARCH_USERNAME: service_hub
+      ELASTICSEARCH_PASSWORD: ${ES_SERVICE_PASSWORD:-}
       # S3 / Storage
       STORAGE_PROVIDER: local
       LOCAL_STORAGE_PATH: /app/uploads
@@ -112,6 +116,9 @@ services:
       - logging-network
     volumes:
       - uploads_data:/app/uploads
+      # The erasures asked for, outside the database that a restore replaces
+      # (docs/OPERATIONS.md, Rollback).
+      - erasures_data:/app/erasures
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
       interval: 20s
@@ -209,6 +216,10 @@ services:
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-password}
       DATABASE_NAME: servicehub
       ELASTICSEARCH_URL: http://elasticsearch:9200
+      # Empty: an Elasticsearch without security, as on a workstation
+      # without docker-compose.efk.yml (docs/OPERATIONS.md, Logs).
+      ELASTICSEARCH_USERNAME: service_hub
+      ELASTICSEARCH_PASSWORD: ${ES_SERVICE_PASSWORD:-}
     networks:
       - logging-network
     healthcheck:
@@ -239,6 +250,10 @@ services:
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-password}
       DATABASE_NAME: servicehub
       ELASTICSEARCH_URL: http://elasticsearch:9200
+      # Empty: an Elasticsearch without security, as on a workstation
+      # without docker-compose.efk.yml (docs/OPERATIONS.md, Logs).
+      ELASTICSEARCH_USERNAME: service_hub
+      ELASTICSEARCH_PASSWORD: ${ES_SERVICE_PASSWORD:-}
     volumes:
       - ./importers/icecat:/app/importers/icecat:ro
     networks:
@@ -572,6 +587,7 @@ volumes:
   postgres_data:
   # localstack_data:
   uploads_data:
+  erasures_data:
 
 networks:
   logging-network:

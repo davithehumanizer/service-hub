@@ -21,6 +21,7 @@ describe('UserController', () => {
       update: jest.fn(),
       sendResetPasswordEmail: jest.fn(),
       issueResetToken: jest.fn().mockResolvedValue('raw-token'),
+      dropResetToken: jest.fn(),
       resetPassword: jest.fn(),
       findAll: jest.fn(),
       updateProfile: jest.fn(),
@@ -519,21 +520,40 @@ describe('UserController', () => {
       });
     });
 
-    it('says when the email did not leave', async () => {
-      userService.findByEmail?.mockResolvedValue({ email: 'test@test.com' });
+    it('says when the email did not leave, and takes the link back so that asking again works', async () => {
+      const user = { id: 3, email: 'test@test.com' };
+      userService.findByEmail?.mockResolvedValue(user);
       userService.sendResetPasswordEmail?.mockResolvedValue(false);
 
       const result = await controller.resetPasswordRequest({
         email: 'test@test.com',
       });
       expect(result).toMatchObject({ emailSent: false });
+      expect(userService.dropResetToken).toHaveBeenCalledWith(user);
     });
 
-    it('should throw if user not found', async () => {
+    it('answers an address without an account as one with an account', async () => {
       userService.findByEmail?.mockResolvedValue(null);
-      await expect(
-        controller.resetPasswordRequest({ email: 'none@test.com' }),
-      ).rejects.toThrow(RpcException);
+      await expect(controller.resetPasswordRequest({ email: 'none@test.com' })).resolves.toEqual({
+        message: 'Reset password email sent',
+        emailSent: true,
+      });
+      expect(userService.sendResetPasswordEmail).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing more when a link left less than five minutes ago, and says the same', async () => {
+      userService.findByEmail?.mockResolvedValue({ id: 3, email: 'test@test.com' });
+      userService.issueResetToken?.mockResolvedValueOnce(null);
+      await expect(controller.resetPasswordRequest({ email: 'test@test.com' })).resolves.toEqual({
+        message: 'Reset password email sent',
+        emailSent: true,
+      });
+      expect(userService.sendResetPasswordEmail).not.toHaveBeenCalled();
+    });
+
+    it('fails when the account cannot be read', async () => {
+      userService.findByEmail?.mockRejectedValue(new Error('db down'));
+      await expect(controller.resetPasswordRequest({ email: 'test@test.com' })).rejects.toThrow(RpcException);
     });
   });
 

@@ -33,6 +33,18 @@ const isAutoRefresh = (path: string, query: Request['query'] | undefined) =>
   /^\/api\/v\d+\/tracking\/dashboard$/.test(path) &&
   query?.refresh === 'auto';
 
+/**
+ * An administrator reads other people's data: each request of theirs says who
+ * made it, kept as long as the logs. Others' lines name no one.
+ */
+const adminAccess = (request: Request) => {
+  const user = request.user as
+    | { id?: number | string; sub?: string; role?: { name?: string } }
+    | undefined;
+  if (user?.role?.name !== 'admin') return {};
+  return { event: 'admin_access', category: 'admin', adminId: user.id ?? user.sub };
+};
+
 @Injectable()
 export class RequestLoggingInterceptor implements NestInterceptor {
   private readonly logger = new Logger(RequestLoggingInterceptor.name);
@@ -54,6 +66,7 @@ export class RequestLoggingInterceptor implements NestInterceptor {
     }
 
     const userAgent = request.get('user-agent') || '';
+    const admin = adminAccess(request);
     const now = Date.now();
 
     // Both callbacks, not only `next`: a failing request never reaches the
@@ -75,6 +88,7 @@ export class RequestLoggingInterceptor implements NestInterceptor {
               userAgent,
               ip,
               contentLength: response.get('content-length'),
+              ...admin,
             },
           );
         },
@@ -98,6 +112,7 @@ export class RequestLoggingInterceptor implements NestInterceptor {
               ip,
               errorMessage:
                 error instanceof Error ? error.message : String(error),
+              ...admin,
             },
           );
         },

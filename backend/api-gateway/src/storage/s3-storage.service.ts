@@ -9,6 +9,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { StorageService } from './storage.service';
 import { UploadOptions, UploadResult } from './storage.types';
+import { withoutMetadata } from './without-metadata';
 
 @Injectable()
 export class S3StorageService extends StorageService {
@@ -58,12 +59,13 @@ export class S3StorageService extends StorageService {
     options: UploadOptions,
   ): Promise<UploadResult> {
     const key = `${options.folder}/${options.filename}`;
+    const stored = await withoutMetadata(buffer, options.mimeType);
 
     await this.client.send(
       new PutObjectCommand({
         Bucket: this.bucket,
         Key: key,
-        Body: buffer,
+        Body: stored,
         ContentType: options.mimeType,
       }),
     );
@@ -73,6 +75,7 @@ export class S3StorageService extends StorageService {
     return {
       key,
       url: this.getPublicUrl(key),
+      size: stored.length,
     };
   }
 

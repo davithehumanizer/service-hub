@@ -7,4 +7,6 @@ export interface UploadOptions {
 export interface UploadResult {
   url: string;
   key: string;
+  /** What was stored: an image loses its metadata on the way. */
+  size: number;
 }

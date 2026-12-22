@@ -108,7 +108,7 @@
       "sendResetLink": "Envoyer le lien de réinitialisation",
       "sending": "Envoi en cours...",
       "backToLogin": "Retour à la connexion",
-      "resetSent": "Un lien de réinitialisation a été envoyé à votre adresse e-mail.",
+      "resetSent": "Si un compte utilise cette adresse, un lien de réinitialisation vient d'y être envoyé. Il fonctionne pendant une heure.",
       "notSent": "L'e-mail contenant le lien n'a pas pu être envoyé. Réessayez plus tard."
     },
     "resetPassword": {

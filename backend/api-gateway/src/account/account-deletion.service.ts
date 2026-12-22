@@ -3,6 +3,7 @@ import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { StorageService } from 'src/storage/storage.service';
 import { SessionCheckService } from 'src/roles/session-check.service';
+import { ErasureJournal } from 'src/retention/erasure-journal';
 
 /**
  * Deletes an account in every service that holds something of it: asked by
@@ -23,9 +24,13 @@ export class AccountDeletionService {
     @Inject('NOTIFICATIONS_SERVICE') private readonly notifications: ClientProxy,
     private readonly storage: StorageService,
     private readonly sessions: SessionCheckService,
+    private readonly journal: ErasureJournal,
   ) {}
 
   async delete(userId: number, email: string): Promise<{ filesLeft: number }> {
+    // First: a deletion stopped halfway is then finished by the next night.
+    const account = await this.step('account', this.users, 'find_user_by_id', userId);
+    if (account) await this.journal.record({ account: userId, created: account.created_at });
     await this.step('sessions', this.users, 'account_end_sessions', { userId });
     this.sessions.forget(userId);
     await this.step('applications', this.auth, 'account_forget', { userId });
@@ -59,7 +64,7 @@ export class AccountDeletionService {
   }
 
   /** One step of a deletion: what is done stays done, the link finishes it. */
-  private async step(name: string, client: ClientProxy, cmd: string, payload: object): Promise<any> {
+  private async step(name: string, client: ClientProxy, cmd: string, payload: unknown): Promise<any> {
     try {
       return await firstValueFrom(client.send({ cmd }, payload));
     } catch (error) {
