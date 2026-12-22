@@ -403,6 +403,13 @@ outside service takes a category of the cookie banner
 is true, name it in the category's text in the four languages, and raise
 `TEXT_VERSION` so that everyone is asked again.
 
+**The privacy policy (`/privacy`) says what the site does, and must keep
+saying it.** A new form that collects personal data gets a `DataNotice`
+(`frontend/src/components/LegalLinks.tsx`) and a line in the policy; a new
+recipient or retention period goes in the policy too. Then raise
+`privacyUpdated` in `frontend/src/legal.ts`, which also holds the legal
+notice's details.
+
 **Before pushing, check that committed code does not import untracked files.**
 A build failure exposed one such case; investigating found three more, including
 a migration whose absence would have taken down the whole device catalogue:

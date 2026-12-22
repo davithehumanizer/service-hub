@@ -40,9 +40,13 @@ describe('MailerService', () => {
       text: 'Hello',
     };
     const result = await service.sendMail(data);
-    // MailerService adds a `from` field internally, assert that the call contains our data
+    // MailerService adds a `from` field and the privacy link.
     expect(nestMailerService.sendMail).toHaveBeenCalledWith(
-      expect.objectContaining(data),
+      expect.objectContaining({
+        to: data.to,
+        subject: data.subject,
+        text: expect.stringMatching(/^Hello\n[\s\S]*\/privacy$/),
+      }),
     );
     expect(result).toEqual({
       success: true,

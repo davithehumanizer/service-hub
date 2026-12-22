@@ -197,7 +197,7 @@ export class UserService {
     });
     this.notificationsClient.emit(
       { cmd: 'send_email' },
-      { to: user.email, ...mail },
+      { to: user.email, ...mail, language: user.profile?.language },
     );
   }
 
@@ -392,6 +392,7 @@ export class UserService {
         subject: tpl.subject,
         text: `${tpl.cta}: ${confirmUrl}`,
         html: `<p>${tpl.cta}: <a href="${confirmUrl}">${confirmUrl}</a></p>`,
+        language: locale,
       },
     );
     console.log('sendConfirmationEmail', response);
@@ -430,6 +431,7 @@ export class UserService {
       subject: tpl.subject,
       text: `${tpl.cta}: ${resetUrl}`,
       html: `<p>${tpl.cta}: <a href="${resetUrl}">${resetUrl}</a></p>`,
+      language: locale,
     });
   }
 
@@ -471,6 +473,7 @@ export class UserService {
       subject: tpl.subject,
       text: `${tpl.cta}: ${url}`,
       html: `<p>${tpl.cta}: <a href="${url}">${url}</a></p>`,
+      language: locale,
     });
   }
 
@@ -480,6 +483,7 @@ export class UserService {
     subject: string;
     text: string;
     html: string;
+    language?: string | null;
   }): Promise<boolean> {
     try {
       const result = await firstValueFrom(

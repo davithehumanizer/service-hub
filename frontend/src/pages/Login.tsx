@@ -14,6 +14,7 @@ import { useMantineColorScheme, Select } from '@mantine/core';
 import { MoonIcon, SunIcon } from '../icons';
 import { readReturnTo, returnToSearch } from '../utils/returnTo';
 import RecaptchaNotice from '../components/RecaptchaNotice';
+import { LegalLinks } from '../components/LegalLinks';
 
 const LANGUAGE_OPTIONS = [
   { value: 'en', label: 'EN' },
@@ -327,6 +328,7 @@ function Login() {
                       {t('auth.login.createAccount')}
                     </Link>
                   </p>
+                  <LegalLinks className="mt-6" />
                 </>
               )}
             </div>

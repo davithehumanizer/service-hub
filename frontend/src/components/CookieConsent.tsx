@@ -28,6 +28,16 @@ const RefuseOrAccept = () => {
   );
 };
 
+// Outside the router, and in a new tab: whatever page is behind stays.
+const PolicyLink = () => {
+  const { t } = useTranslation();
+  return (
+    <a href="/privacy#cookies" target="_blank" rel="noopener noreferrer" className="underline">
+      {t("legal.learnMore")}
+    </a>
+  );
+};
+
 const Settings = () => {
   const { t, i18n } = useTranslation();
   const consent = getConsent();
@@ -36,7 +46,9 @@ const Settings = () => {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-600 dark:text-gray-300">{t("cookies.settingsText")}</p>
+      <p className="text-sm text-gray-600 dark:text-gray-300">
+        {t("cookies.settingsText")} <PolicyLink />
+      </p>
       <ul className="divide-y divide-gray-200 dark:divide-gray-700 border-t border-b border-gray-200 dark:border-gray-700">
         <li className="py-3">
           <div className="flex items-center justify-between gap-4">
@@ -101,7 +113,8 @@ export default function CookieConsent() {
                 purposes: new Intl.ListFormat(i18n.language).format(
                   CONSENT_CATEGORIES.map((category) => t(`cookies.categories.${category}.purpose`)),
                 ),
-              })}
+              })}{" "}
+              <PolicyLink />
             </p>
             <RefuseOrAccept />
             <Button fullWidth variant="outline" onClick={() => showConsentSettings(true)}>

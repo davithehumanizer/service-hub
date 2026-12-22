@@ -94,8 +94,6 @@
       "password": "Password",
       "confirmPassword": "Confirm password",
       "passwordMismatch": "Passwords don't match",
-      "agreeToPolicy": "I agree to the",
-      "privacyPolicy": "privacy policy",
       "submit": "Create account",
       "alreadyAccount": "Already have an account?",
       "loginHere": "Login here",
@@ -1805,7 +1803,7 @@
     }
   },
   "journeyPrompt": {
-    "saved": "This journey is saved on this device. Create an account to find it anywhere and follow your repairs.",
+    "saved": "This journey is kept in your browser and on our servers for 90 days. Create an account to find it anywhere and follow your repairs.",
     "savedUnlisted": "You entered a device that is not in our list, {{name}}. Create an account or sign in to add it to your devices and follow its repairs.",
     "createAccount": "Create an account",
     "signIn": "Sign in",
@@ -2601,8 +2599,8 @@
     },
     "passport": {
       "switch": "Public passport",
-      "isPublic": "Anyone with the QR code or the link can read its history, without costs, notes, documents or names.",
-      "isPrivate": "Its history stays with whoever holds it. Make it public to show it to a buyer.",
+      "isPublic": "Anyone with the QR code or the link can read its history, descriptions and photos included, without costs, notes, documents or names.",
+      "isPrivate": "Its history stays with whoever holds it. Make it public to show it to a buyer: its descriptions and photos will then be visible to everyone.",
       "copyLink": "Copy the link",
       "preview": "See it as the public does",
       "madePublic": "The passport is public",
@@ -2610,7 +2608,7 @@
       "toggleFailed": "The passport could not be changed",
       "offer": {
         "label": "Make its passport public",
-        "text": "A buyer who scans its label will read its history and repairs, without costs, notes, documents or names. You can make it private again at any time.",
+        "text": "A buyer who scans its label will read its history and repairs, descriptions and photos included, without costs, notes, documents or names. You can make it private again at any time.",
         "confirm": "Set as ready for sale"
       },
       "notFound": {
@@ -2776,6 +2774,187 @@
         "purpose": "show pictures hosted elsewhere",
         "text": "Tutorial pictures (iFixit, YouTube) and the default avatar (Unsplash). These sites receive your IP address. If you refuse, an icon replaces them."
       }
+    }
+  },
+  "legal": {
+    "links": {
+      "privacy": "Privacy",
+      "notice": "Legal notice"
+    },
+    "learnMore": "Learn more",
+    "privacy": {
+      "title": "Privacy policy",
+      "updated": "Updated on {{date}}",
+      "intro": "Service Hub helps people get their devices repaired, reused or recycled. This page says which data we process, why, for how long, who receives it and how to exercise your rights.",
+      "who": {
+        "title": "Who is responsible",
+        "text": "{{publisher}} is the controller of your data. For any question, or to exercise your rights, write to our data protection officer: <email>{{email}}</email>."
+      },
+      "data": {
+        "title": "What we process, and why",
+        "backups": "Backups, which contain this data, are kept for 30 days."
+      },
+      "labels": {
+        "data": "Data",
+        "purpose": "What for",
+        "basis": "Legal basis",
+        "kept": "How long"
+      },
+      "bases": {
+        "contract": "The service you ask for (contract)",
+        "legitimate": "Our legitimate interest",
+        "consent": "Your consent, which you can withdraw at any time"
+      },
+      "items": {
+        "account": {
+          "title": "Your account",
+          "data": "Email address, password (kept in a form that cannot be turned back into it), account type and language; if you give them, first name, last name, phone, address, city and country. With Google sign-in: your name, email address and profile picture.",
+          "purpose": "Signing you in, keeping your devices and journeys, writing to you about your account.",
+          "kept": "As long as the account exists. An account never confirmed is deleted after 30 days; so is an account unused for 2 years, after an email warning you 30 days before."
+        },
+        "repairer": {
+          "title": "Your repairer profile",
+          "data": "Business name, status, description, address, phone, website, VAT number and specialties.",
+          "purpose": "Presenting you, publicly, to people looking for a repairer.",
+          "kept": "As long as the profile or the account exists."
+        },
+        "journey": {
+          "title": "Your repair journeys",
+          "data": "The device, its fault and how you describe it, its condition, the solution chosen and, if you report the repair, its outcome.",
+          "purpose": "Guiding you, keeping your journey from one visit to the next, and producing statistics on repair.",
+          "kept": "Without an account, the journey is kept in your browser and on our servers for 90 days; with an account, as long as the account exists. A reported repair goes into the public statistics of the repair monitor, description included, without your name: do not write personal information in it."
+        },
+        "devices": {
+          "title": "Tracking your devices",
+          "data": "Your devices and their history: repairs, sales, donations, descriptions, photos, documents, costs and notes; your organization and its members, if you belong to one.",
+          "purpose": "Following the life of your devices, with your team, and showing it to a buyer if you decide to.",
+          "kept": "As long as the device or the account exists. A transferred device leaves with its history, without your costs, notes or documents. A public passport shows the history, descriptions and photos included, without costs, notes, documents or names."
+        },
+        "addresses": {
+          "title": "Addresses you give us",
+          "data": "The email address of the person you transfer a device to, or invite into your organization.",
+          "purpose": "Sending them the link, and making sure only their account can accept it.",
+          "kept": "30 days after their answer or the end of the link."
+        },
+        "organization": {
+          "title": "An organization request",
+          "data": "The organization's name, acronym, type, city, website and VAT number, and your message.",
+          "purpose": "Letting an administrator approve it.",
+          "kept": "Once approved, it becomes the organization. If declined, it is deleted after 12 months."
+        },
+        "photo": {
+          "title": "A photo to identify",
+          "data": "The photo of a device you take or choose.",
+          "purpose": "Recognising the device, with Google Gemini.",
+          "kept": "We do not keep it."
+        },
+        "alert": {
+          "title": "Tutorial alerts",
+          "data": "Your email address, and the device and faults you are interested in.",
+          "purpose": "Writing to you when a tutorial comes out.",
+          "kept": "12 months. To unsubscribe sooner, write to <email>{{email}}</email>."
+        },
+        "survey": {
+          "title": "Surveys",
+          "data": "Your answers.",
+          "purpose": "Improving the service.",
+          "kept": "Kept with no link to your account or your visit."
+        },
+        "contributions": {
+          "title": "Your contributions",
+          "data": "The devices, photos, repairers and tools you propose, and your reports.",
+          "purpose": "Completing the catalogue, the directory and the tools catalogue, once an administrator has checked them.",
+          "kept": "A published contribution stays, without your name if you delete your account. A report is deleted 12 months after it is handled."
+        },
+        "directory": {
+          "title": "The repairers directory",
+          "data": "The name, address, phone, email address and website of workshops and repairers, taken from public sources or proposed by our users.",
+          "purpose": "Helping everyone find a repairer near them.",
+          "kept": "As long as the business exists. To have a listing corrected or removed, write to <email>{{email}}</email>."
+        },
+        "logs": {
+          "title": "Technical logs",
+          "data": "IP address, browser, pages and actions requested, the account's email address, date and time.",
+          "purpose": "Running the site, protecting it and understanding failures.",
+          "kept": "6 months."
+        },
+        "recaptcha": {
+          "title": "Protection against bots",
+          "data": "Google reCAPTCHA examines your browser and how you use the page, on sign-in and sign-up only.",
+          "purpose": "Stopping bots from creating accounts or guessing passwords.",
+          "kept": "At Google, under its own rules."
+        },
+        "optional": {
+          "title": "What waits for your consent",
+          "data": "Audience measurement (pages viewed, a visit identifier erased when the tab closes), location, the information agent and pictures hosted elsewhere.",
+          "purpose": "See “Cookies and storage in your browser”, below.",
+          "kept": "Your choice: 6 months. Pages viewed: 6 months, like the logs."
+        }
+      },
+      "recipients": {
+        "title": "Who receives your data",
+        "intro": "Our teams and our host, {{host}}, in the European Union. Then, depending on what you use:",
+        "items": {
+          "google": "Google (United States): reCAPTCHA on sign-in and sign-up, analysis of photos to identify (Gemini), Google sign-in, YouTube videos.",
+          "agent": "Retorik, our information agent, and Microsoft Azure for its voice, in Western Europe, if you turn it on.",
+          "maps": "OpenStreetMap for the map tiles and, if you accept location, address lookup (Nominatim); geojs.io for an approximate position from your IP address; Photon (komoot) for the town you type.",
+          "images": "Icecat for the pictures of the device catalogue; iFixit, YouTube and Unsplash for tutorial pictures and the default avatar, if you accept external pictures.",
+          "agentFiles": "unpkg.com and raw.githack.com, where some of the agent's files come from.",
+          "users": "Other users, for what you make visible: repairer profile, public passport, published contributions, and your organization for its members."
+        },
+        "noSale": "We do not sell your data or use it for advertising."
+      },
+      "transfers": {
+        "title": "Outside the European Union",
+        "text": "Google is based in the United States; it takes part in the EU–US Data Privacy Framework, recognised by the European Commission. The other services outside the Union receive your IP address only if you accept them in the banner; OpenStreetMap, in the United Kingdom, a country recognised by the European Commission, provides the maps."
+      },
+      "rights": {
+        "title": "Your rights",
+        "text": "You can access your data, have it corrected or erased, receive a copy in a reusable format, have its use restricted, object to processing based on our legitimate interest, and withdraw a consent at any time, without effect on what was done before. In France, you can also say what becomes of your data after your death.",
+        "how": "Write to <email>{{email}}</email>: we answer within one month, and may ask you to prove your identity.",
+        "complaint": "If you believe your rights are not respected, you can complain to the <cnil>CNIL</cnil> or to the data protection authority of your country."
+      },
+      "storage": {
+        "title": "Cookies and storage in your browser",
+        "text": "Without your consent, the site keeps in your browser only what it needs: your session, your language, your theme, your journey in progress and your choice about cookies. Google reCAPTCHA, needed for account security, loads only on the sign-in and sign-up pages.",
+        "consent": "The rest waits for your consent, category by category: audience measurement, location, the information agent and external pictures. Your choice is kept for 6 months, then you are asked again. You can change it at any time."
+      },
+      "security": {
+        "title": "Security",
+        "text": "Passwords are kept in a form that cannot be turned back into them, links sent by email expire, and exchanges with the site are encrypted."
+      },
+      "changes": {
+        "title": "Changes",
+        "text": "The date at the top of this page is that of its latest version."
+      }
+    },
+    "notice": {
+      "title": "Legal notice",
+      "labels": {
+        "publisher": "Publisher",
+        "address": "Registered office",
+        "phone": "Phone",
+        "registration": "Registration",
+        "director": "Publication director",
+        "editor": "Editor in charge",
+        "contact": "Contact",
+        "host": "Host"
+      },
+      "project": "Service Hub is developed within the E6 project, co-funded by the European Union under the Interreg North-West Europe programme.",
+      "source": "Its code is free software, under the AGPL-3.0 licence: <repo>see the source code</repo>.",
+      "privacy": "For your personal data, see the <privacy>privacy policy</privacy>."
+    },
+    "notices": {
+      "account": "Your email address is used to manage your account and to write to you about it.",
+      "profile": "This information is optional and is not public.",
+      "alert": "We keep your address for 12 months, only to write to you about this.",
+      "survey": "Your answers are kept with no link to your account.",
+      "proposal": "Give only a business's professional contact details: they will be public.",
+      "invite": "We keep this address for up to 30 days after the answer or the end of the link, only for this invitation.",
+      "transfer": "We keep this address for up to 30 days after the answer or the end of the link, only for this transfer.",
+      "organization": "An administrator reads this request to approve it. If declined, it is deleted after 12 months.",
+      "declaration": "If you report the repair, this description will go into the public statistics, without your name. Do not write personal information in it.",
+      "history": "Descriptions and photos follow the device: its next holder will see them, and everyone will if its passport is public."
     }
   }
 }

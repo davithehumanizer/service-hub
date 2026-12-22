@@ -94,8 +94,6 @@
       "password": "Passwort",
       "confirmPassword": "Passwort bestätigen",
       "passwordMismatch": "Passwörter stimmen nicht überein",
-      "agreeToPolicy": "Ich stimme der",
-      "privacyPolicy": "Datenschutzrichtlinie zu",
       "submit": "Konto erstellen",
       "alreadyAccount": "Haben Sie bereits ein Konto?",
       "loginHere": "Hier anmelden",
@@ -1805,7 +1803,7 @@
     }
   },
   "journeyPrompt": {
-    "saved": "Ihr Verlauf ist auf diesem Gerät gespeichert. Erstellen Sie ein Konto, um ihn überall wiederzufinden und Ihre Reparaturen zu verfolgen.",
+    "saved": "Ihr Verlauf wird 90 Tage in diesem Browser und auf unseren Servern aufbewahrt. Erstellen Sie ein Konto, um ihn überall wiederzufinden und Ihre Reparaturen zu verfolgen.",
     "savedUnlisted": "Sie haben ein Gerät angegeben, das nicht in unserer Liste steht: {{name}}. Erstellen Sie ein Konto oder melden Sie sich an, um es Ihren Geräten hinzuzufügen und seine Reparaturen zu verfolgen.",
     "createAccount": "Konto erstellen",
     "signIn": "Anmelden",
@@ -2601,8 +2599,8 @@
     },
     "passport": {
       "switch": "Öffentlicher Pass",
-      "isPublic": "Wer den QR-Code oder den Link hat, kann seine Geschichte lesen, ohne Kosten, Notizen, Dokumente oder Namen.",
-      "isPrivate": "Seine Geschichte bleibt beim Besitzer. Machen Sie ihn öffentlich, um ihn einem Käufer zu zeigen.",
+      "isPublic": "Wer den QR-Code oder den Link hat, kann seine Geschichte lesen, Beschreibungen und Fotos inbegriffen, ohne Kosten, Notizen, Dokumente oder Namen.",
+      "isPrivate": "Seine Geschichte bleibt beim Besitzer. Machen Sie ihn öffentlich, um ihn einem Käufer zu zeigen: Seine Beschreibungen und Fotos werden dann für alle sichtbar.",
       "copyLink": "Link kopieren",
       "preview": "Wie die Öffentlichkeit ansehen",
       "madePublic": "Der Pass ist öffentlich",
@@ -2610,7 +2608,7 @@
       "toggleFailed": "Der Pass konnte nicht geändert werden",
       "offer": {
         "label": "Seinen Pass öffentlich machen",
-        "text": "Ein Käufer, der sein Etikett scannt, liest seine Geschichte und Reparaturen, ohne Kosten, Notizen, Dokumente oder Namen. Sie können ihn jederzeit wieder privat machen.",
+        "text": "Ein Käufer, der sein Etikett scannt, liest seine Geschichte und Reparaturen, Beschreibungen und Fotos inbegriffen, ohne Kosten, Notizen, Dokumente oder Namen. Sie können ihn jederzeit wieder privat machen.",
         "confirm": "Auf verkaufsbereit setzen"
       },
       "notFound": {
@@ -2776,6 +2774,187 @@
         "purpose": "anderswo gehostete Bilder anzuzeigen",
         "text": "Bilder der Anleitungen (iFixit, YouTube) und der Standard-Avatar (Unsplash). Diese Websites erhalten Ihre IP-Adresse. Wenn Sie ablehnen, ersetzt sie ein Symbol."
       }
+    }
+  },
+  "legal": {
+    "links": {
+      "privacy": "Datenschutz",
+      "notice": "Impressum"
+    },
+    "learnMore": "Mehr erfahren",
+    "privacy": {
+      "title": "Datenschutzerklärung",
+      "updated": "Aktualisiert am {{date}}",
+      "intro": "Service Hub hilft, Geräte reparieren, wiederverwenden oder recyceln zu lassen. Diese Seite sagt, welche Daten wir verarbeiten, warum, wie lange, wer sie erhält und wie Sie Ihre Rechte ausüben.",
+      "who": {
+        "title": "Wer verantwortlich ist",
+        "text": "{{publisher}} ist für die Verarbeitung Ihrer Daten verantwortlich. Bei Fragen oder um Ihre Rechte auszuüben, schreiben Sie unserem Datenschutzbeauftragten: <email>{{email}}</email>."
+      },
+      "data": {
+        "title": "Was wir verarbeiten, und warum",
+        "backups": "Sicherungskopien, die diese Daten enthalten, werden 30 Tage aufbewahrt."
+      },
+      "labels": {
+        "data": "Daten",
+        "purpose": "Wozu",
+        "basis": "Rechtsgrundlage",
+        "kept": "Wie lange"
+      },
+      "bases": {
+        "contract": "Der Dienst, den Sie anfordern (Vertrag)",
+        "legitimate": "Unser berechtigtes Interesse",
+        "consent": "Ihre Einwilligung, die Sie jederzeit widerrufen können"
+      },
+      "items": {
+        "account": {
+          "title": "Ihr Konto",
+          "data": "E-Mail-Adresse, Passwort (in einer Form gespeichert, aus der es sich nicht zurückgewinnen lässt), Kontotyp und Sprache; falls Sie sie angeben, Vorname, Nachname, Telefon, Adresse, Stadt und Land. Bei Anmeldung mit Google: Ihr Name, Ihre E-Mail-Adresse und Ihr Profilbild.",
+          "purpose": "Sie anmelden, Ihre Geräte und Verläufe aufbewahren, Ihnen zu Ihrem Konto schreiben.",
+          "kept": "Solange das Konto besteht. Ein nie bestätigtes Konto wird nach 30 Tagen gelöscht; ein Konto, das 2 Jahre nicht genutzt wurde, ebenfalls, nach einer E-Mail, die Sie 30 Tage vorher warnt."
+        },
+        "repairer": {
+          "title": "Ihr Profil als Reparaturbetrieb",
+          "data": "Firmenname, Status, Beschreibung, Adresse, Telefon, Website, USt-IdNr. und Fachgebiete.",
+          "purpose": "Sie öffentlich Menschen vorstellen, die einen Reparaturbetrieb suchen.",
+          "kept": "Solange das Profil oder das Konto besteht."
+        },
+        "journey": {
+          "title": "Ihre Reparaturverläufe",
+          "data": "Das Gerät, sein Defekt und wie Sie ihn beschreiben, sein Zustand, die gewählte Lösung und, wenn Sie die Reparatur melden, ihr Ergebnis.",
+          "purpose": "Sie anleiten, Ihren Verlauf von einem Besuch zum nächsten behalten und Statistiken zur Reparatur erstellen.",
+          "kept": "Ohne Konto wird der Verlauf 90 Tage in Ihrem Browser und auf unseren Servern aufbewahrt; mit Konto, solange das Konto besteht. Eine gemeldete Reparatur fließt samt Beschreibung, ohne Ihren Namen, in die öffentliche Statistik des Reparaturmonitors ein: Schreiben Sie keine persönlichen Angaben hinein."
+        },
+        "devices": {
+          "title": "Die Verfolgung Ihrer Geräte",
+          "data": "Ihre Geräte und ihre Geschichte: Reparaturen, Verkäufe, Spenden, Beschreibungen, Fotos, Dokumente, Kosten und Notizen; Ihre Organisation und ihre Mitglieder, wenn Sie dazugehören.",
+          "purpose": "Das Leben Ihrer Geräte verfolgen, mit Ihrem Team, und es einem Käufer zeigen, wenn Sie das möchten.",
+          "kept": "Solange das Gerät oder das Konto besteht. Ein übertragenes Gerät geht mit seiner Geschichte, ohne Ihre Kosten, Notizen oder Dokumente. Ein öffentlicher Pass zeigt die Geschichte, Beschreibungen und Fotos inbegriffen, ohne Kosten, Notizen, Dokumente oder Namen."
+        },
+        "addresses": {
+          "title": "Adressen, die Sie uns anvertrauen",
+          "data": "Die E-Mail-Adresse der Person, der Sie ein Gerät übertragen oder die Sie in Ihre Organisation einladen.",
+          "purpose": "Ihr den Link senden und sicherstellen, dass nur ihr Konto ihn annehmen kann.",
+          "kept": "30 Tage nach ihrer Antwort oder dem Ende des Links."
+        },
+        "organization": {
+          "title": "Ein Antrag auf eine Organisation",
+          "data": "Name, Kürzel, Art, Stadt, Website und USt-IdNr. der Organisation sowie Ihre Nachricht.",
+          "purpose": "Damit ein Administrator ihn genehmigen kann.",
+          "kept": "Genehmigt wird er zur Organisation. Abgelehnt wird er nach 12 Monaten gelöscht."
+        },
+        "photo": {
+          "title": "Ein Foto zur Erkennung",
+          "data": "Das Foto eines Geräts, das Sie aufnehmen oder auswählen.",
+          "purpose": "Das Gerät erkennen, mit Google Gemini.",
+          "kept": "Wir speichern es nicht."
+        },
+        "alert": {
+          "title": "Tutorial-Benachrichtigungen",
+          "data": "Ihre E-Mail-Adresse sowie das Gerät und die Defekte, die Sie interessieren.",
+          "purpose": "Ihnen schreiben, wenn ein Tutorial erscheint.",
+          "kept": "12 Monate. Um sich vorher abzumelden, schreiben Sie an <email>{{email}}</email>."
+        },
+        "survey": {
+          "title": "Umfragen",
+          "data": "Ihre Antworten.",
+          "purpose": "Den Dienst verbessern.",
+          "kept": "Ohne Verbindung zu Ihrem Konto oder Ihrem Besuch gespeichert."
+        },
+        "contributions": {
+          "title": "Ihre Beiträge",
+          "data": "Die Geräte, Fotos, Reparaturbetriebe und Werkzeuge, die Sie vorschlagen, und Ihre Meldungen.",
+          "purpose": "Den Katalog, das Verzeichnis und den Werkzeugkatalog ergänzen, nach Prüfung durch einen Administrator.",
+          "kept": "Ein veröffentlichter Beitrag bleibt, ohne Ihren Namen, wenn Sie Ihr Konto löschen. Eine bearbeitete Meldung wird nach 12 Monaten gelöscht."
+        },
+        "directory": {
+          "title": "Das Verzeichnis der Reparaturbetriebe",
+          "data": "Name, Adresse, Telefon, E-Mail-Adresse und Website von Werkstätten und Reparaturbetrieben, aus öffentlichen Quellen übernommen oder von unseren Nutzern vorgeschlagen.",
+          "purpose": "Allen helfen, einen Reparaturbetrieb in ihrer Nähe zu finden.",
+          "kept": "Solange die Tätigkeit besteht. Um einen Eintrag berichtigen oder entfernen zu lassen, schreiben Sie an <email>{{email}}</email>."
+        },
+        "logs": {
+          "title": "Technische Protokolle",
+          "data": "IP-Adresse, Browser, aufgerufene Seiten und Aktionen, E-Mail-Adresse des Kontos, Datum und Uhrzeit.",
+          "purpose": "Die Website betreiben, schützen und Störungen verstehen.",
+          "kept": "6 Monate."
+        },
+        "recaptcha": {
+          "title": "Schutz vor Bots",
+          "data": "Google reCAPTCHA prüft Ihren Browser und Ihre Nutzung der Seite, nur bei Anmeldung und Registrierung.",
+          "purpose": "Verhindern, dass Bots Konten anlegen oder Passwörter erraten.",
+          "kept": "Bei Google, nach dessen eigenen Regeln."
+        },
+        "optional": {
+          "title": "Was auf Ihre Einwilligung wartet",
+          "data": "Reichweitenmessung (aufgerufene Seiten, eine Besuchskennung, die beim Schließen des Tabs gelöscht wird), Standort, Informationsagent und anderswo gehostete Bilder.",
+          "purpose": "Siehe „Cookies und Speicher in Ihrem Browser“, weiter unten.",
+          "kept": "Ihre Auswahl: 6 Monate. Aufgerufene Seiten: 6 Monate, wie die Protokolle."
+        }
+      },
+      "recipients": {
+        "title": "Wer Ihre Daten erhält",
+        "intro": "Unsere Teams und unser Hoster, {{host}}, in der Europäischen Union. Dann, je nachdem, was Sie nutzen:",
+        "items": {
+          "google": "Google (Vereinigte Staaten): reCAPTCHA bei Anmeldung und Registrierung, Analyse von Fotos zur Erkennung (Gemini), Anmeldung mit Google, YouTube-Videos.",
+          "agent": "Retorik, unser Informationsagent, und Microsoft Azure für seine Stimme, in Westeuropa, wenn Sie ihn einschalten.",
+          "maps": "OpenStreetMap für die Kartenkacheln und, wenn Sie den Standort akzeptieren, die Adresssuche (Nominatim); geojs.io für eine ungefähre Position aus Ihrer IP-Adresse; Photon (komoot) für den Ort, den Sie eingeben.",
+          "images": "Icecat für die Bilder des Gerätekatalogs; iFixit, YouTube und Unsplash für die Bilder der Anleitungen und den Standard-Avatar, wenn Sie externe Bilder akzeptieren.",
+          "agentFiles": "unpkg.com und raw.githack.com, von denen einige Dateien des Agenten stammen.",
+          "users": "Andere Nutzer, für das, was Sie sichtbar machen: Profil als Reparaturbetrieb, öffentlicher Pass, veröffentlichte Beiträge, und Ihre Organisation für ihre Mitglieder."
+        },
+        "noSale": "Wir verkaufen Ihre Daten nicht und nutzen sie nicht für Werbung."
+      },
+      "transfers": {
+        "title": "Außerhalb der Europäischen Union",
+        "text": "Google hat seinen Sitz in den Vereinigten Staaten; es nimmt am EU-US-Datenschutzrahmen teil, den die Europäische Kommission anerkennt. Die anderen Dienste außerhalb der Union erhalten Ihre IP-Adresse nur, wenn Sie sie im Banner akzeptieren; OpenStreetMap im Vereinigten Königreich, einem von der Europäischen Kommission anerkannten Land, liefert die Karten."
+      },
+      "rights": {
+        "title": "Ihre Rechte",
+        "text": "Sie können Auskunft über Ihre Daten verlangen, sie berichtigen oder löschen lassen, eine Kopie in einem wiederverwendbaren Format erhalten, ihre Verarbeitung einschränken lassen, einer Verarbeitung auf Grundlage unseres berechtigten Interesses widersprechen und eine Einwilligung jederzeit widerrufen, ohne Wirkung auf das, was vorher geschah. In Frankreich können Sie außerdem festlegen, was nach Ihrem Tod mit Ihren Daten geschieht.",
+        "how": "Schreiben Sie an <email>{{email}}</email>: Wir antworten innerhalb eines Monats und können Sie bitten, Ihre Identität nachzuweisen.",
+        "complaint": "Wenn Sie meinen, dass Ihre Rechte nicht gewahrt werden, können Sie sich an die <cnil>CNIL</cnil> oder an die Datenschutzbehörde Ihres Landes wenden."
+      },
+      "storage": {
+        "title": "Cookies und Speicher in Ihrem Browser",
+        "text": "Ohne Ihre Einwilligung speichert die Website in Ihrem Browser nur, was sie braucht: Ihre Sitzung, Ihre Sprache, Ihr Design, Ihren laufenden Verlauf und Ihre Auswahl zu Cookies. Google reCAPTCHA, nötig für die Sicherheit der Konten, wird nur auf den Seiten für Anmeldung und Registrierung geladen.",
+        "consent": "Der Rest wartet auf Ihre Einwilligung, Kategorie für Kategorie: Reichweitenmessung, Standort, Informationsagent und externe Bilder. Ihre Auswahl wird 6 Monate gespeichert, danach werden Sie erneut gefragt. Sie können sie jederzeit ändern."
+      },
+      "security": {
+        "title": "Sicherheit",
+        "text": "Passwörter werden in einer Form gespeichert, aus der sie sich nicht zurückgewinnen lassen, per E-Mail gesendete Links laufen ab, und der Austausch mit der Website ist verschlüsselt."
+      },
+      "changes": {
+        "title": "Änderungen",
+        "text": "Das Datum oben auf dieser Seite ist das ihrer letzten Fassung."
+      }
+    },
+    "notice": {
+      "title": "Impressum",
+      "labels": {
+        "publisher": "Herausgeber",
+        "address": "Sitz",
+        "phone": "Telefon",
+        "registration": "Registereintrag",
+        "director": "Verantwortlich für den Inhalt",
+        "editor": "Verantwortlich für die Redaktion",
+        "contact": "Kontakt",
+        "host": "Hoster"
+      },
+      "project": "Service Hub wird im Rahmen des Projekts E6 entwickelt, kofinanziert von der Europäischen Union im Rahmen des Programms Interreg Nordwesteuropa.",
+      "source": "Sein Code ist freie Software unter der Lizenz AGPL-3.0: <repo>Quellcode ansehen</repo>.",
+      "privacy": "Zu Ihren personenbezogenen Daten siehe die <privacy>Datenschutzerklärung</privacy>."
+    },
+    "notices": {
+      "account": "Ihre E-Mail-Adresse dient dazu, Ihr Konto zu verwalten und Ihnen dazu zu schreiben.",
+      "profile": "Diese Angaben sind freiwillig und nicht öffentlich.",
+      "alert": "Wir bewahren Ihre Adresse 12 Monate auf, nur um Ihnen dazu zu schreiben.",
+      "survey": "Ihre Antworten werden ohne Verbindung zu Ihrem Konto gespeichert.",
+      "proposal": "Geben Sie nur die geschäftlichen Kontaktdaten eines Betriebs an: Sie werden öffentlich.",
+      "invite": "Wir bewahren diese Adresse bis 30 Tage nach der Antwort oder dem Ende des Links auf, nur für diese Einladung.",
+      "transfer": "Wir bewahren diese Adresse bis 30 Tage nach der Antwort oder dem Ende des Links auf, nur für diese Übertragung.",
+      "organization": "Ein Administrator liest diesen Antrag, um ihn zu genehmigen. Abgelehnt wird er nach 12 Monaten gelöscht.",
+      "declaration": "Wenn Sie die Reparatur melden, fließt diese Beschreibung ohne Ihren Namen in die öffentliche Statistik ein. Schreiben Sie keine persönlichen Angaben hinein.",
+      "history": "Beschreibungen und Fotos folgen dem Gerät: Der nächste Besitzer sieht sie, und alle, wenn sein Pass öffentlich ist."
     }
   }
 }

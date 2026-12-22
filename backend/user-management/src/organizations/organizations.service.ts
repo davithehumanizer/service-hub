@@ -419,6 +419,7 @@ export class OrganizationsService {
         code: transfer.code,
         url: link,
       }),
+      language: transfer.locale,
     });
     return { emailSent, link };
   }
@@ -468,6 +469,7 @@ export class OrganizationsService {
             role: saved.role,
             url: link,
           }),
+          language: locale,
         })
       : false;
     return { invitation: this.invitationView(saved), emailSent, link };

@@ -12,6 +12,7 @@ import {
 } from "../../services/organizationService";
 import { organizationError, suggestCode } from "./organizationLabels";
 import { CARD, formatDay } from "./trackingLabels";
+import { DataNotice } from "../LegalLinks";
 
 const CODE = /^[A-Z0-9]{2,6}$/;
 
@@ -306,6 +307,7 @@ const OrganizationRequestPanel = () => {
           autosize
           minRows={3}
         />
+        <DataNotice text={t("legal.notices.organization")} className="sm:col-span-6" />
         <div className="sm:col-span-6 flex justify-end">
           <Button type="submit" loading={busy} disabled={codeStatus === "checking"}>
             {t("tracking.organization.request.send")}

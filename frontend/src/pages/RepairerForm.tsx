@@ -19,6 +19,7 @@ import {
   deviceTypeOptions,
   partnerTypeLabel,
 } from "../components/Repairers/repairerFields";
+import { DataNotice } from "../components/LegalLinks";
 
 type Form = Omit<RepairerProposal, "latitude" | "longitude"> & {
   latitude: number | null;
@@ -347,6 +348,7 @@ const RepairerForm: React.FC = () => {
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
           {t(admin ? "repairerForm.introAdmin" : published ? "repairerForm.introPublished" : "repairerForm.intro")}
         </p>
+        <DataNotice text={t("legal.notices.proposal")} className="mt-1" />
         {waitingChange && !admin && (
           <p className="mt-2 text-sm text-yellow-700 dark:text-yellow-300">{t("repairerForm.pendingChange")}</p>
         )}

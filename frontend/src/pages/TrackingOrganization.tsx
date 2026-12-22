@@ -19,6 +19,7 @@ import InvitationLinkModal from "../components/Tracking/InvitationLinkModal";
 import OrganizationRequestPanel from "../components/Tracking/OrganizationRequestPanel";
 import { memberName, organizationError } from "../components/Tracking/organizationLabels";
 import { CARD, formatDay } from "../components/Tracking/trackingLabels";
+import { DataNotice } from "../components/LegalLinks";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -254,6 +255,7 @@ const TrackingOrganization = () => {
             </Button>
           </form>
           <p className="text-xs text-gray-500 dark:text-gray-400">{t("tracking.organization.invite.terms")}</p>
+          <DataNotice text={t("legal.notices.invite")} />
 
           {invitations.length > 0 && (
             <div className="pt-2">

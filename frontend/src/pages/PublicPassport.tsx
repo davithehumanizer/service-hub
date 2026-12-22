@@ -17,7 +17,7 @@ import {
   journeyTitle,
 } from "../components/Tracking/trackingLabels";
 import { returnToSearch } from "../utils/returnTo";
-import { ManageCookiesButton } from "../components/CookieConsent";
+import { LegalLinks } from "../components/LegalLinks";
 
 const LANGUAGE_OPTIONS = [
   { value: "en", label: "EN" },
@@ -133,9 +133,7 @@ const PublicPassport = () => {
             </Button>
           </div>
         )}
-        <p className="text-xs text-center text-gray-500 dark:text-gray-400">
-          <ManageCookiesButton />
-        </p>
+        <LegalLinks className="text-center" />
       </main>
     </div>
   );

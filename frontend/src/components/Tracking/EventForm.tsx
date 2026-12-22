@@ -19,6 +19,7 @@ import {
 } from "../../services/trackingService";
 import { EVENT_ICONS, STATUS_COLORS, formatDuration, todayLocal } from "./trackingLabels";
 import { DocumentTile, LocalFileTile, PhotoTile, RemoveFileButton } from "./Attachments";
+import { DataNotice } from "../LegalLinks";
 
 type Props = {
   code: string;
@@ -638,6 +639,7 @@ const EventForm = ({ code, status, event, onClose, onSaved, passport }: Props) =
           maxLength={255}
           onChange={(e) => setDescription(e.currentTarget.value)}
         />
+        <DataNotice text={t("legal.notices.history")} />
 
         <div>
           <p id={whenId} className={`mb-2 ${HEADING}`}>

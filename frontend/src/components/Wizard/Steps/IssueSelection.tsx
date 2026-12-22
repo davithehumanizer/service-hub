@@ -10,6 +10,7 @@ import {
   setAllowNextStep,
 } from "../../../stores/repairWorkflowSlice";
 import { Select, Textarea } from "@mantine/core";
+import { DataNotice } from "../../LegalLinks";
 import {
   IssueCategory,
   ISSUE_DURATION_OPTIONS,
@@ -156,6 +157,7 @@ export default function IssueSelection() {
             value={issueDescription}
             onChange={(e) => dispatch(setIssueDescription(e.target.value))}
           />
+          <DataNotice text={t('legal.notices.declaration')} className="mt-2" />
         </div>
 
         <div>

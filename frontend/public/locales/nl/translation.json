@@ -94,8 +94,6 @@
       "password": "Wachtwoord",
       "confirmPassword": "Wachtwoord bevestigen",
       "passwordMismatch": "Wachtwoorden komen niet overeen",
-      "agreeToPolicy": "Ik ga akkoord met het",
-      "privacyPolicy": "privacybeleid",
       "submit": "Account aanmaken",
       "alreadyAccount": "Heeft u al een account?",
       "loginHere": "Log hier in",
@@ -1805,7 +1803,7 @@
     }
   },
   "journeyPrompt": {
-    "saved": "Uw traject is op dit apparaat opgeslagen. Maak een account aan om het overal terug te vinden en uw reparaties te volgen.",
+    "saved": "Uw traject wordt 90 dagen bewaard in deze browser en op onze servers. Maak een account aan om het overal terug te vinden en uw reparaties te volgen.",
     "savedUnlisted": "U hebt een apparaat ingevoerd dat niet in onze lijst staat, {{name}}. Maak een account aan of log in om het aan uw apparaten toe te voegen en de reparaties ervan te volgen.",
     "createAccount": "Account aanmaken",
     "signIn": "Inloggen",
@@ -2601,8 +2599,8 @@
     },
     "passport": {
       "switch": "Openbaar paspoort",
-      "isPublic": "Iedereen met de QR-code of de link kan de geschiedenis lezen, zonder kosten, notities, documenten of namen.",
-      "isPrivate": "De geschiedenis blijft bij wie het bezit. Maak het openbaar om het aan een koper te tonen.",
+      "isPublic": "Iedereen met de QR-code of de link kan de geschiedenis lezen, beschrijvingen en foto's inbegrepen, zonder kosten, notities, documenten of namen.",
+      "isPrivate": "De geschiedenis blijft bij wie het bezit. Maak het openbaar om het aan een koper te tonen: de beschrijvingen en foto's worden dan voor iedereen zichtbaar.",
       "copyLink": "Link kopiëren",
       "preview": "Bekijken zoals het publiek",
       "madePublic": "Het paspoort is openbaar",
@@ -2610,7 +2608,7 @@
       "toggleFailed": "Het paspoort kon niet worden gewijzigd",
       "offer": {
         "label": "Het paspoort openbaar maken",
-        "text": "Een koper die het etiket scant, leest de geschiedenis en de reparaties, zonder kosten, notities, documenten of namen. U kunt het op elk moment weer privé maken.",
+        "text": "Een koper die het etiket scant, leest de geschiedenis en de reparaties, beschrijvingen en foto's inbegrepen, zonder kosten, notities, documenten of namen. U kunt het op elk moment weer privé maken.",
         "confirm": "Klaar voor verkoop zetten"
       },
       "notFound": {
@@ -2776,6 +2774,187 @@
         "purpose": "elders gehoste afbeeldingen te tonen",
         "text": "Afbeeldingen bij handleidingen (iFixit, YouTube) en de standaardavatar (Unsplash). Deze sites ontvangen uw IP-adres. Als u weigert, komt er een pictogram in de plaats."
       }
+    }
+  },
+  "legal": {
+    "links": {
+      "privacy": "Privacy",
+      "notice": "Juridische informatie"
+    },
+    "learnMore": "Meer weten",
+    "privacy": {
+      "title": "Privacybeleid",
+      "updated": "Bijgewerkt op {{date}}",
+      "intro": "Service Hub helpt om apparaten te laten herstellen, hergebruiken of recyclen. Deze pagina zegt welke gegevens we verwerken, waarom, hoe lang, wie ze ontvangt en hoe u uw rechten uitoefent.",
+      "who": {
+        "title": "Wie is verantwoordelijk",
+        "text": "{{publisher}} is verwerkingsverantwoordelijke voor uw gegevens. Voor elke vraag, of om uw rechten uit te oefenen, schrijft u naar onze functionaris voor gegevensbescherming: <email>{{email}}</email>."
+      },
+      "data": {
+        "title": "Wat we verwerken, en waarom",
+        "backups": "Back-ups, die deze gegevens bevatten, worden 30 dagen bewaard."
+      },
+      "labels": {
+        "data": "Gegevens",
+        "purpose": "Waarvoor",
+        "basis": "Rechtsgrond",
+        "kept": "Hoe lang"
+      },
+      "bases": {
+        "contract": "De dienst die u vraagt (overeenkomst)",
+        "legitimate": "Ons gerechtvaardigd belang",
+        "consent": "Uw toestemming, die u op elk moment kunt intrekken"
+      },
+      "items": {
+        "account": {
+          "title": "Uw account",
+          "data": "E-mailadres, wachtwoord (bewaard in een vorm waaruit het niet terug te halen is), accounttype en taal; als u ze geeft, voornaam, achternaam, telefoon, adres, stad en land. Met aanmelden via Google: uw naam, e-mailadres en profielfoto.",
+          "purpose": "U aanmelden, uw apparaten en trajecten bewaren, u schrijven over uw account.",
+          "kept": "Zolang het account bestaat. Een nooit bevestigd account wordt na 30 dagen verwijderd; een account dat 2 jaar niet gebruikt werd ook, na een e-mail die u 30 dagen vooraf verwittigt."
+        },
+        "repairer": {
+          "title": "Uw herstellersprofiel",
+          "data": "Handelsnaam, statuut, beschrijving, adres, telefoon, website, btw-nummer en specialiteiten.",
+          "purpose": "U openbaar voorstellen aan wie een hersteller zoekt.",
+          "kept": "Zolang het profiel of het account bestaat."
+        },
+        "journey": {
+          "title": "Uw reparatietrajecten",
+          "data": "Het apparaat, de storing en hoe u ze beschrijft, de staat, de gekozen oplossing en, als u de reparatie meldt, het resultaat.",
+          "purpose": "U begeleiden, uw traject van het ene bezoek naar het andere bewaren, en statistieken over reparatie opstellen.",
+          "kept": "Zonder account wordt het traject 90 dagen bewaard in uw browser en op onze servers; met een account, zolang het account bestaat. Een gemelde reparatie komt in de openbare statistieken van de reparatiemonitor, beschrijving inbegrepen, zonder uw naam: schrijf er geen persoonlijke gegevens in."
+        },
+        "devices": {
+          "title": "Het volgen van uw toestellen",
+          "data": "Uw toestellen en hun geschiedenis: reparaties, verkopen, schenkingen, beschrijvingen, foto's, documenten, kosten en notities; uw organisatie en haar leden, als u er deel van uitmaakt.",
+          "purpose": "Het leven van uw toestellen volgen, met uw team, en het aan een koper tonen als u dat beslist.",
+          "kept": "Zolang het toestel of het account bestaat. Een overgedragen toestel vertrekt met zijn geschiedenis, zonder uw kosten, notities of documenten. Een openbaar paspoort toont de geschiedenis, beschrijvingen en foto's inbegrepen, zonder kosten, notities, documenten of namen."
+        },
+        "addresses": {
+          "title": "Adressen die u ons toevertrouwt",
+          "data": "Het e-mailadres van de persoon aan wie u een toestel overdraagt, of die u in uw organisatie uitnodigt.",
+          "purpose": "Die persoon de link sturen, en nagaan dat alleen haar account hem kan aanvaarden.",
+          "kept": "30 dagen na het antwoord of het einde van de link."
+        },
+        "organization": {
+          "title": "Een aanvraag voor een organisatie",
+          "data": "De naam, het acroniem, het type, de stad, de website en het btw-nummer van de organisatie, en uw bericht.",
+          "purpose": "Een beheerder ze laten goedkeuren.",
+          "kept": "Goedgekeurd wordt ze de organisatie. Geweigerd wordt ze na 12 maanden gewist."
+        },
+        "photo": {
+          "title": "Een foto om te herkennen",
+          "data": "De foto van een apparaat die u neemt of kiest.",
+          "purpose": "Het apparaat herkennen, met Google Gemini.",
+          "kept": "Wij bewaren hem niet."
+        },
+        "alert": {
+          "title": "Tutorialmeldingen",
+          "data": "Uw e-mailadres, en het apparaat en de storingen die u interesseren.",
+          "purpose": "U schrijven wanneer een tutorial verschijnt.",
+          "kept": "12 maanden. Om u eerder uit te schrijven, schrijft u naar <email>{{email}}</email>."
+        },
+        "survey": {
+          "title": "Enquêtes",
+          "data": "Uw antwoorden.",
+          "purpose": "De dienst verbeteren.",
+          "kept": "Bewaard zonder band met uw account of uw bezoek."
+        },
+        "contributions": {
+          "title": "Uw bijdragen",
+          "data": "De apparaten, foto's, herstellers en tools die u voorstelt, en uw meldingen.",
+          "purpose": "De catalogus, de gids en de catalogus van tools aanvullen, na controle door een beheerder.",
+          "kept": "Een gepubliceerde bijdrage blijft, zonder uw naam als u uw account verwijdert. Een behandelde melding wordt na 12 maanden gewist."
+        },
+        "directory": {
+          "title": "De gids van herstellers",
+          "data": "De naam, het adres, de telefoon, het e-mailadres en de website van werkplaatsen en herstellers, overgenomen uit openbare bronnen of voorgesteld door onze gebruikers.",
+          "purpose": "Iedereen helpen een hersteller in de buurt te vinden.",
+          "kept": "Zolang de activiteit bestaat. Om een vermelding te laten verbeteren of verwijderen, schrijft u naar <email>{{email}}</email>."
+        },
+        "logs": {
+          "title": "Technische logboeken",
+          "data": "IP-adres, browser, gevraagde pagina's en handelingen, e-mailadres van het account, datum en uur.",
+          "purpose": "De site laten werken, beschermen en storingen begrijpen.",
+          "kept": "6 maanden."
+        },
+        "recaptcha": {
+          "title": "Bescherming tegen robots",
+          "data": "Google reCAPTCHA onderzoekt uw browser en uw gebruik van de pagina, alleen bij aanmelden en registreren.",
+          "purpose": "Verhinderen dat robots accounts aanmaken of wachtwoorden raden.",
+          "kept": "Bij Google, volgens zijn eigen regels."
+        },
+        "optional": {
+          "title": "Wat op uw toestemming wacht",
+          "data": "Bezoekersmeting (bekeken pagina's, een bezoekskenmerk dat gewist wordt als het tabblad sluit), locatie, de informatieagent en elders gehoste afbeeldingen.",
+          "purpose": "Zie ‘Cookies en opslag in uw browser’, verderop.",
+          "kept": "Uw keuze: 6 maanden. Bekeken pagina's: 6 maanden, zoals de logboeken."
+        }
+      },
+      "recipients": {
+        "title": "Wie uw gegevens ontvangt",
+        "intro": "Onze teams en onze hostingprovider, {{host}}, in de Europese Unie. Daarna, afhankelijk van wat u gebruikt:",
+        "items": {
+          "google": "Google (Verenigde Staten): reCAPTCHA bij aanmelden en registreren, analyse van foto's om te herkennen (Gemini), aanmelden via Google, YouTube-video's.",
+          "agent": "Retorik, onze informatieagent, en Microsoft Azure voor zijn stem, in West-Europa, als u hem inschakelt.",
+          "maps": "OpenStreetMap voor de kaarten en, als u locatie aanvaardt, het opzoeken van adressen (Nominatim); geojs.io voor een benaderende positie op basis van uw IP-adres; Photon (komoot) voor de stad die u intypt.",
+          "images": "Icecat voor de afbeeldingen van de apparatencatalogus; iFixit, YouTube en Unsplash voor de afbeeldingen van tutorials en de standaardavatar, als u externe afbeeldingen aanvaardt.",
+          "agentFiles": "unpkg.com en raw.githack.com, waar sommige bestanden van de agent vandaan komen.",
+          "users": "Andere gebruikers, voor wat u zichtbaar maakt: herstellersprofiel, openbaar paspoort, gepubliceerde bijdragen, en uw organisatie voor haar leden."
+        },
+        "noSale": "Wij verkopen uw gegevens niet en gebruiken ze niet voor reclame."
+      },
+      "transfers": {
+        "title": "Buiten de Europese Unie",
+        "text": "Google is gevestigd in de Verenigde Staten; het neemt deel aan het EU-VS-kader voor gegevensbescherming, erkend door de Europese Commissie. De andere diensten buiten de Unie ontvangen uw IP-adres alleen als u ze in de banner aanvaardt; OpenStreetMap, in het Verenigd Koninkrijk, een land erkend door de Europese Commissie, levert de kaarten."
+      },
+      "rights": {
+        "title": "Uw rechten",
+        "text": "U kunt uw gegevens inzien, laten verbeteren of wissen, er een kopie van krijgen in een herbruikbaar formaat, het gebruik ervan laten beperken, bezwaar maken tegen een verwerking op basis van ons gerechtvaardigd belang, en een toestemming op elk moment intrekken, zonder gevolg voor wat eerder gebeurde. In Frankrijk kunt u ook bepalen wat er na uw overlijden met uw gegevens gebeurt.",
+        "how": "Schrijf naar <email>{{email}}</email>: we antwoorden binnen een maand en kunnen u vragen uw identiteit te bewijzen.",
+        "complaint": "Als u vindt dat uw rechten niet gerespecteerd worden, kunt u terecht bij de <cnil>CNIL</cnil> of bij de gegevensbeschermingsautoriteit van uw land."
+      },
+      "storage": {
+        "title": "Cookies en opslag in uw browser",
+        "text": "Zonder uw toestemming bewaart de site in uw browser alleen wat hij nodig heeft: uw sessie, uw taal, uw thema, uw lopende traject en uw keuze over cookies. Google reCAPTCHA, nodig voor de beveiliging van accounts, laadt alleen op de pagina's om aan te melden en te registreren.",
+        "consent": "De rest wacht op uw toestemming, categorie per categorie: bezoekersmeting, locatie, informatieagent en externe afbeeldingen. Uw keuze wordt 6 maanden bewaard, daarna wordt het u opnieuw gevraagd. U kunt ze op elk moment wijzigen."
+      },
+      "security": {
+        "title": "Beveiliging",
+        "text": "Wachtwoorden worden bewaard in een vorm waaruit ze niet terug te halen zijn, links die per e-mail verstuurd worden verlopen, en de uitwisselingen met de site zijn versleuteld."
+      },
+      "changes": {
+        "title": "Wijzigingen",
+        "text": "De datum bovenaan deze pagina is die van de laatste versie."
+      }
+    },
+    "notice": {
+      "title": "Juridische informatie",
+      "labels": {
+        "publisher": "Uitgever",
+        "address": "Maatschappelijke zetel",
+        "phone": "Telefoon",
+        "registration": "Inschrijving",
+        "director": "Verantwoordelijke uitgever",
+        "editor": "Verantwoordelijke voor de redactie",
+        "contact": "Contact",
+        "host": "Hostingprovider"
+      },
+      "project": "Service Hub wordt ontwikkeld binnen het project E6, medegefinancierd door de Europese Unie in het kader van het programma Interreg Noordwest-Europa.",
+      "source": "De code is vrije software, onder de AGPL-3.0-licentie: <repo>bekijk de broncode</repo>.",
+      "privacy": "Voor uw persoonsgegevens, zie het <privacy>privacybeleid</privacy>."
+    },
+    "notices": {
+      "account": "Uw e-mailadres dient om uw account te beheren en u erover te schrijven.",
+      "profile": "Deze gegevens zijn facultatief en niet openbaar.",
+      "alert": "We bewaren uw adres 12 maanden, alleen om u hierover te schrijven.",
+      "survey": "Uw antwoorden worden bewaard zonder band met uw account.",
+      "proposal": "Geef alleen de professionele contactgegevens van een activiteit: ze worden openbaar.",
+      "invite": "We bewaren dit adres tot 30 dagen na het antwoord of het einde van de link, alleen voor deze uitnodiging.",
+      "transfer": "We bewaren dit adres tot 30 dagen na het antwoord of het einde van de link, alleen voor deze overdracht.",
+      "organization": "Een beheerder leest deze aanvraag om ze goed te keuren. Geweigerd wordt ze na 12 maanden gewist.",
+      "declaration": "Als u de reparatie meldt, komt deze beschrijving in de openbare statistieken, zonder uw naam. Schrijf er geen persoonlijke gegevens in.",
+      "history": "Beschrijvingen en foto's volgen het toestel: de volgende houder ziet ze, en iedereen als het paspoort openbaar is."
     }
   }
 }

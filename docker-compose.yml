@@ -249,6 +249,7 @@ services:
       DATABASE_NAME: servicehub
       # Mailer config: use host Postfix via host.docker.internal
       MAILER_MODE: smtp
+      FRONTEND_URL: ${FRONTEND_URL:-https://care2repair.eu}
       SMTP_HOST: host.docker.internal
       SMTP_PORT: 25
       # Local Postfix on the host presents a self-signed certificate, so the

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { telemetry } from '../../services/telemetry.service';
+import { DataNotice } from '../LegalLinks';
 
 interface Question {
   id: string;
@@ -144,6 +145,7 @@ const SurveyWidget: React.FC<SurveyWidgetProps> = ({ config, onComplete, classNa
             </div>
           )}
         </div>
+        <DataNotice text={t('legal.notices.survey')} className="mt-3" />
       </div>
     </div>
   );

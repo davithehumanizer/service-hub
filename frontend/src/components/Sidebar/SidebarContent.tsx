@@ -8,7 +8,7 @@ import { RootState } from "../../stores/globalStore";
 import { selectUserType } from "../../stores/authSlice";
 import SidebarGroup from './SidebarGroup';
 import { APP_VERSION, SOURCE_URL } from '../../version';
-import { ManageCookiesButton } from '../CookieConsent';
+import { LegalLinks } from '../LegalLinks';
 import { WindmillContext } from '@windmill/react-ui';
 import { useMantineColorScheme } from '@mantine/core';
 
@@ -153,9 +153,7 @@ function SidebarContent() {
             {t('nav.sourceCode')}
           </a>
         </p>
-        <p className="mt-1 text-xs text-center">
-          <ManageCookiesButton className="text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-200" />
-        </p>
+        <LegalLinks className="mt-1 text-center" />
     </div>
     </>
   )

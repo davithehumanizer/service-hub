@@ -28,6 +28,7 @@ import { useIssueTagPrediction } from "../../../hooks/useIssueTagPrediction";
 import { useNearbyReuse } from "../../../hooks/useNearbyReuse";
 import repairYourselfImg from "../../../assets/img/repair-yourself.png";
 import repairerImg from "../../../assets/img/repairer.png";
+import { DataNotice } from "../../LegalLinks";
 
 type RepairChoice = "doItYourself" | "getHelp";
 // The order testers asked for; a recommended option goes before it.
@@ -734,6 +735,7 @@ export default function Dispatch() {
               value={notifyEmail}
               onChange={(e) => setNotifyEmail(e.currentTarget.value)}
             />
+            <DataNotice text={t('legal.notices.alert')} />
             {notifyStatus === "error" && (
               <p className="text-sm text-red-500">{t('wizard.dispatch.notifyMe.error')}</p>
             )}

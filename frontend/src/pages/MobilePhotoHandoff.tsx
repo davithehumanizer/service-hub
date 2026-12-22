@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Card, Text, Title, Alert, Loader, Center, Stack } from '@mantine/core';
 import { deviceService } from '../services/deviceService';
 import BarcodeScanner from '../components/BarcodeScanner';
-import { ManageCookiesButton } from '../components/CookieConsent';
+import { LegalLinks } from '../components/LegalLinks';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
@@ -198,9 +198,7 @@ const MobilePhotoHandoff: React.FC = () => {
             </Stack>
           </>
         )}
-        <p className="mt-6 text-xs text-gray-500 dark:text-gray-400">
-          <ManageCookiesButton />
-        </p>
+        <LegalLinks className="mt-6" />
       </Card>
     </div>
   );
