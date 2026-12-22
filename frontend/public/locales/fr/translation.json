@@ -497,8 +497,8 @@
     "duration": "Durée",
     "carbonFootprint": "Empreinte carbone",
     "openInMaps": "Ouvrir dans Google Maps",
-    "loadingRoute": "Chargement des données d'itinéraire...",
     "routeError": "Impossible de charger les informations d'itinéraire.",
+    "routeNeedsLocation": "Autorisez la localisation pour voir l'itinéraire jusqu'à ce réparateur.",
     "backToMap": "Retour à la carte",
     "pendingNotice": "Ce réparateur attend la validation d'un administrateur : vous seul le voyez.",
     "rejectedNotice": "Cette proposition a été refusée. Vous pouvez la corriger et la renvoyer depuis « Mes réparateurs »."

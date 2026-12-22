@@ -497,8 +497,8 @@
     "duration": "Dauer",
     "carbonFootprint": "CO₂-Fußabdruck",
     "openInMaps": "In Google Maps öffnen",
-    "loadingRoute": "Routendaten werden geladen...",
     "routeError": "Routeninformationen konnten nicht geladen werden.",
+    "routeNeedsLocation": "Erlauben Sie den Standortzugriff, um die Route zu diesem Reparaturbetrieb zu sehen.",
     "backToMap": "Zurück zur Karte",
     "pendingNotice": "Dieser Betrieb wartet auf die Freigabe durch einen Administrator: Nur Sie sehen ihn.",
     "rejectedNotice": "Dieser Vorschlag wurde abgelehnt. Sie können ihn unter „Meine Reparaturbetriebe\" korrigieren und erneut senden."

@@ -497,8 +497,8 @@
     "duration": "Duur",
     "carbonFootprint": "CO₂-voetafdruk",
     "openInMaps": "Openen in Google Maps",
-    "loadingRoute": "Route-informatie laden...",
     "routeError": "Kan route-informatie niet laden.",
+    "routeNeedsLocation": "Sta locatietoegang toe om de route naar deze reparateur te zien.",
     "backToMap": "Terug naar kaart",
     "pendingNotice": "Deze reparateur wacht op goedkeuring door een beheerder: alleen u ziet hem.",
     "rejectedNotice": "Dit voorstel is afgewezen. U kunt het verbeteren en opnieuw indienen via \"Mijn reparateurs\"."

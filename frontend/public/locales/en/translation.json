@@ -497,8 +497,8 @@
     "duration": "Duration",
     "carbonFootprint": "Carbon Footprint",
     "openInMaps": "Open in Google Maps",
-    "loadingRoute": "Loading route data...",
     "routeError": "Could not load route information.",
+    "routeNeedsLocation": "Allow location access to see the route to this repairer.",
     "backToMap": "Back to map",
     "pendingNotice": "This repairer is waiting for an administrator to approve it: only you can see it.",
     "rejectedNotice": "This proposal was refused. You can correct it and send it again from \"My repairers\"."
