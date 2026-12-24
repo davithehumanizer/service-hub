@@ -215,7 +215,7 @@ Pushing the tag **does not deploy anything**: the workflow triggers on pushes to
 **A tag can never be on the merge commit before that merge exists.** This is
 git's mechanics, not a setting to fix, and it means the clean number is not the
 default outcome. Either tag in the window between the merge and the server's
-`git pull` — the backend test matrix runs first, which buys about ten minutes —
+`git pull` — the backend test matrix runs first, which buys about two minutes —
 or the deploy stamps the long form and you correct it afterwards with the
 rebuild below. Both are fine; `v1.0.0-4-gbcc32c0` names a commit exactly, it is
 only longer to quote.
