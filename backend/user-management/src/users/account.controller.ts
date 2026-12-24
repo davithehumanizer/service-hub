@@ -32,6 +32,19 @@ export class AccountController {
     return rpc(() => this.account.confirmEmailChange(d.token));
   }
 
+  @MessagePattern({ cmd: 'account_former_emails' })
+  formerEmails(@Payload() d: Partial<Mine>) {
+    return rpc(() => this.account.formerEmails(d?.userId));
+  }
+
+  @MessagePattern({ cmd: 'account_former_emails_carried' })
+  formerEmailsCarried(@Payload() d: Mine & { former: string[] }) {
+    return rpc(async () => {
+      await this.account.formerEmailsCarried(d.userId, d.former);
+      return { success: true };
+    });
+  }
+
   @MessagePattern({ cmd: 'account_request_deletion' })
   requestDeletion(@Payload() d: Mine & { locale?: string }) {
     return rpc(() => this.account.requestDeletion(d.userId, d.locale));

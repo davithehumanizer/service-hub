@@ -549,10 +549,10 @@ export class UserService {
     user.isVerified = true;
     user.confirmationToken = null;
     user.confirmationTokenExpiresAt = null;
+    // A password change ends every existing session: any token issued before
+    // this point may be in the wrong hands.
+    user.sessionsEndedAt = new Date();
     await this.userRepository.save(user);
-
-    // A password change ends every existing session: any refresh token issued
-    // before this point may be in the wrong hands.
     await this.refreshTokenService.revokeAllForUser(user.id);
   }
 }

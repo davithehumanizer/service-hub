@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
+import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UserController } from '../user.controller';
 import { UserService } from '../user.service';
@@ -500,60 +501,66 @@ describe('UserController', () => {
   });
 
   describe('resetPasswordRequest', () => {
+    const RESET_SENT = { message: 'Reset password email sent', emailSent: true };
+    /** The link leaves after the answer. */
+    const sent = () => new Promise((resolve) => setImmediate(resolve));
+
     it('should send email if user exists', async () => {
       const user = { email: 'test@test.com' };
       userService.findByEmail?.mockResolvedValue(user);
       userService.sendResetPasswordEmail?.mockResolvedValue(true);
 
-      const result = await controller.resetPasswordRequest({
+      const result = controller.resetPasswordRequest({
         email: 'test@test.com',
       });
+      expect(result).toEqual(RESET_SENT);
+      await sent();
       expect(userService.issueResetToken).toHaveBeenCalledWith(user);
       expect(userService.sendResetPasswordEmail).toHaveBeenCalledWith(
         'test@test.com',
         'raw-token',
         'en',
       );
-      expect(result).toEqual({
-        message: 'Reset password email sent',
-        emailSent: true,
-      });
+      expect(userService.dropResetToken).not.toHaveBeenCalled();
     });
 
-    it('says when the email did not leave, and takes the link back so that asking again works', async () => {
+    it('answers before looking the address up, as a delay would tell which has an account', () => {
+      userService.findByEmail?.mockReturnValue(new Promise(() => undefined));
+      expect(controller.resetPasswordRequest({ email: 'test@test.com' })).toEqual(RESET_SENT);
+    });
+
+    it('takes the link back when its email did not leave, so that asking again works', async () => {
       const user = { id: 3, email: 'test@test.com' };
       userService.findByEmail?.mockResolvedValue(user);
       userService.sendResetPasswordEmail?.mockResolvedValue(false);
 
-      const result = await controller.resetPasswordRequest({
-        email: 'test@test.com',
-      });
-      expect(result).toMatchObject({ emailSent: false });
+      expect(controller.resetPasswordRequest({ email: 'test@test.com' })).toEqual(RESET_SENT);
+      await sent();
       expect(userService.dropResetToken).toHaveBeenCalledWith(user);
     });
 
     it('answers an address without an account as one with an account', async () => {
       userService.findByEmail?.mockResolvedValue(null);
-      await expect(controller.resetPasswordRequest({ email: 'none@test.com' })).resolves.toEqual({
-        message: 'Reset password email sent',
-        emailSent: true,
-      });
+      expect(controller.resetPasswordRequest({ email: 'none@test.com' })).toEqual(RESET_SENT);
+      await sent();
       expect(userService.sendResetPasswordEmail).not.toHaveBeenCalled();
     });
 
     it('sends nothing more when a link left less than five minutes ago, and says the same', async () => {
       userService.findByEmail?.mockResolvedValue({ id: 3, email: 'test@test.com' });
       userService.issueResetToken?.mockResolvedValueOnce(null);
-      await expect(controller.resetPasswordRequest({ email: 'test@test.com' })).resolves.toEqual({
-        message: 'Reset password email sent',
-        emailSent: true,
-      });
+      expect(controller.resetPasswordRequest({ email: 'test@test.com' })).toEqual(RESET_SENT);
+      await sent();
       expect(userService.sendResetPasswordEmail).not.toHaveBeenCalled();
     });
 
-    it('fails when the account cannot be read', async () => {
+    it('logs an account it could not read, and answers the same', async () => {
+      const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation();
       userService.findByEmail?.mockRejectedValue(new Error('db down'));
-      await expect(controller.resetPasswordRequest({ email: 'test@test.com' })).rejects.toThrow(RpcException);
+      expect(controller.resetPasswordRequest({ email: 'test@test.com' })).toEqual(RESET_SENT);
+      await sent();
+      expect(logged).toHaveBeenCalledWith('Password link not sent: db down');
+      logged.mockRestore();
     });
   });
 

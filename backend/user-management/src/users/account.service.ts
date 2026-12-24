@@ -71,11 +71,10 @@ export class AccountService {
 
   /**
    * The previous address is told, in case someone else asked. What was sent
-   * to it here follows; the gateway moves what the other services hold.
+   * to it here follows; it is kept until the gateway has moved what the other
+   * services hold.
    */
-  async confirmEmailChange(
-    token: string,
-  ): Promise<{ email: string; previous: string; userId: number }> {
+  async confirmEmailChange(token: string): Promise<{ email: string; userId: number }> {
     const user = token
       ? await this.users.findOne({
           where: {
@@ -90,9 +89,15 @@ export class AccountService {
     if (await this.taken(user.pendingEmail)) throw new ConflictException('EMAIL_TAKEN');
     await this.users.update(user.id, {
       email: user.pendingEmail,
+      formerEmails: () => 'array_append("formerEmails", email::text)',
       pendingEmail: null,
       emailChangeToken: null,
       emailChangeTokenExpiresAt: null,
+      // The links sent to the previous mailbox work no more.
+      deletionToken: null,
+      deletionTokenExpiresAt: null,
+      resetToken: null,
+      resetTokenExpiresAt: null,
       // The link reached the new mailbox.
       isVerified: true,
     });
@@ -101,7 +106,29 @@ export class AccountService {
       [user.email, user.pendingEmail],
     );
     await this.mail(user.email, 'emailChanged', await this.languageOf(user.id));
-    return { email: user.pendingEmail, previous: user.email, userId: user.id };
+    return { email: user.pendingEmail, userId: user.id };
+  }
+
+  /** One account's former addresses still to be moved, or everyone's. */
+  formerEmails(
+    userId?: number,
+  ): Promise<{ userId: number; email: string; former: string[] }[]> {
+    return this.users.manager.query(
+      `SELECT id AS "userId", email, "formerEmails" AS former FROM users
+        WHERE "formerEmails" IS NOT NULL AND ($1::int IS NULL OR id = $1)`,
+      [userId ?? null],
+    );
+  }
+
+  /** Moved everywhere: those only, one may have been added meanwhile. */
+  async formerEmailsCarried(userId: number, former: string[]): Promise<void> {
+    await this.users.manager.query(
+      `UPDATE users
+          SET "formerEmails" = NULLIF(ARRAY(SELECT e FROM unnest("formerEmails") e
+                                             WHERE e <> ALL($2::text[])), '{}'::text[])
+        WHERE id = $1`,
+      [userId, former],
+    );
   }
 
   /** Nothing is deleted until the link emailed is followed. */

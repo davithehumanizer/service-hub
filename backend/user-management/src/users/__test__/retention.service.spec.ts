@@ -70,7 +70,7 @@ describe('RetentionService', () => {
     expect(marked).toEqual([[expect.any(String), [7]]]);
     const warned = sql().find((text) => text.startsWith('SELECT u.id'));
     expect(warned).toContain(
-      `u."lastActiveAt" < now() - (interval '2 years' - interval '30 days') AND u."inactivityWarnedAt" IS NULL`,
+      `COALESCE(u."lastActiveAt", u.created_at) < now() - (interval '2 years' - interval '30 days') AND (u."isVerified" OR u."lastActiveAt" IS NOT NULL) AND u."inactivityWarnedAt" IS NULL`,
     );
     expect(warned).toContain(`WHERE me."userId" = u.id AND me.role = 'manager'`);
   });
@@ -82,7 +82,8 @@ describe('RetentionService', () => {
     ]);
     const [text] = sql();
     expect(text).toContain(`NOT "isVerified" AND "lastActiveAt" IS NULL AND created_at < now() - interval '30 days'`);
-    expect(text).toContain(`"lastActiveAt" < now() - interval '2 years' AND "inactivityWarnedAt" < now() - interval '30 days'`);
+    // Confirmed and never used: two years after its creation.
+    expect(text).toContain(`COALESCE("lastActiveAt", created_at) < now() - interval '2 years' AND ("isVerified" OR "lastActiveAt" IS NOT NULL) AND "inactivityWarnedAt" < now() - interval '30 days'`);
     // The last manager of others is never deleted on its own.
     expect(text.match(/WHERE me."userId" = users.id AND me.role = 'manager'/g)).toHaveLength(2);
   });

@@ -114,7 +114,6 @@ describe('AccountService', () => {
       count = 0;
       await expect(service.confirmEmailChange('t')).resolves.toEqual({
         email: 'new@example.org',
-        previous: 'old@example.org',
         userId: 7,
       });
       // The invitations sent to the previous address follow it.
@@ -127,11 +126,28 @@ describe('AccountService', () => {
         email: 'new@example.org',
         pendingEmail: null,
         emailChangeToken: null,
+        // Links left in the previous mailbox.
+        deletionToken: null,
+        resetToken: null,
       }));
+      // The former one, as the database holds it, for the gateway to move.
+      expect(users.update.mock.calls.at(-1)[1].formerEmails()).toBe('array_append("formerEmails", email::text)');
       expect(sentLink().mail).toEqual(expect.objectContaining({
         to: 'old@example.org',
         subject: 'L’adresse e-mail de votre compte a changé',
       }));
+    });
+
+    it('lists the former addresses still to be moved, and drops those that were', async () => {
+      query.mockResolvedValue([{ userId: 7, email: 'new@example.org', former: ['old@example.org'] }]);
+      await expect(service.formerEmails(7)).resolves.toHaveLength(1);
+      await service.formerEmails();
+      expect(query.mock.calls.map(([, params]) => params)).toEqual([[7], [null]]);
+      await service.formerEmailsCarried(7, ['old@example.org']);
+      expect(query).toHaveBeenLastCalledWith(
+        expect.stringContaining('WHERE e <> ALL($2::text[])'),
+        [7, ['old@example.org']],
+      );
     });
   });
 

@@ -55,9 +55,17 @@ const replaceable = (id: string) => `NOT EXISTS (
      AND (SELECT count(*) FROM organization_members o
            WHERE o."organizationId" = me."organizationId") > 1)`;
 
+/**
+ * Unused for that long: since its creation if it was confirmed and never
+ * used. One never confirmed goes sooner, by its own rule.
+ */
+const unusedFor = (delay: string, alias = '') =>
+  `COALESCE(${alias}"lastActiveAt", ${alias}created_at) < now() - ${delay}
+   AND (${alias}"isVerified" OR ${alias}"lastActiveAt" IS NOT NULL)`;
+
 /** Unused for two years less 30 days: told before the deletion. */
 const toWarn = (alias = '') =>
-  `${alias}"lastActiveAt" < now() - (interval '2 years' - interval '30 days') AND ${alias}"inactivityWarnedAt" IS NULL
+  `${unusedFor(`(interval '2 years' - interval '30 days')`, alias)} AND ${alias}"inactivityWarnedAt" IS NULL
    AND ${replaceable(`${alias || 'users.'}id`)}`;
 
 /**
@@ -92,7 +100,7 @@ export class RetentionService {
           AND ${replaceable('users.id')}
        UNION ALL
        SELECT id, email, 'inactive' FROM users
-        WHERE "lastActiveAt" < now() - interval '2 years'
+        WHERE ${unusedFor(`interval '2 years'`)}
           AND "inactivityWarnedAt" < now() - interval '30 days'
           AND ${replaceable('users.id')}`,
     );

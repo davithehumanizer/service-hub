@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-argument */
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
-import { Controller, Body } from '@nestjs/common';
+import { Controller, Body, Logger } from '@nestjs/common';
 import { UserService } from './user.service';
 import { UserProfile } from 'src/user-profile/user-profile.entity';
 import { MessagePattern, RpcException } from '@nestjs/microservices';
@@ -22,6 +22,8 @@ const RESET_SENT = { message: 'Reset password email sent', emailSent: true };
  */
 @Controller('users')
 export class UserController {
+  private readonly logger = new Logger(UserController.name);
+
   constructor(
     private readonly userService: UserService,
     private readonly roleService: RoleService,
@@ -359,33 +361,30 @@ export class UserController {
 
   /**
    * Initiates a password reset request.
-   * Generates a reset token, updates the user, and sends a reset email.
    *
    * @MessagePattern { cmd: 'reset_password_request' }
-   * The same answer whether the address has an account or not, and when a
-   * link left it less than five minutes ago.
+   * The same answer, before anything is looked up, whether the address has an
+   * account or not: neither its words nor its delay tells one from the other.
    *
    * @param body - Object containing the user's email.
    */
   @MessagePattern({ cmd: 'reset_password_request' })
-  async resetPasswordRequest(@Body() body: { email: string; locale?: string }) {
+  resetPasswordRequest(@Body() body: { email: string; locale?: string }) {
+    void this.sendResetLink(body.email, body.locale ?? 'en');
+    return RESET_SENT;
+  }
+
+  /** Nothing to an address without an account, nor twice in five minutes. */
+  private async sendResetLink(email: string, locale: string): Promise<void> {
     try {
-      console.log('reset_password_request');
-      const user = await this.userService.findByEmail(body.email);
+      const user = await this.userService.findByEmail(email);
       const resetToken = user && (await this.userService.issueResetToken(user));
-      if (!user || !resetToken) return RESET_SENT;
-      const emailSent = await this.userService.sendResetPasswordEmail(
-        body.email,
-        resetToken,
-        body.locale ?? 'en',
-      );
-      if (emailSent) return RESET_SENT;
+      if (!user || !resetToken) return;
+      if (await this.userService.sendResetPasswordEmail(email, resetToken, locale)) return;
+      this.logger.error(`Password link to account ${user.id} not sent`);
       await this.userService.dropResetToken(user);
-      return { message: 'Reset password email could not be sent', emailSent };
     } catch (error) {
-      throw new RpcException(
-        error.message || 'Failed to send reset password email',
-      );
+      this.logger.error(`Password link not sent: ${error.message}`);
     }
   }
 

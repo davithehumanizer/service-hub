@@ -610,6 +610,8 @@ describe('UserService', () => {
         isVerified: true,
         confirmationToken: null,
         confirmationTokenExpiresAt: null,
+        // The access tokens already issued are refused too.
+        sessionsEndedAt: expect.any(Date),
       });
     });
 

@@ -173,7 +173,7 @@ export class UsersController {
   @ApiResponse({
     status: 201,
     description:
-      'The same answer whether the address has an account or not. `emailSent` is false only when an email to an account could not leave. One link per address every five minutes.',
+      'The same answer, at once, whether the address has an account or not: the email leaves afterwards. One link per address every five minutes.',
     type: ResetPasswordResponseDto,
   })
   @ApiResponse({ status: 400, description: 'Bad Request.' })

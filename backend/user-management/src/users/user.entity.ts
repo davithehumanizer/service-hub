@@ -96,6 +96,10 @@ export class User {
   })
   sessionsEndedAt?: Date | null;
 
+  /** Addresses it had, while what was sent to them has not all moved. */
+  @Column('text', { array: true, nullable: true, select: false })
+  formerEmails?: string[] | null;
+
   /** Last sign-in or use, to the day; null for an account never used. */
   @Column({
     type: process.env.NODE_ENV === 'test' ? 'datetime' : 'timestamptz',

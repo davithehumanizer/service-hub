@@ -9,8 +9,7 @@ export class ResetPasswordResponseDto {
   message: string;
 
   @ApiProperty({
-    description:
-      'Whether the email with the link left. When false a new request can be made later.',
+    description: 'Always true: the answer does not tell whether an email leaves.',
     example: true,
   })
   emailSent: boolean;
