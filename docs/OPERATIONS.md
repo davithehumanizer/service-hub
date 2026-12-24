@@ -150,7 +150,7 @@ dump of the folder past 30 days, those of a deploy and those taken by hand
 too, and none on a day it could not take a new one:
 
 ```cron
-0 2 * * * cd /opt/care2repair && bash -c 'set -o pipefail; f=backups/daily-$(date +\%F).sql.gz; docker compose exec -T db pg_dump -U postgres servicehub </dev/null | gzip > "$f.part" && mv "$f.part" "$f"' && find /opt/care2repair/backups -name '*.sql.gz*' -mtime +30 -delete
+0 2 * * * cd /opt/care2repair && bash -c 'set -o pipefail; f=backups/daily-$(date +\%F).sql.gz; docker compose exec -T db pg_dump -U postgres servicehub </dev/null | gzip > "$f.part" && mv "$f.part" "$f"' && find /opt/care2repair/backups -name '*.sql.gz*' -mtime +29 -delete
 ```
 
 ### Rollback
