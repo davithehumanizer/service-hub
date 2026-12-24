@@ -112,10 +112,13 @@ Everything below is idempotent and none of it touches the `devices` table
 | `user-management` | `ExpireAccountTokens1797521246732` | `ADD COLUMN IF NOT EXISTS` ×2 and `UPDATE` on `users`: emailed tokens hashed and dated, pending reset links dropped |
 | `user-management` | `EndAccountSessions1797601453965` | `ADD COLUMN IF NOT EXISTS` `sessionsEndedAt` on `users` |
 | `user-management` | `TrackAccountActivity1797607184424` | `ADD COLUMN IF NOT EXISTS` ×2 and `UPDATE` on `users`: confirmed accounts and those with a session count as used today |
+| `user-management` | `KeepFormerEmails1797953152817` | `ADD COLUMN IF NOT EXISTS` `formerEmails` on `users` |
 | `ownership-service` | `ForgetDeletedAccounts1797587261403` | `DROP NOT NULL` on four author and address columns of `device_events`, `device_attachments`, `device_transfers` |
+| `ownership-service` | `AddDeletedFiles1797953101423` | `CREATE TABLE IF NOT EXISTS` and a trigger on `device_attachments`: the files of deleted attachments, until the gateway deleted them |
 | `repairers-service` | `UnnameDeletedAuthors1797587668392` | `DROP NOT NULL` on `repairer_revisions.created_by` |
 | `repairers-service` | `LetOwnersCorrectOrRemoveRepairers1797610566472` | `CREATE TABLE IF NOT EXISTS` ×2 and `ADD COLUMN IF NOT EXISTS` `from_owner` on `repairer_revisions` |
 | `repairers-service` | `MergeImportedRepairerCopies1797864151795` | `CREATE INDEX IF NOT EXISTS` on `repairer_devices.repairer_id` (~0.5M rows), then `DELETE` of the copies imports added to `repairers` (10,854 locally, 4 s); finds none when run again; not reverted |
+| `repairers-service` | `KeepOwnerCorrectionsApart1797952365688` | Replaces the unique index on `repairer_revisions` (a few rows): one waiting change per author, one per holder |
 | `oauth-service` | `HashOauthClientSecrets1764500000000` | Rewrites `oauth_clients.client_secret` (a handful of rows) |
 | `oauth-service` | `LinkOauthClientsToAccounts1797344312507` | `ADD COLUMN IF NOT EXISTS` `user_id` and `created_at`, and a unique index, on `oauth_clients` (a handful of rows) |
 

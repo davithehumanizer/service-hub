@@ -144,12 +144,13 @@ gunzip -c backups/<dump>.sql.gz | head -c 2000000 | grep -c $'\r'   # expect: 0
 
 **No dump is kept past 30 days.** An erased account has to leave the backups
 too (privacy policy). The deploy keeps its last three dumps and deletes those
-older than 30 days, never the one it has just taken; a dump taken by hand is
-deleted by hand within the same 30 days. Dumps are only taken at a deploy, so
-a daily one is worth adding on the server, rotated the same way:
+older than 30 days, never the one it has just taken. Between two deploys, only
+the daily dump below keeps to it: **set it up on the server**. It deletes every
+dump of the folder past 30 days, those of a deploy and those taken by hand
+too, and none on a day it could not take a new one:
 
 ```cron
-0 2 * * * cd /opt/care2repair && bash -c 'set -o pipefail; f=backups/daily-$(date +\%F).sql.gz; docker compose exec -T db pg_dump -U postgres servicehub </dev/null | gzip > "$f.part" && mv "$f.part" "$f"'; find /opt/care2repair/backups -name 'daily-*.sql.gz' -mtime +30 -delete
+0 2 * * * cd /opt/care2repair && bash -c 'set -o pipefail; f=backups/daily-$(date +\%F).sql.gz; docker compose exec -T db pg_dump -U postgres servicehub </dev/null | gzip > "$f.part" && mv "$f.part" "$f"' && find /opt/care2repair/backups -name '*.sql.gz*' -mtime +30 -delete
 ```
 
 ### Rollback
@@ -338,8 +339,24 @@ curl -s -X POST http://localhost:3000/api/v1/retention/run \
 `{"dryRun": false}` runs it for real at once. Every run is logged as
 `event: retention`, with counts and nothing that names a person.
 
+**What someone asked for is finished every night, whatever `RETENTION_DELETE`
+says**, and is tried again the next night if it fails (`failed` names it). Only
+a trial asked for by hand leaves it alone:
+
+- an account, a device, a repair journey or a repairer removed on request,
+  stopped halfway or brought back by a restored dump (`erasures`). They are
+  noted for 31 days, by their id only, in the erasure journal, a file outside the
+  database. A single intervention or attachment deleted from a device that
+  stays is not: it comes back with the dump, without its file;
+- a change of address the other services did not follow
+  (`users."formerEmails"`, `changes of address`);
+- the files of deleted devices, interventions and attachments
+  (`deleted_files`, filled by a trigger on `device_attachments`,
+  `deleted files`).
+
 - **Activity** is `users."lastActiveAt"`, set at most once a day by a sign-in,
-  a session renewal or any token checked by the gateway. The migration
+  a session renewal or any token checked by the gateway; a confirmed account
+  never used counts from its creation. The migration
   `TrackAccountActivity` set it to its own date for every confirmed account and
   every account that ever signed in: none of them is warned before two years
   after it.
@@ -349,14 +366,16 @@ curl -s -X POST http://localhost:3000/api/v1/retention/run \
   nor deleted on its own, as when they ask for it (`LAST_MANAGER`). An
   administrator hands the organization over first.
 - **A deletion stopped at a step** is logged at that step and finished the next
-  night: the account is still due.
+  night: it is still in the erasure journal, or the account is still due.
 
 ### Repairers removed on request
 
 Whoever holds the address on a repairer's page corrects or removes it through
 a link sent there ("Is this your business?"); an administrator removes one on
-request from its page. A removed repairer leaves only hashes of its name and
-postcode, e-mail, phone and import id in `repairer_exclusions`, and
+request from its page. A removed repairer leaves only hashes in
+`repairer_exclusions`: its e-mail, its name and its phone each with the
+postcode, its import id with the source and the place. Never the phone or the
+import id alone, which other shops may share.
 **`POST /api/v1/repairers` then answers 409 `REPAIRER_EXCLUDED`** for it: an
 importer logging that error is doing its job. The demo CSV import skips it
 too, and no longer overwrites a repairer whose correction was applied.
