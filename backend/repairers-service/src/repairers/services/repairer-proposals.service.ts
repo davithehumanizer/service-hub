@@ -120,11 +120,13 @@ export class RepairerProposalsService {
     } else {
       // The public keeps the old version until an administrator applies it.
       // A new change replaces the one waiting; back to the published
-      // version, there is nothing left to wait for.
+      // version, there is nothing left to wait for. The holder's own
+      // correction stays: its link is spent, it could not be sent again.
       await this.revisionRepository.manager.transaction(async (manager) => {
         await manager.delete(RepairerRevision, {
           repairer_id: id,
           status: 'pending',
+          from_owner: false,
         });
         if (changed) {
           await manager.save(
@@ -138,7 +140,7 @@ export class RepairerProposalsService {
       });
     }
     const waiting = await this.revisionRepository.findOne({
-      where: { repairer_id: id, status: 'pending' },
+      where: { repairer_id: id, status: 'pending', from_owner: false },
     });
     return Object.assign(await this.repairersService.findOne(id, editor), {
       revision: waiting,
@@ -147,7 +149,8 @@ export class RepairerProposalsService {
 
   /**
    * A change from whoever holds the repairer's address: reviewed like any
-   * other, marked as theirs for the administrator. It replaces one waiting.
+   * other, marked as theirs for the administrator, who also keeps the
+   * author's. It replaces their own one waiting.
    */
   async ownerChange(
     id: string,
@@ -159,7 +162,11 @@ export class RepairerProposalsService {
     if (emptied) throw new Error(`${emptied} is required`);
     if (!Object.keys(changes).length) return { changed: false };
     await this.revisionRepository.manager.transaction(async (manager) => {
-      await manager.delete(RepairerRevision, { repairer_id: id, status: 'pending' });
+      await manager.delete(RepairerRevision, {
+        repairer_id: id,
+        status: 'pending',
+        from_owner: true,
+      });
       await manager.save(
         manager.create(RepairerRevision, {
           repairer_id: id,
@@ -217,7 +224,8 @@ export class RepairerProposalsService {
     });
     const revisions = repairers.length
       ? await this.revisionRepository.find({
-          where: { repairer_id: In(repairers.map((r) => r.repairer_id)) },
+          // The holder's corrections are not the author's to follow.
+          where: { repairer_id: In(repairers.map((r) => r.repairer_id)), from_owner: false },
           order: { created_at: 'DESC' },
         })
       : [];

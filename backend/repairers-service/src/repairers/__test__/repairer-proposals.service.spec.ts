@@ -142,11 +142,11 @@ describe('RepairerProposalsService', () => {
   });
 
   describe('a change from whoever holds its address', () => {
-    it('waits for review, marked as theirs, in place of the one waiting', async () => {
+    it('waits for review, marked as theirs, in place of their own one waiting', async () => {
       await expect(service.ownerChange('r1', { ...PROPOSAL, phone: '02 123 45 67' })).resolves.toEqual({ changed: true });
       expect(repairersService.findOne).toHaveBeenCalledWith('r1');
       expect(repairersService.update).not.toHaveBeenCalled();
-      expect(tx.delete).toHaveBeenCalledWith(expect.anything(), { repairer_id: 'r1', status: 'pending' });
+      expect(tx.delete).toHaveBeenCalledWith(expect.anything(), { repairer_id: 'r1', status: 'pending', from_owner: true });
       expect(tx.save).toHaveBeenCalledWith({
         repairer_id: 'r1',
         changes: { phone: '02 123 45 67' },
@@ -175,7 +175,7 @@ describe('RepairerProposalsService', () => {
 
       expect(repairersService.update).not.toHaveBeenCalled();
       // A new change replaces the one waiting, in one transaction.
-      expect(tx.delete).toHaveBeenCalledWith(expect.anything(), { repairer_id: 'r1', status: 'pending' });
+      expect(tx.delete).toHaveBeenCalledWith(expect.anything(), { repairer_id: 'r1', status: 'pending', from_owner: false });
       // Only what differs: the same coordinates as strings, the same types in
       // another order, are no change.
       expect(tx.save).toHaveBeenCalledWith({
@@ -189,11 +189,14 @@ describe('RepairerProposalsService', () => {
       revisions.findOne.mockResolvedValue(null);
       const result = await service.change('r1', PROPOSAL, AUTHOR);
 
-      expect(tx.delete).toHaveBeenCalledWith(expect.anything(), { repairer_id: 'r1', status: 'pending' });
+      expect(tx.delete).toHaveBeenCalledWith(expect.anything(), { repairer_id: 'r1', status: 'pending', from_owner: false });
       expect(tx.save).not.toHaveBeenCalled();
       expect(repairersService.update).not.toHaveBeenCalled();
-      // The form says whether anything still waits.
+      // The form says whether anything of theirs still waits.
       expect(result.revision).toBeNull();
+      expect(revisions.findOne).toHaveBeenCalledWith({
+        where: { repairer_id: 'r1', status: 'pending', from_owner: false },
+      });
     });
 
     it('changes an unpublished proposal at once', async () => {

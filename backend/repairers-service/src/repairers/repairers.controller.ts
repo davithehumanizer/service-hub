@@ -344,10 +344,8 @@ export class RepairersController {
   async searchRepairers(
     @Body() body: { body: { searchDto: RepairerSearchDto } },
   ) {
-    console.log(body);
     const { searchDto } = body.body;
     try {
-      console.log('searchDTO : ', searchDto);
       return await this.repairersService.searchRepairers(searchDto);
     } catch (error) {
       throw new RpcException(error.message || 'Failed to search repairers');

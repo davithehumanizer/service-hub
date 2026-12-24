@@ -22,7 +22,7 @@ describe('RepairerClaimsService', () => {
       manager: { query: jest.fn(async () => [{ n: 4 }]) },
     };
     repairers = { findOne: jest.fn(async () => repairer), delete: jest.fn() };
-    exclusions = { exclude: jest.fn(async () => ['r1', 'r9']) };
+    exclusions = { exclude: jest.fn(async () => ['r9', 'r1']) };
     proposals = { ownerChange: jest.fn(async () => ({ changed: true })) };
     service = new RepairerClaimsService(claims as never, repairers as never, exclusions as never, proposals as never);
   });
@@ -65,8 +65,14 @@ describe('RepairerClaimsService', () => {
   it('removes the page and its copies for good: kept out of the imports, then deleted', async () => {
     await expect(service.remove('t')).resolves.toEqual({ removed: true, repairerId: 'r1' });
     expect(exclusions.exclude).toHaveBeenCalledWith('r1', 'owner');
-    expect(repairers.delete.mock.calls).toEqual([['r1'], ['r9']]);
+    expect(repairers.delete.mock.calls).toEqual([['r9'], ['r1']]);
     expect(exclusions.exclude.mock.invocationCallOrder[0]).toBeLessThan(repairers.delete.mock.invocationCallOrder[0]);
+  });
+
+  it('keeps the page the link is for when a copy cannot be removed, to ask again', async () => {
+    repairers.delete.mockRejectedValueOnce(new Error('connection lost'));
+    await expect(service.remove('t')).rejects.toThrow('connection lost');
+    expect(repairers.delete.mock.calls).toEqual([['r9']]);
   });
 
   it('sends a correction for review, and the link is spent', async () => {

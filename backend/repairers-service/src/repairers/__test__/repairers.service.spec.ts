@@ -2,7 +2,8 @@
 /* eslint-disable @typescript-eslint/no-unsafe-argument */
 /* eslint-disable @typescript-eslint/unbound-method */
 import { Test, TestingModule } from '@nestjs/testing';
-import { RepairersService, samePlace } from '../services/repairers.service';
+import { RepairersService } from '../services/repairers.service';
+import { samePlace } from '../exclusion';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repairer } from '../repairer.entity';
 import { RepairerDevice } from '../repairer-device.entity';

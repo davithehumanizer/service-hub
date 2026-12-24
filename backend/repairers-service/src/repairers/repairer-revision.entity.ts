@@ -12,10 +12,10 @@ import { RepairerChanges } from './types/repairer-changes';
 
 /**
  * A change its author made to a published repairer, waiting for an
- * administrator. One at most per repairer: a new change replaces it.
+ * administrator, or its holder's. One of each at most: a new one replaces it.
  */
 @Entity('repairer_revisions')
-@Index('repairer_revisions_one_pending_idx', ['repairer_id'], {
+@Index('repairer_revisions_one_pending_idx', ['repairer_id', 'from_owner'], {
   unique: true,
   where: `"status" = 'pending'`,
 })

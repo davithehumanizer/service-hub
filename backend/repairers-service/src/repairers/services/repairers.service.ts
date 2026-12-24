@@ -14,19 +14,8 @@ import { RepairerSearchService } from '../../search/repairer-search.service';
 import { getCountryCode, getCountryName } from '../../utils/country-mapper';
 import { partnerTypesMatching } from '../constants/partner-type-whitelist';
 import { PUBLISHED } from '../constants/repairer-status';
+import { samePlace } from '../exclusion';
 import { Editor, NO_EDITOR, mayEdit } from '../../types/author';
-
-/** Within about a kilometre, or both without coordinates. */
-export const samePlace = (
-  a: { latitude?: unknown; longitude?: unknown },
-  b: { latitude?: unknown; longitude?: unknown },
-): boolean => {
-  if (a.latitude == null || b.latitude == null) return a.latitude == null && b.latitude == null;
-  return (
-    Math.abs(Number(a.latitude) - Number(b.latitude)) < 0.01 &&
-    Math.abs(Number(a.longitude) - Number(b.longitude)) < 0.01
-  );
-};
 
 /** Geographic bounds of the visible map, as Leaflet reports them. */
 export interface MapBounds {

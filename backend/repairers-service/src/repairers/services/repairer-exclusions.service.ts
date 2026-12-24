@@ -3,7 +3,14 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { Repairer } from '../repairer.entity';
 import { RepairerExclusion } from '../repairer-exclusion.entity';
-import { Identity, REPAIRER_EXCLUDED, exclusionKeys, plain, sameBusiness } from '../exclusion';
+import {
+  Identity,
+  REPAIRER_EXCLUDED,
+  exclusionKeys,
+  lookupKeys,
+  plain,
+  sameBusiness,
+} from '../exclusion';
 
 /** Businesses removed on their request, which nothing may bring back. */
 @Injectable()
@@ -16,7 +23,7 @@ export class RepairerExclusionsService {
   ) {}
 
   async isExcluded(repairer: Identity): Promise<boolean> {
-    const keys = exclusionKeys(repairer);
+    const keys = lookupKeys(repairer);
     return keys.length > 0 && (await this.exclusions.count({ where: { hash: In(keys) } })) > 0;
   }
 
@@ -27,7 +34,8 @@ export class RepairerExclusionsService {
 
   /**
    * Keeps the business out of every import and proposal from now on, and
-   * gives its pages to remove: this one and its copies, as imports repeat.
+   * gives its pages to remove: its copies, as imports repeat, then this one.
+   * Last, so that a removal stopped halfway can be asked again from it.
    */
   async exclude(id: string, reason: 'owner' | 'admin'): Promise<string[]> {
     const repairer = await this.repairers.findOne({ where: { repairer_id: id } });
@@ -42,7 +50,9 @@ export class RepairerExclusionsService {
         .execute();
     }
     const candidates: (Identity & { repairer_id: string })[] = await this.repairers.query(
-      `SELECT repairer_id, name, postal_code, email, phone, repairer_import_id FROM repairers
+      `SELECT repairer_id, name, postal_code, email, phone, source, repairer_import_id,
+              latitude, longitude
+         FROM repairers
         WHERE repairer_id <> $1
           AND (lower(trim(email)) = $2 OR repairer_import_id = $3
                OR regexp_replace(lower(postal_code), '[^a-z0-9]', '', 'g') = $4)`,
@@ -54,8 +64,8 @@ export class RepairerExclusionsService {
       ],
     );
     return [
-      id,
       ...candidates.filter((other) => sameBusiness(repairer, other)).map((other) => other.repairer_id),
+      id,
     ];
   }
 }
