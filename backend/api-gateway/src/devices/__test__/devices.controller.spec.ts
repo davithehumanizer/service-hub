@@ -13,6 +13,7 @@ import { StorageService } from 'src/storage/storage.service';
 describe('DevicesController', () => {
   let controller: DevicesController;
   const mockClientProxy = { send: jest.fn() };
+  const storage = { uploadFile: jest.fn(), deleteFile: jest.fn(), getPublicUrl: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -20,14 +21,7 @@ describe('DevicesController', () => {
       providers: [
         { provide: 'DEVICES_SERVICE', useValue: mockClientProxy },
         mockAuthService(),
-        {
-          provide: StorageService,
-          useValue: {
-            uploadFile: jest.fn(),
-            deleteFile: jest.fn(),
-            getPublicUrl: jest.fn(),
-          },
-        },
+        { provide: StorageService, useValue: storage },
         {
           provide: RoleCacheService,
           useValue: {
@@ -327,6 +321,29 @@ describe('DevicesController', () => {
     await expect(
       controller.updateDevice(1, {} as CreateDeviceDto),
     ).rejects.toThrow(HttpException);
+  });
+
+  it('stores the photos of a device, or none of them, with the status of the refusal', async () => {
+    const file = { buffer: Buffer.from(''), mimetype: 'image/png' };
+    const stored = { url: 'u', key: 'devices/7/a.png' };
+    storage.uploadFile.mockResolvedValue(stored);
+    mockClientProxy.send.mockReturnValue(of(['photo']));
+    await expect(controller.uploadDevicePhotos(7, [file] as never, {})).resolves.toEqual(['photo']);
+    expect(storage.deleteFile).not.toHaveBeenCalled();
+
+    mockClientProxy.send.mockClear();
+    storage.uploadFile
+      .mockResolvedValueOnce(stored)
+      .mockRejectedValueOnce(new HttpException('UNREADABLE_IMAGE', HttpStatus.BAD_REQUEST));
+    await expect(controller.uploadDevicePhotos(7, [file, file] as never, {})).rejects.toMatchObject({
+      status: HttpStatus.BAD_REQUEST,
+    });
+    expect(storage.deleteFile).toHaveBeenCalledWith('devices/7/a.png');
+    expect(mockClientProxy.send).not.toHaveBeenCalled();
+
+    mockClientProxy.send.mockReturnValue(throwError(() => new Error('down')));
+    await expect(controller.uploadDevicePhotos(7, [file] as never, {})).rejects.toMatchObject({ status: 500 });
+    expect(storage.deleteFile).toHaveBeenCalledTimes(2);
   });
 
   it("deletes a device's photo as its editor, 403 for another", async () => {

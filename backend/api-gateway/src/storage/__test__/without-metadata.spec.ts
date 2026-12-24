@@ -37,6 +37,19 @@ describe('withoutMetadata', () => {
     expect([webpMeta.format, webpMeta.exif]).toEqual(['webp', undefined]);
   });
 
+  it('takes a photo its phone wrote slightly wrong, or cut short', async () => {
+    const photo = await sharp({ create: { ...PIXEL.create, width: 64, height: 64 } }).jpeg().withExif(EXIF).toBuffer();
+    // Start of scan: the spectral selection of some phones, "Invalid SOS parameters".
+    const scan = photo.indexOf(Buffer.from([0xff, 0xda]));
+    const odd = Buffer.from(photo);
+    odd[scan + 2 + odd.readUInt16BE(scan + 2) - 2] = 0;
+    await expect(sharp(odd).toBuffer()).rejects.toThrow('SOS');
+    for (const given of [odd, photo.subarray(0, photo.length - 20)]) {
+      const stored = await sharp(await withoutMetadata(given, 'image/jpeg')).metadata();
+      expect([stored.format, stored.width, stored.exif]).toEqual(['jpeg', 64, undefined]);
+    }
+  });
+
   it('leaves other files as they are, and refuses an image it cannot read', async () => {
     const pdf = Buffer.from('%PDF-1.4');
     await expect(withoutMetadata(pdf, 'application/pdf')).resolves.toBe(pdf);

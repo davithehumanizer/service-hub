@@ -42,6 +42,14 @@ describe('redactSensitive', () => {
     });
   });
 
+  it('empties a position whatever its type, as the log index knows it as a number', () => {
+    expect(
+      redactSensitive({ dto: { latitude: 48.88, longitude: '2.24', lat: 1, lng: 2, radius: 10, platform: 'web' } }),
+    ).toEqual({
+      dto: { latitude: null, longitude: null, lat: null, lng: null, radius: 10, platform: 'web' },
+    });
+  });
+
   it('redacts nested payloads such as a login result', () => {
     const result = redactSensitive({
       access_token: 'eyJhbGci',

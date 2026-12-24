@@ -18,7 +18,9 @@ export const imageTypeOf = (filePath: string): string =>
 export async function withoutMetadata(buffer: Buffer, mimeType: string): Promise<Buffer> {
   if (!IMAGE_TYPES.has(mimeType)) return buffer;
   try {
-    return await sharp(buffer)
+    // By default a mere warning refuses the image: some phones write JPEGs
+    // that deserve one, and that everything else displays.
+    return await sharp(buffer, { failOn: 'none' })
       .rotate()
       .keepIccProfile()
       .jpeg({ quality: 90, force: false })

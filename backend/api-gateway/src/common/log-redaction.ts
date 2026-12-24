@@ -11,6 +11,9 @@
 const SENSITIVE_KEY_PATTERN =
   /(password|passwd|pwd|secret|token|authorization|api[-_]?key|credential|bearer)/i;
 
+/** Where the visitor stands, in a search near them. */
+const POSITION_KEY_PATTERN = /^(lat|lng|lon|latitude|longitude)$/i;
+
 export const REDACTED = '[REDACTED]';
 
 /**
@@ -44,7 +47,9 @@ const MAX_DEPTH = 6;
  *
  * Only string values are redacted: controllers deliberately log booleans such
  * as `{ recaptchaToken: !!body.recaptchaToken }` to record presence without
- * content, and that signal is worth keeping.
+ * content, and that signal is worth keeping. A position goes whatever its
+ * type, and as null: Elasticsearch knows the field as a number, and would
+ * refuse the whole line for a text.
  */
 export function redactSensitive(value: unknown): unknown {
   return redact(value, 0, new WeakSet<object>());
@@ -93,6 +98,8 @@ function redact(value: unknown, depth: number, seen: WeakSet<object>): unknown {
   for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
     if (typeof item === 'string' && SENSITIVE_KEY_PATTERN.test(key)) {
       result[key] = REDACTED;
+    } else if (POSITION_KEY_PATTERN.test(key)) {
+      result[key] = null;
     } else {
       result[key] = redact(item, depth + 1, seen);
     }

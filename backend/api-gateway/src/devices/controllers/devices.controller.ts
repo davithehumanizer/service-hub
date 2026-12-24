@@ -537,17 +537,21 @@ export class DevicesController {
       throw new HttpException('No files uploaded', HttpStatus.BAD_REQUEST);
     }
 
-    try {
-      const photoUrls = await Promise.all(
-        files.map((file) => {
-          const filename = `${randomUUID()}${extensionForMimeType(file.mimetype)}`;
-          return this.storageService.uploadFile(file.buffer, {
-            folder: `devices/${id}`,
-            filename,
-            mimeType: file.mimetype,
-          });
+    const uploads = await Promise.allSettled(
+      files.map((file) =>
+        this.storageService.uploadFile(file.buffer, {
+          folder: `devices/${id}`,
+          filename: `${randomUUID()}${extensionForMimeType(file.mimetype)}`,
+          mimeType: file.mimetype,
         }),
-      );
+      ),
+    );
+    const photoUrls = uploads.flatMap((u) =>
+      u.status === 'fulfilled' ? [u.value] : [],
+    );
+    try {
+      const failed = uploads.find((u) => u.status === 'rejected');
+      if (failed) throw failed.reason;
 
       const result = await firstValueFrom(
         this.devicesService.send(
@@ -561,6 +565,11 @@ export class DevicesController {
         'uploadDevicePhotos error: ' + error.message,
         error.stack,
       );
+      // As for a model: nothing will ever point to the files already written.
+      await Promise.allSettled(
+        photoUrls.map((p) => this.storageService.deleteFile(p.key)),
+      );
+      if (error instanceof HttpException) throw error;
       throw new HttpException(
         error.message || 'Failed to upload photos',
         HttpStatus.INTERNAL_SERVER_ERROR,
