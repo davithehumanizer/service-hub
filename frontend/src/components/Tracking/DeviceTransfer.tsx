@@ -5,6 +5,7 @@ import { useNotification } from "../../context/NotificationContext";
 import { PendingTransfer, SentTransfer, TrackedDevice, trackingService } from "../../services/trackingService";
 import InvitationLinkModal from "./InvitationLinkModal";
 import { formatDay, transferError } from "./trackingLabels";
+import { DataNotice } from "../LegalLinks";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -157,6 +158,7 @@ const DeviceTransfer = ({
             data-autofocus
             required
           />
+          <DataNotice text={t("legal.notices.transfer")} />
           <div className="flex justify-end gap-2">
             <Button variant="default" onClick={onClose} disabled={busy}>
               {t("tracking.transfer.back")}

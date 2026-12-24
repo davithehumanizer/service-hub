@@ -268,6 +268,16 @@ describe('OrganizationsService', () => {
       await expect(service.removeMember('org-1', 7, 7)).resolves.toEqual({ success: true });
       expect(members.delete).toHaveBeenCalledWith('m-7');
     });
+
+    it('lets a member leave on their own; the last manager stays', async () => {
+      as('manager');
+      await expect(service.leave(7)).rejects.toThrow(new ConflictException('LAST_MANAGER'));
+      members.count.mockResolvedValue(2);
+      await expect(service.leave(7)).resolves.toEqual({ success: true });
+      expect(members.delete).toHaveBeenCalledWith('m-7');
+      as(null);
+      await expect(service.leave(7)).rejects.toThrow(new NotFoundException('MEMBER_NOT_FOUND'));
+    });
   });
 
   describe('invitations', () => {

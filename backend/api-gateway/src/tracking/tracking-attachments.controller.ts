@@ -33,6 +33,7 @@ import { FlexibleAuthGuard } from 'src/auth/flexible-auth.guard';
 import { PermissionsGuard } from 'src/auth/permission.guard';
 import { Permissions } from 'src/auth/permission.decorator';
 import { StorageService } from 'src/storage/storage.service';
+import { DeletedFilesService } from 'src/ownership/deleted-files.service';
 import { PRIVATE_FOLDER } from 'src/storage/private-uploads';
 import {
   attachmentsUploadOptions,
@@ -100,6 +101,7 @@ export class TrackingAttachmentsController {
     @Inject('OWNERSHIP_SERVICE') private readonly ownership: ClientProxy,
     private readonly storage: StorageService,
     private readonly actors: ActorResolver,
+    private readonly files: DeletedFilesService,
   ) {}
 
   @Permissions('tracking.use')
@@ -156,7 +158,7 @@ export class TrackingAttachmentsController {
     try {
       for (const file of files) {
         // The URL it returns is ignored: this folder is not served.
-        const { key } = await this.storage.uploadFile(file.buffer, {
+        const { key, size } = await this.storage.uploadFile(file.buffer, {
           folder: ATTACHMENTS_FOLDER,
           filename: `${randomUUID()}${extensionForMimeType(file.mimetype)}`,
           mimeType: file.mimetype,
@@ -165,7 +167,7 @@ export class TrackingAttachmentsController {
           storageKey: key,
           mimeType: file.mimetype,
           originalName: nameOf(file),
-          sizeBytes: file.size,
+          sizeBytes: size,
         });
       }
       return await this.call('tracking_add_attachments', {
@@ -260,7 +262,7 @@ export class TrackingAttachmentsController {
       'tracking_delete_attachment',
       { id, actor: await this.actors.of(req) },
     );
-    await deleteFiles(this.logger, this.storage, [storageKey]);
+    await this.files.delete([storageKey]);
     return { success: true };
   }
 

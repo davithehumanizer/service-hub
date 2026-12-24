@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsEnum,
   IsDateString,
+  Max,
   Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -19,11 +20,12 @@ export class QueryRepairRecordDto {
   @Min(1)
   page?: number = 1;
 
-  @ApiProperty({ required: false, default: 20 })
+  @ApiProperty({ required: false, default: 20, maximum: 100 })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
   @Min(1)
+  @Max(100)
   limit?: number = 20;
 
   @ApiProperty({ required: false, example: '2024-01-01' })

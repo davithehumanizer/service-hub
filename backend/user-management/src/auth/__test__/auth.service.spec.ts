@@ -10,6 +10,7 @@ import { RefreshTokenService } from '../refresh-token.service';
 const mockUserService = () => ({
   findByEmail: jest.fn(),
   findById: jest.fn(),
+  passwordHashOf: jest.fn(),
   update: jest.fn(),
 });
 const mockJwtService = () => ({
@@ -53,15 +54,16 @@ describe('AuthService', () => {
 
   describe('validateUser', () => {
     it('should return user if credentials are valid and verified', async () => {
-      const user = {
-        email: 'test@mail.com',
-        password: 'hashed',
-        isVerified: true,
-      };
+      const user = { id: 1, email: 'test@mail.com', isVerified: true };
       userService.findByEmail.mockResolvedValue(user);
-      jest.spyOn(require('bcryptjs'), 'compare').mockResolvedValue(true);
+      userService.passwordHashOf.mockResolvedValue('hashed');
+      const compare = jest
+        .spyOn(require('bcryptjs'), 'compare')
+        .mockResolvedValue(true);
 
       const result = await service.validateUser('test@mail.com', 'password');
+      expect(userService.passwordHashOf).toHaveBeenCalledWith(1);
+      expect(compare).toHaveBeenCalledWith('password', 'hashed');
       expect(userService.findByEmail).toHaveBeenCalledWith('test@mail.com');
       expect(result).toEqual(user);
     });

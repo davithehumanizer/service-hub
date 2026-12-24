@@ -43,7 +43,6 @@
     "account": "Konto",
     "login": "Anmelden",
     "profile": "Profil",
-    "settings": "Einstellungen",
     "logOut": "Abmelden",
     "language": "Sprache",
     "messages": "Nachrichten",
@@ -94,8 +93,6 @@
       "password": "Passwort",
       "confirmPassword": "Passwort bestätigen",
       "passwordMismatch": "Passwörter stimmen nicht überein",
-      "agreeToPolicy": "Ich stimme der",
-      "privacyPolicy": "Datenschutzrichtlinie zu",
       "submit": "Konto erstellen",
       "alreadyAccount": "Haben Sie bereits ein Konto?",
       "loginHere": "Hier anmelden",
@@ -111,8 +108,7 @@
       "sendResetLink": "Reset-Link senden",
       "sending": "Senden...",
       "backToLogin": "Zurück zur Anmeldung",
-      "resetSent": "Ein Passwort-Reset-Link wurde an Ihre E-Mail-Adresse gesendet.",
-      "notSent": "Die E-Mail mit dem Link konnte nicht gesendet werden. Bitte versuchen Sie es später erneut."
+      "resetSent": "Wenn ein Konto diese Adresse verwendet, wurde soeben ein Link zum Zurücksetzen dorthin gesendet. Er ist eine Stunde lang gültig."
     },
     "resetPassword": {
       "title": "Passwort zurücksetzen",
@@ -128,7 +124,9 @@
     "confirmAccount": {
       "title": "Kontobestätigung",
       "login": "Anmelden",
-      "error": "Bei der Bestätigung Ihres Kontos ist ein Fehler aufgetreten."
+      "success": "Ihr Konto ist aktiv. Sie können sich jetzt anmelden.",
+      "expired": "Dieser Link ist nicht mehr gültig. Wenn Ihr Konto bereits aktiv ist, melden Sie sich an. Andernfalls wählen Sie ein neues Passwort: Auch damit wird es aktiviert.",
+      "newPassword": "Einen Passwort-Link erhalten"
     }
   },
   "home": {
@@ -483,7 +481,8 @@
     "zoomForDetail": "Zoomen Sie hinein, um alle zu sehen.",
     "mapSearch": "Kartensuche",
     "recenter": "Auf meinen Standort zentrieren",
-    "proposeRepairer": "Betrieb vorschlagen"
+    "proposeRepairer": "Betrieb vorschlagen",
+    "directoryData": "Daten des Verzeichnisses"
   },
   "repairerDetails": {
     "address": "Adresse",
@@ -498,8 +497,8 @@
     "duration": "Dauer",
     "carbonFootprint": "CO₂-Fußabdruck",
     "openInMaps": "In Google Maps öffnen",
-    "loadingRoute": "Routendaten werden geladen...",
     "routeError": "Routeninformationen konnten nicht geladen werden.",
+    "routeNeedsLocation": "Erlauben Sie den Standortzugriff, um die Route zu diesem Reparaturbetrieb zu sehen.",
     "backToMap": "Zurück zur Karte",
     "pendingNotice": "Dieser Betrieb wartet auf die Freigabe durch einen Administrator: Nur Sie sehen ihn.",
     "rejectedNotice": "Dieser Vorschlag wurde abgelehnt. Sie können ihn unter „Meine Reparaturbetriebe\" korrigieren und erneut senden."
@@ -1397,13 +1396,15 @@
     "error": "Fehler",
     "success": "Erfolg",
     "progress": "Fortschritt",
-    "or": "oder"
+    "or": "oder",
+    "photoNotice": "Ihr Foto wird zur Analyse an Google (Gemini) gesendet. Wir speichern es nicht.",
+    "photoNoticeKept": "Ihr Foto wird zur Analyse an Google (Gemini) gesendet. Wenn Sie das Gerät registrieren, wird es dem Eintrag beigefügt."
   },
   "errors": {
     "generic": "Ein Fehler ist aufgetreten.",
     "saveFailed": "Ihre Angaben konnten nicht gespeichert werden. Bitte versuchen Sie es gleich noch einmal.",
     "USER_ALREADY_EXISTS": "Ein Konto mit dieser E-Mail-Adresse existiert bereits.",
-    "INVALID_OR_EXPIRED_TOKEN": "Ungültiger oder abgelaufener Token.",
+    "INVALID_OR_EXPIRED_TOKEN": "Dieser Link ist nicht mehr gültig. Fordern Sie einen neuen an.",
     "ACCOUNT_CREATED_VERIFY_EMAIL": "Konto erstellt. Bitte überprüfen Sie Ihre E-Mail, um Ihr Konto zu aktivieren.",
     "PASSWORD_TOO_SHORT": "Das Passwort muss mindestens 8 Zeichen lang sein.",
     "PASSWORD_NO_UPPERCASE": "Das Passwort muss mindestens einen Großbuchstaben enthalten.",
@@ -1413,7 +1414,11 @@
     "registrationFailed": "Registrierung fehlgeschlagen",
     "failedToSendResetLink": "Reset-Link konnte nicht gesendet werden.",
     "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten.",
-    "passwordResetFailed": "Passwort zurücksetzen fehlgeschlagen"
+    "passwordResetFailed": "Passwort zurücksetzen fehlgeschlagen",
+    "WRONG_PASSWORD": "Das aktuelle Passwort ist falsch.",
+    "PASSWORD_TOO_WEAK": "Mindestens 8 Zeichen, mit einem Klein- und einem Großbuchstaben, einer Ziffer und einem Sonderzeichen.",
+    "EMAIL_TAKEN": "Diese Adresse gehört bereits zu einem anderen Konto.",
+    "LAST_MANAGER": "Sie sind die einzige verantwortliche Person Ihrer Organisation: Machen Sie zuerst ein anderes Mitglied dazu und löschen Sie dann Ihr Konto."
   },
   "repairerDeviceTypes": {
     "air_conditioner": "Klimaanlage",
@@ -1801,7 +1806,7 @@
     }
   },
   "journeyPrompt": {
-    "saved": "Ihr Verlauf ist auf diesem Gerät gespeichert. Erstellen Sie ein Konto, um ihn überall wiederzufinden und Ihre Reparaturen zu verfolgen.",
+    "saved": "Ihr Verlauf wird 90 Tage in diesem Browser und auf unseren Servern aufbewahrt. Erstellen Sie ein Konto, um ihn überall wiederzufinden und Ihre Reparaturen zu verfolgen.",
     "savedUnlisted": "Sie haben ein Gerät angegeben, das nicht in unserer Liste steht: {{name}}. Erstellen Sie ein Konto oder melden Sie sich an, um es Ihren Geräten hinzuzufügen und seine Reparaturen zu verfolgen.",
     "createAccount": "Konto erstellen",
     "signIn": "Anmelden",
@@ -1834,7 +1839,11 @@
     "totalUncounted_other": "{{count}} weitere Reparaturen zählen nicht mit: für ihre Kategorie gibt es keinen Referenzwert.",
     "deviceSheet": "Technisches Datenblatt ansehen",
     "inMyDevices": "In meinen Geräten",
-    "alreadyOwned": "Sie haben es schon: Reparatur hinzufügen zu"
+    "alreadyOwned": "Sie haben es schon: Reparatur hinzufügen zu",
+    "delete": "Diesen Verlauf löschen",
+    "deleteConfirm": "Er verschwindet aus Ihrem Verlauf und dem des Geräts. Eine gemeldete Reparatur bleibt in der Statistik, ohne Ihren Namen und Ihren Text. Das ist endgültig.",
+    "deleted": "Verlauf gelöscht.",
+    "deleteFailed": "Der Verlauf konnte nicht gelöscht werden. Versuchen Sie es gleich noch einmal."
   },
   "barcodeScanner": {
     "hint": "Halten Sie den Barcode in den Rahmen.",
@@ -1922,6 +1931,34 @@
     "required": "Geben Sie Name, Straße, Ort und Land an.",
     "fieldRequired": "Pflichtfeld"
   },
+  "repairerClaim": {
+    "notice": "Dieses Verzeichnis stammt aus öffentlichen Quellen und aus Vorschlägen unserer Nutzer.",
+    "ask": "Ist das Ihr Betrieb? Diesen Eintrag korrigieren oder entfernen",
+    "title": "Diesen Eintrag korrigieren oder entfernen",
+    "withEmail": "Wir senden einen Link an die E-Mail-Adresse in diesem Eintrag. Er ist eine Stunde gültig und erlaubt, den Eintrag zu korrigieren oder zu entfernen.",
+    "send": "Link senden",
+    "sent": "Link an die Adresse des Eintrags gesendet. Wenn Sie ihn nicht sehen, schauen Sie im Spam-Ordner nach.",
+    "tooSoon": "Für diesen Eintrag wurde gerade ein Link gesendet. Versuchen Sie es in zehn Minuten erneut.",
+    "withoutEmail": "Dieser Eintrag nennt keine E-Mail-Adresse. Schreiben Sie an <email>{{email}}</email> von einer Adresse Ihres Betriebs, mit dem Link zu diesem Eintrag: Wir korrigieren oder entfernen ihn.",
+    "admin": {
+      "remove": "Auf Wunsch des Betriebs entfernen",
+      "confirm": "Der Eintrag „{{name}}“ verschwindet aus dem Verzeichnis, und kein Import bringt ihn zurück. Nur auf Wunsch des Betriebs.",
+      "removed": "Eintrag aus dem Verzeichnis entfernt."
+    },
+    "page": {
+      "title": "Ihr Eintrag im Verzeichnis der Reparaturbetriebe",
+      "intro": "Sie können diesen Eintrag korrigieren oder aus dem Verzeichnis entfernen.",
+      "correct": "Eintrag korrigieren",
+      "remove": "Eintrag entfernen",
+      "removeExplain": "Der Eintrag verschwindet sofort aus dem Verzeichnis. Damit kein Import ihn zurückbringt, behalten wir einen Fingerabdruck (Hash) seines Namens, seiner E-Mail-Adresse und seiner Telefonnummer, nicht diese Angaben selbst.",
+      "removeConfirm": "Endgültig entfernen",
+      "removed": "Der Eintrag wurde aus dem Verzeichnis entfernt und kommt nicht zurück.",
+      "corrected": "Danke. Ihre Korrektur wird sichtbar, sobald ein Administrator sie geprüft hat.",
+      "unchanged": "Nichts hat sich geändert: Der Eintrag sagt das bereits.",
+      "formIntro": "Ihre Korrektur wird sichtbar, sobald ein Administrator sie geprüft hat. Der Link gilt für eine Korrektur.",
+      "directory": "Zum Verzeichnis der Reparaturbetriebe"
+    }
+  },
   "myRepairers": {
     "title": "Meine Reparaturbetriebe",
     "intro": "Die Orte, die Sie vorgeschlagen haben, und der Stand ihrer Freigabe.",
@@ -1950,6 +1987,7 @@
     "newPlaces": "Neue Orte",
     "changes": "Änderungen",
     "proposedOn": "gesendet am {{date}}",
+    "fromOwner": "vom Betrieb selbst, über den Link an seine Adresse",
     "seeOnMap": "Auf der Karte ansehen",
     "field": "Feld",
     "before": "Aktuell",
@@ -2179,7 +2217,11 @@
       "timeSpent": "Aufgewendete Zeit",
       "totalCost": "Gesamtkosten",
       "recent": "Letzte Einträge",
-      "diagnose": "Einen Defekt diagnostizieren"
+      "diagnose": "Einen Defekt diagnostizieren",
+      "delete": "Endgültig löschen",
+      "deleteConfirm": "{{name}} endgültig löschen? Verlauf, Dateien und Übertragungen verschwinden mit. Um es nur aus der Liste zu nehmen, archivieren Sie es.",
+      "deleted": "{{code}} ist gelöscht.",
+      "deleteFailed": "Das Gerät konnte nicht gelöscht werden. Versuchen Sie es gleich noch einmal."
     },
     "events": {
       "add": "Ereignis hinzufügen",
@@ -2597,8 +2639,8 @@
     },
     "passport": {
       "switch": "Öffentlicher Pass",
-      "isPublic": "Wer den QR-Code oder den Link hat, kann seine Geschichte lesen, ohne Kosten, Notizen, Dokumente oder Namen.",
-      "isPrivate": "Seine Geschichte bleibt beim Besitzer. Machen Sie ihn öffentlich, um ihn einem Käufer zu zeigen.",
+      "isPublic": "Wer den QR-Code oder den Link hat, kann seine Geschichte lesen, Beschreibungen und Fotos inbegriffen, ohne Kosten, Notizen, Dokumente oder Namen.",
+      "isPrivate": "Seine Geschichte bleibt beim Besitzer. Machen Sie ihn öffentlich, um ihn einem Käufer zu zeigen: Seine Beschreibungen und Fotos werden dann für alle sichtbar.",
       "copyLink": "Link kopieren",
       "preview": "Wie die Öffentlichkeit ansehen",
       "madePublic": "Der Pass ist öffentlich",
@@ -2606,7 +2648,7 @@
       "toggleFailed": "Der Pass konnte nicht geändert werden",
       "offer": {
         "label": "Seinen Pass öffentlich machen",
-        "text": "Ein Käufer, der sein Etikett scannt, liest seine Geschichte und Reparaturen, ohne Kosten, Notizen, Dokumente oder Namen. Sie können ihn jederzeit wieder privat machen.",
+        "text": "Ein Käufer, der sein Etikett scannt, liest seine Geschichte und Reparaturen, Beschreibungen und Fotos inbegriffen, ohne Kosten, Notizen, Dokumente oder Namen. Sie können ihn jederzeit wieder privat machen.",
         "confirm": "Auf verkaufsbereit setzen"
       },
       "notFound": {
@@ -2732,5 +2774,294 @@
       "recycle": "Als recycelt markieren",
       "keepStatus": "Nicht jetzt"
     }
+  },
+  "cookies": {
+    "title": "Cookies und Dienste Dritter",
+    "text": "Mit Ihrer Einwilligung verwenden wir Cookies und externe Dienste, um {{purposes}}. Ohne Ihre Einwilligung startet nichts davon, und die Website bleibt nutzbar. Sie können Ihre Meinung jederzeit im Menü unter „Meine Cookies verwalten“ ändern.",
+    "settingsText": "Wählen Sie, was Sie akzeptieren. Ihre Auswahl wird 6 Monate in diesem Browser gespeichert.",
+    "acceptAll": "Alle akzeptieren",
+    "refuseAll": "Alle ablehnen",
+    "choose": "Auswählen",
+    "save": "Meine Auswahl speichern",
+    "manage": "Meine Cookies verwalten",
+    "alwaysOn": "Immer aktiv",
+    "savedOn": "Auswahl gespeichert am {{date}}.",
+    "assistantOff": "Der Informationsagent ist ausgeschaltet",
+    "assistantTurnOn": "Agent einschalten",
+    "picturesHidden": "Bilder von iFixit und YouTube sind ausgeblendet.",
+    "categories": {
+      "necessary": {
+        "name": "Notwendig",
+        "text": "Anmeldung, Sprache, Design, laufende Reparatur und diese Auswahl. Google reCAPTCHA schützt Anmeldung und Registrierung vor Bots, nur auf diesen Seiten. Ohne sie funktioniert die Website nicht."
+      },
+      "audience": {
+        "name": "Reichweitenmessung",
+        "purpose": "Besuche zu messen",
+        "text": "Die Seiten, die Sie öffnen, und eine Besuchskennung, die beim Schließen des Tabs gelöscht wird. Diese Daten bleiben auf unseren Servern."
+      },
+      "location": {
+        "name": "Standort",
+        "purpose": "Ihren Standort zu bestimmen",
+        "text": "Ihr Standort, um Reparaturbetriebe nach Entfernung zu sortieren. Er stammt aus Ihrer Profiladresse, Ihrem Browser oder Ihrer IP-Adresse, über OpenStreetMap (Nominatim) und geojs.io. Wenn Sie ablehnen, geben Sie einen Ort ein."
+      },
+      "assistant": {
+        "name": "Informationsagent",
+        "purpose": "den Informationsagenten zu betreiben",
+        "text": "Der Agent ist ein Dienst von DAVI (Retorik), der Microsoft Azure für die Stimme nutzt. Ihre Nachrichten und Nutzungsdaten werden an sie gesendet. Einige Dateien kommen auch von unpkg.com und raw.githack.com."
+      },
+      "external": {
+        "name": "Externe Bilder",
+        "purpose": "anderswo gehostete Bilder anzuzeigen",
+        "text": "Bilder der Anleitungen (iFixit, YouTube) und der Standard-Avatar (Unsplash). Diese Websites erhalten Ihre IP-Adresse. Wenn Sie ablehnen, ersetzt sie ein Symbol."
+      }
+    }
+  },
+  "legal": {
+    "links": {
+      "privacy": "Datenschutz",
+      "notice": "Impressum"
+    },
+    "learnMore": "Mehr erfahren",
+    "privacy": {
+      "title": "Datenschutzerklärung",
+      "updated": "Aktualisiert am {{date}}",
+      "intro": "Service Hub hilft, Geräte reparieren, wiederverwenden oder recyceln zu lassen. Diese Seite sagt, welche Daten wir verarbeiten, warum, wie lange, wer sie erhält und wie Sie Ihre Rechte ausüben.",
+      "who": {
+        "title": "Wer verantwortlich ist",
+        "text": "{{publisher}} ist für die Verarbeitung Ihrer Daten verantwortlich. Bei Fragen oder um Ihre Rechte auszuüben, schreiben Sie an <email>{{email}}</email>."
+      },
+      "data": {
+        "title": "Was wir verarbeiten, und warum",
+        "backups": "Sicherungskopien, die diese Daten enthalten, werden 30 Tage aufbewahrt."
+      },
+      "labels": {
+        "data": "Daten",
+        "purpose": "Wozu",
+        "basis": "Rechtsgrundlage",
+        "kept": "Wie lange"
+      },
+      "bases": {
+        "contract": "Der Dienst, den Sie anfordern (Vertrag)",
+        "legitimate": "Unser berechtigtes Interesse",
+        "consent": "Ihre Einwilligung, die Sie jederzeit widerrufen können"
+      },
+      "items": {
+        "account": {
+          "title": "Ihr Konto",
+          "data": "E-Mail-Adresse, Passwort (in einer Form gespeichert, aus der es sich nicht zurückgewinnen lässt), Kontotyp und Sprache; falls Sie sie angeben, Vorname, Nachname, Telefon, Adresse, Stadt und Land.",
+          "purpose": "Sie anmelden, Ihre Geräte und Verläufe aufbewahren, Ihnen zu Ihrem Konto schreiben.",
+          "kept": "Solange das Konto besteht. Ein nie bestätigtes Konto wird nach 30 Tagen gelöscht; ein Konto, das 2 Jahre nicht genutzt wurde, ebenfalls, nach einer E-Mail, die Sie 30 Tage vorher warnt."
+        },
+        "repairer": {
+          "title": "Ihr Profil als Reparaturbetrieb",
+          "data": "Firmenname, Status, Beschreibung, Adresse, Telefon, Website, USt-IdNr. und Fachgebiete.",
+          "purpose": "Ihre Werkstatt in Ihrem Konto beschreiben und einen Organisationsantrag vorausfüllen. Es wird nicht im Verzeichnis veröffentlicht.",
+          "kept": "Solange das Profil oder das Konto besteht."
+        },
+        "journey": {
+          "title": "Ihre Reparaturverläufe",
+          "data": "Das Gerät, sein Defekt und wie Sie ihn beschreiben, sein Zustand, die gewählte Lösung und, wenn Sie die Reparatur melden, ihr Ergebnis.",
+          "purpose": "Sie anleiten, Ihren Verlauf von einem Besuch zum nächsten behalten und Statistiken zur Reparatur erstellen.",
+          "kept": "Ohne Konto wird der Verlauf 90 Tage in Ihrem Browser und auf unseren Servern aufbewahrt; mit Konto, solange das Konto besteht. Eine gemeldete Reparatur fließt samt Beschreibung, ohne Ihren Namen, in die öffentliche Statistik des Reparaturmonitors ein: Schreiben Sie keine persönlichen Angaben hinein."
+        },
+        "devices": {
+          "title": "Die Verfolgung Ihrer Geräte",
+          "data": "Ihre Geräte und ihre Geschichte: Reparaturen, Verkäufe, Spenden, Beschreibungen, Fotos, Dokumente, Kosten und Notizen; Ihre Organisation und ihre Mitglieder, wenn Sie dazugehören.",
+          "purpose": "Das Leben Ihrer Geräte verfolgen, mit Ihrem Team, und es einem Käufer zeigen, wenn Sie das möchten.",
+          "kept": "Solange das Gerät oder das Konto besteht. Ein übertragenes Gerät geht mit seiner Geschichte, ohne Ihre Kosten, Notizen oder Dokumente. Ein öffentlicher Pass zeigt die Geschichte, Beschreibungen und Fotos inbegriffen, ohne Kosten, Notizen, Dokumente oder Namen."
+        },
+        "addresses": {
+          "title": "Adressen, die Sie uns anvertrauen",
+          "data": "Die E-Mail-Adresse der Person, der Sie ein Gerät übertragen oder die Sie in Ihre Organisation einladen.",
+          "purpose": "Ihr den Link senden und sicherstellen, dass nur ihr Konto ihn annehmen kann.",
+          "kept": "30 Tage nach ihrer Antwort oder dem Ende des Links."
+        },
+        "organization": {
+          "title": "Ein Antrag auf eine Organisation",
+          "data": "Name, Kürzel, Art, Stadt, Website und USt-IdNr. der Organisation sowie Ihre Nachricht.",
+          "purpose": "Damit ein Administrator ihn genehmigen kann.",
+          "kept": "Genehmigt wird er zur Organisation. Abgelehnt wird er nach 12 Monaten gelöscht."
+        },
+        "photo": {
+          "title": "Ein Foto zur Erkennung",
+          "data": "Das Foto eines Geräts, das Sie aufnehmen oder auswählen.",
+          "purpose": "Das Gerät erkennen, mit Google Gemini.",
+          "kept": "Wir speichern es nicht."
+        },
+        "alert": {
+          "title": "Tutorial-Benachrichtigungen",
+          "data": "Ihre E-Mail-Adresse sowie das Gerät und die Defekte, die Sie interessieren.",
+          "purpose": "Ihnen schreiben, wenn ein Tutorial erscheint.",
+          "kept": "12 Monate. Um sich vorher abzumelden, schreiben Sie an <email>{{email}}</email>."
+        },
+        "survey": {
+          "title": "Umfragen",
+          "data": "Ihre Antworten.",
+          "purpose": "Den Dienst verbessern.",
+          "kept": "Ohne Verbindung zu Ihrem Konto oder Ihrem Besuch gespeichert."
+        },
+        "contributions": {
+          "title": "Ihre Beiträge",
+          "data": "Die Geräte, Fotos, Reparaturbetriebe und Werkzeuge, die Sie vorschlagen, und Ihre Meldungen.",
+          "purpose": "Den Katalog, das Verzeichnis und den Werkzeugkatalog ergänzen, nach Prüfung durch einen Administrator.",
+          "kept": "Ein veröffentlichter Beitrag bleibt, ohne Ihren Namen, wenn Sie Ihr Konto löschen. Eine bearbeitete Meldung wird nach 12 Monaten gelöscht."
+        },
+        "directory": {
+          "title": "Das Verzeichnis der Reparaturbetriebe",
+          "data": "Name, Adresse, Telefon, E-Mail-Adresse und Website von Werkstätten und Reparaturbetrieben, aus öffentlichen Quellen übernommen (RepairConnects in Belgien, Longue Vie Aux Objets der ADEME in Frankreich, OpenStreetMap, die Reparatiekaart von Den Haag, der Reparaturführer der AWA) oder von unseren Nutzern vorgeschlagen.",
+          "purpose": "Allen helfen, einen Reparaturbetrieb in ihrer Nähe zu finden.",
+          "kept": "Solange die Tätigkeit besteht. Wer sie ausübt, kann den Eintrag mit der Schaltfläche „Ist das Ihr Betrieb?“ im Eintrag korrigieren oder entfernen, über einen Link an die dort genannte Adresse; ohne Adresse schreiben Sie an <email>{{email}}</email>. Von einem entfernten Eintrag bleibt nur ein Fingerabdruck (Hash) seiner Angaben, damit kein Import ihn zurückbringt."
+        },
+        "logs": {
+          "title": "Technische Protokolle",
+          "data": "IP-Adresse, Browser, aufgerufene Seiten und Aktionen, E-Mail-Adresse des Kontos, Datum und Uhrzeit.",
+          "purpose": "Die Website betreiben, schützen und Störungen verstehen.",
+          "kept": "12 Monate."
+        },
+        "recaptcha": {
+          "title": "Schutz vor Bots",
+          "data": "Google reCAPTCHA prüft Ihren Browser und Ihre Nutzung der Seite, nur bei Anmeldung und Registrierung.",
+          "purpose": "Verhindern, dass Bots Konten anlegen oder Passwörter erraten.",
+          "kept": "Bei Google, nach dessen eigenen Regeln."
+        },
+        "optional": {
+          "title": "Was auf Ihre Einwilligung wartet",
+          "data": "Reichweitenmessung (aufgerufene Seiten, eine Besuchskennung, die beim Schließen des Tabs gelöscht wird), Standort, Informationsagent und anderswo gehostete Bilder.",
+          "purpose": "Siehe „Cookies und Speicher in Ihrem Browser“, weiter unten.",
+          "kept": "Ihre Auswahl: 6 Monate. Aufgerufene Seiten: 12 Monate, wie die Protokolle."
+        }
+      },
+      "recipients": {
+        "title": "Wer Ihre Daten erhält",
+        "intro": "Unsere Teams und unser Hoster, {{host}}, in der Europäischen Union. Dann, je nachdem, was Sie nutzen:",
+        "items": {
+          "google": "Google (Vereinigte Staaten): reCAPTCHA bei Anmeldung und Registrierung, Analyse von Fotos zur Erkennung (Gemini), YouTube-Videos.",
+          "agent": "Retorik, unser Informationsagent, und Microsoft Azure für seine Stimme, in Westeuropa, wenn Sie ihn einschalten.",
+          "maps": "OpenStreetMap für die Kartenkacheln und, wenn Sie den Standort akzeptieren, die Adresssuche (Nominatim); geojs.io für eine ungefähre Position aus Ihrer IP-Adresse; Photon (komoot) für den Ort, den Sie eingeben.",
+          "images": "Icecat für die Bilder des Gerätekatalogs; iFixit, YouTube und Unsplash für die Bilder der Anleitungen und den Standard-Avatar, wenn Sie externe Bilder akzeptieren.",
+          "agentFiles": "unpkg.com und raw.githack.com, von denen einige Dateien des Agenten stammen.",
+          "users": "Andere Nutzer, für das, was Sie sichtbar machen: Profil als Reparaturbetrieb, öffentlicher Pass, veröffentlichte Beiträge, und Ihre Organisation für ihre Mitglieder."
+        },
+        "noSale": "Wir verkaufen Ihre Daten nicht und nutzen sie nicht für Werbung."
+      },
+      "transfers": {
+        "title": "Außerhalb der Europäischen Union",
+        "text": "Google hat seinen Sitz in den Vereinigten Staaten; es nimmt am EU-US-Datenschutzrahmen teil, den die Europäische Kommission anerkennt. Die anderen Dienste außerhalb der Union erhalten Ihre IP-Adresse nur, wenn Sie sie im Banner akzeptieren; OpenStreetMap im Vereinigten Königreich, einem von der Europäischen Kommission anerkannten Land, liefert die Karten."
+      },
+      "rights": {
+        "title": "Ihre Rechte",
+        "text": "Sie können Auskunft über Ihre Daten verlangen, sie berichtigen oder löschen lassen, eine Kopie in einem wiederverwendbaren Format erhalten, ihre Verarbeitung einschränken lassen, einer Verarbeitung auf Grundlage unseres berechtigten Interesses widersprechen und eine Einwilligung jederzeit widerrufen, ohne Wirkung auf das, was vorher geschah. In Frankreich können Sie außerdem festlegen, was nach Ihrem Tod mit Ihren Daten geschieht.",
+        "how": "Schreiben Sie an <email>{{email}}</email>: Wir antworten innerhalb eines Monats und können Sie bitten, Ihre Identität nachzuweisen.",
+        "complaint": "Wenn Sie meinen, dass Ihre Rechte nicht gewahrt werden, können Sie sich an die <cnil>CNIL</cnil> oder an die Datenschutzbehörde Ihres Landes wenden.",
+        "self": "Die meisten üben Sie selbst aus, unter <self>Meine Daten</self>: Ihre Daten herunterladen, Ihre Adresse oder Ihr Passwort ändern, einer Anwendung den Zugang entziehen, Ihr Konto löschen."
+      },
+      "storage": {
+        "title": "Cookies und Speicher in Ihrem Browser",
+        "text": "Ohne Ihre Einwilligung speichert die Website in Ihrem Browser nur, was sie braucht: Ihre Sitzung, Ihre Sprache, Ihr Design, Ihren laufenden Verlauf und Ihre Auswahl zu Cookies. Google reCAPTCHA, nötig für die Sicherheit der Konten, wird nur auf den Seiten für Anmeldung und Registrierung geladen.",
+        "consent": "Der Rest wartet auf Ihre Einwilligung, Kategorie für Kategorie: Reichweitenmessung, Standort, Informationsagent und externe Bilder. Ihre Auswahl wird 6 Monate gespeichert, danach werden Sie erneut gefragt. Sie können sie jederzeit ändern."
+      },
+      "security": {
+        "title": "Sicherheit",
+        "text": "Passwörter werden in einer Form gespeichert, aus der sie sich nicht zurückgewinnen lassen, per E-Mail gesendete Links laufen ab, und der Austausch mit der Website ist verschlüsselt."
+      },
+      "changes": {
+        "title": "Änderungen",
+        "text": "Das Datum oben auf dieser Seite ist das ihrer letzten Fassung."
+      }
+    },
+    "notice": {
+      "title": "Impressum",
+      "labels": {
+        "publisher": "Herausgeber",
+        "address": "Sitz",
+        "phone": "Telefon",
+        "registration": "Registereintrag",
+        "director": "Verantwortlich für den Inhalt",
+        "editor": "Verantwortlich für die Redaktion",
+        "contact": "Kontakt",
+        "host": "Hoster"
+      },
+      "project": "Service Hub wird im Rahmen des Projekts E6 entwickelt, kofinanziert von der Europäischen Union im Rahmen des Programms Interreg Nordwesteuropa.",
+      "source": "Sein Code ist freie Software unter der Lizenz AGPL-3.0: <repo>Quellcode ansehen</repo>.",
+      "privacy": "Zu Ihren personenbezogenen Daten siehe die <privacy>Datenschutzerklärung</privacy>."
+    },
+    "notices": {
+      "account": "Ihre E-Mail-Adresse dient dazu, Ihr Konto zu verwalten und Ihnen dazu zu schreiben.",
+      "profile": "Diese Angaben sind freiwillig und nicht öffentlich.",
+      "alert": "Wir bewahren Ihre Adresse 12 Monate auf, nur um Ihnen dazu zu schreiben.",
+      "survey": "Ihre Antworten werden ohne Verbindung zu Ihrem Konto gespeichert.",
+      "proposal": "Geben Sie nur die geschäftlichen Kontaktdaten eines Betriebs an: Sie werden öffentlich.",
+      "invite": "Wir bewahren diese Adresse bis 30 Tage nach der Antwort oder dem Ende des Links auf, nur für diese Einladung.",
+      "transfer": "Wir bewahren diese Adresse bis 30 Tage nach der Antwort oder dem Ende des Links auf, nur für diese Übertragung.",
+      "organization": "Ein Administrator liest diesen Antrag, um ihn zu genehmigen. Abgelehnt wird er nach 12 Monaten gelöscht.",
+      "declaration": "Wenn Sie die Reparatur melden, fließt diese Beschreibung ohne Ihren Namen in die öffentliche Statistik ein. Schreiben Sie keine persönlichen Angaben hinein.",
+      "history": "Beschreibungen und Fotos folgen dem Gerät: Der nächste Besitzer sieht sie, und alle, wenn sein Pass öffentlich ist."
+    }
+  },
+  "myData": {
+    "title": "Meine Daten",
+    "intro": "Was die Website über Ihr Konto speichert und was Sie selbst damit tun können. Die <privacy>Datenschutzerklärung</privacy> sagt, warum und wie lange; für alles andere schreiben Sie an <email>{{email}}</email>.",
+    "export": {
+      "title": "Meine Daten herunterladen",
+      "text": "Eine JSON-Datei mit Ihrem Konto, Ihrem Profil, Ihren Geräten und deren Dateien, Ihren Reparaturverläufen, Ihren Katalogbeiträgen, Ihren Benachrichtigungen und den zugelassenen Anwendungen. Technische Protokolle sind nicht enthalten: Sie werden nach 12 Monaten gelöscht.",
+      "button": "Datei herunterladen"
+    },
+    "email": {
+      "title": "E-Mail-Adresse",
+      "current": "Aktuelle Adresse: {{email}}",
+      "new": "Neue Adresse",
+      "submit": "Bestätigungslink erhalten",
+      "sent": "Ein Link wartet unter {{email}} auf Sie, eine Stunde gültig. Ihre Adresse ändert sich erst, wenn Sie ihn öffnen; die alte Adresse wird benachrichtigt."
+    },
+    "password": {
+      "title": "Passwort",
+      "text": "Alle Ihre Sitzungen werden beendet, auch diese: Sie melden sich danach mit dem neuen wieder an.",
+      "current": "Aktuelles Passwort",
+      "next": "Neues Passwort",
+      "again": "Neues Passwort wiederholen",
+      "mismatch": "Die beiden neuen Passwörter stimmen nicht überein.",
+      "submit": "Passwort ändern",
+      "done": "Passwort geändert. Bitte melden Sie sich erneut an.",
+      "social": "Sie melden sich mit Google oder Facebook an? Wählen Sie zuerst ein Passwort über <forgot>Passwort vergessen</forgot>."
+    },
+    "language": {
+      "title": "Sprache der E-Mails",
+      "text": "Die E-Mails der Website erreichen Sie in dieser Sprache.",
+      "unset": "Die des Browsers",
+      "saved": "Sprache gespeichert."
+    },
+    "organization": {
+      "title": "Organisation",
+      "text": "Sie gehören zu {{name}} ({{role}}).",
+      "leave": "Organisation verlassen",
+      "confirm": "{{name}} verlassen? Ihre Geräte bleiben bei ihr, und Sie brauchen eine neue Einladung, um zurückzukommen.",
+      "left": "Sie haben {{name}} verlassen."
+    },
+    "apps": {
+      "title": "Zugelassene Anwendungen",
+      "text": "Diese Anwendungen melden sich mit Ihrem Konto an. Wenn Sie den Zugang entziehen, können sie ihn nicht mehr erneuern: der laufende gilt höchstens eine Stunde.",
+      "none": "Keine Anwendung nutzt Ihr Konto.",
+      "since": "Zugelassen am {{since}} · genutzt am {{lastUsed}}",
+      "revoke": "Zugang entziehen",
+      "revoked": "{{name}} hat keinen Zugang mehr zu Ihrem Konto."
+    },
+    "deletion": {
+      "title": "Mein Konto löschen",
+      "goes": "Gelöscht werden: Ihr Konto und Profil, Ihre persönlichen Geräte mit Verlauf und Dateien, Ihre Reparaturverläufe, Ihre Tutorial-Benachrichtigungen und die Anwendungen, die Sie zugelassen oder angelegt haben.",
+      "stays": "Erhalten bleiben, ohne Ihren Namen: übertragene Geräte oder die einer Organisation, gemeldete Reparaturen (für die Statistik, ohne Ihren Text) und was Sie zum Katalog und zum Reparaturverzeichnis beigetragen haben. Sind Sie die einzige verantwortliche Person einer Organisation mit weiteren Mitgliedern, machen Sie zuerst eines davon dazu.",
+      "button": "Löschlink erhalten",
+      "sent": "Ein Link wartet unter {{email}} auf Sie, eine Stunde gültig. Nichts wird gelöscht, bevor Sie ihn öffnen.",
+      "final": "Das ist endgültig: nichts kann wiederhergestellt werden.",
+      "confirm": "Mein Konto endgültig löschen",
+      "done": "Ihr Konto ist gelöscht.",
+      "home": "Zur Startseite"
+    },
+    "confirmEmail": {
+      "title": "Neue E-Mail-Adresse",
+      "text": "Bestätigen Sie, dass diese Adresse die Ihres Kontos wird.",
+      "button": "Neue Adresse bestätigen",
+      "done": "Erledigt: Ihr Konto verwendet jetzt {{email}}."
+    },
+    "mailFailed": "Die E-Mail konnte nicht gesendet werden. Versuchen Sie es gleich noch einmal."
   }
 }

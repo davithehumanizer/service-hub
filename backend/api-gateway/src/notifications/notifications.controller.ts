@@ -88,7 +88,7 @@ export class NotificationsController {
         await firstValueFrom(
           this.notificationsService.send(
             { cmd: 'send_email' },
-            { to: dto.email, subject, html },
+            { to: dto.email, subject, html, language: dto.locale },
           ),
         );
       } catch (emailError) {

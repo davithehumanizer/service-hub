@@ -10,6 +10,7 @@ describe('RepairerSearchService', () => {
     index: jest.fn(),
     delete: jest.fn(),
     search: jest.fn(),
+    deleteByQuery: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -44,7 +45,7 @@ describe('RepairerSearchService', () => {
         rating: 4.5,
       };
 
-      await service.indexRepairer(repairer);
+      await expect(service.indexRepairer(repairer)).resolves.toBe(true);
 
       expect(elasticsearchService.index).toHaveBeenCalledWith({
         index: 'repairers',
@@ -59,8 +60,37 @@ describe('RepairerSearchService', () => {
           logo_url: 'logo.png',
           rating: 4.5,
           repairer_id: 1,
+          synced_at: expect.any(String),
         },
       });
+    });
+
+    it('says so when the index refuses it', async () => {
+      mockElasticsearchService.index.mockRejectedValueOnce(new Error('down'));
+      await expect(service.indexRepairer({ repairer_id: 2 })).resolves.toBe(false);
+    });
+  });
+
+  describe('removeUnseen', () => {
+    it('removes what a sync did not write, older documents without a date included', async () => {
+      mockElasticsearchService.deleteByQuery.mockResolvedValueOnce({ deleted: 3 });
+      const since = new Date('2026-12-21T10:00:00Z');
+      await expect(service.removeUnseen(since)).resolves.toBe(3);
+      expect(mockElasticsearchService.deleteByQuery).toHaveBeenCalledWith({
+        index: 'repairers',
+        query: {
+          bool: {
+            should: [
+              { range: { synced_at: { lt: '2026-12-21T10:00:00.000Z' } } },
+              { bool: { must_not: { exists: { field: 'synced_at' } } } },
+            ],
+          },
+        },
+        refresh: true,
+        conflicts: 'proceed',
+      });
+      mockElasticsearchService.deleteByQuery.mockResolvedValueOnce({});
+      await expect(service.removeUnseen(since)).resolves.toBe(0);
     });
   });
 

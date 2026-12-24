@@ -142,6 +142,17 @@ gzip -t backups/<dump>.sql.gz       # expect: silence
 gunzip -c backups/<dump>.sql.gz | head -c 2000000 | grep -c $'\r'   # expect: 0
 ```
 
+**No dump is kept past 30 days.** An erased account has to leave the backups
+too (privacy policy). The deploy keeps its last three dumps and deletes those
+older than 30 days, never the one it has just taken. Between two deploys, only
+the daily dump below keeps to it: **set it up on the server**. It deletes every
+dump of the folder past 30 days, those of a deploy and those taken by hand
+too, and none on a day it could not take a new one:
+
+```cron
+0 2 * * * cd /opt/care2repair && bash -c 'set -o pipefail; f=backups/daily-$(date +\%F).sql.gz; docker compose exec -T db pg_dump -U postgres servicehub </dev/null | gzip > "$f.part" && mv "$f.part" "$f"' && find /opt/care2repair/backups -name '*.sql.gz*' -mtime +29 -delete
+```
+
 ### Rollback
 
 Rolling the code back is only safe **before** migrations run. After
@@ -204,7 +215,7 @@ Pushing the tag **does not deploy anything**: the workflow triggers on pushes to
 **A tag can never be on the merge commit before that merge exists.** This is
 git's mechanics, not a setting to fix, and it means the clean number is not the
 default outcome. Either tag in the window between the merge and the server's
-`git pull` — the backend test matrix runs first, which buys about ten minutes —
+`git pull` — the backend test matrix runs first, which buys about two minutes —
 or the deploy stamps the long form and you correct it afterwards with the
 rebuild below. Both are fine; `v1.0.0-4-gbcc32c0` names a commit exactly, it is
 only longer to quote.
@@ -254,10 +265,12 @@ version.
 Adding a permission in code is not enough. Three independent mechanisms stand
 between the declaration and the effect.
 
-**1. The seed does not run at startup.**
-`backend/user-management/src/migrations/seed.ts` is a standalone script. Until
-`npm run seeds` runs, permissions declared in code do not exist in the database
-and the API answers `Access denied: user lacks permissions`.
+**1. The seed runs when user-management starts, and only adds.**
+`RoleSeederService` creates the permissions declared in `role-seeder.service.ts`
+and grants them to their roles at every start; it never removes one. Until
+user-management restarts, a new permission does not exist in the database and
+the API answers `Access denied: user lacks permissions`. Taking a permission
+away from a role stays a manual operation.
 
 **2. The guest role is cached at boot.**
 `RoleCacheService` loads it once in `onModuleInit`, with no TTL and no
@@ -271,7 +284,7 @@ database's. Already-authenticated users must sign out and back in.
 So the full ritual is:
 
 ```bash
-docker compose exec -T user-management sh -c "npm run seeds"
+docker compose restart user-management
 docker compose restart api-gateway
 # then ask users to sign out and back in
 ```
@@ -287,7 +300,141 @@ WHERE p.name = '<permission>'
 GROUP BY p.name;
 ```
 
-Points 1 and 2 are design defects worth fixing — see *Known gaps* below.
+Point 2 is a design defect worth fixing — see *Known gaps* below.
+
+---
+
+## Retention
+
+The privacy policy says how long each piece of data is kept. The gateway
+erases what is past that every night at 03:00 (`src/retention/`): each service
+erases its own rows on `retention_purge`, and the accounts due are deleted
+through the same chain as a deletion asked by their owner.
+
+| Data | Erased |
+|---|---|
+| Sessions of the site and of applications, authorization codes | A day after they expire |
+| Unused links: confirmation, password, e-mail change, deletion | A day after they expire |
+| Organization invitations | 30 days after the answer, or after the link ran out |
+| Address a device transfer was offered to | 30 days after the answer, or after the link ran out; the transfer stays |
+| Rejected organization requests, handled repairer reports | 12 months after the decision |
+| Tutorial alerts | 12 months after the subscription |
+| Repair journeys made without an account and never declared | When their link runs out (90 days) |
+| Account, session and trace of a survey answer | Emptied; the answer stays |
+| Accounts never confirmed nor used | 30 days after sign-up |
+| Accounts unused for two years | 30 days after an e-mail warning them; signing in, or any token in use, cancels it |
+| Photos of the former identification flow | At the first run |
+| Links sent from a repairer's page | A day after they expire (one hour) |
+
+**It only counts until `RETENTION_DELETE=true`** in the root `.env` (default
+`false`, see `docker-compose.yml`). Before switching it on, read the counts of
+a trial, signed in as an administrator:
+
+```bash
+curl -s -X POST http://localhost:3000/api/v1/retention/run \
+  -H "Authorization: Bearer <token>" -H 'Content-Type: application/json' \
+  -d '{"dryRun": true}'
+```
+
+`{"dryRun": false}` runs it for real at once. Every run is logged as
+`event: retention`, with counts and nothing that names a person.
+
+**What someone asked for is finished every night, whatever `RETENTION_DELETE`
+says**, and is tried again the next night if it fails (`failed` names it). Only
+a trial asked for by hand leaves it alone:
+
+- an account, a device, a repair journey or a repairer removed on request,
+  stopped halfway or brought back by a restored dump (`erasures`). They are
+  noted for 31 days, by their id only, in the erasure journal, a file outside the
+  database. A single intervention or attachment deleted from a device that
+  stays is not: it comes back with the dump, without its file;
+- a change of address the other services did not follow
+  (`users."formerEmails"`, `changes of address`);
+- the files of deleted devices, interventions and attachments
+  (`deleted_files`, filled by a trigger on `device_attachments`,
+  `deleted files`).
+
+- **Activity** is `users."lastActiveAt"`, set at most once a day by a sign-in,
+  a session renewal or any token checked by the gateway; a confirmed account
+  never used counts from its creation. The migration
+  `TrackAccountActivity` set it to its own date for every confirmed account and
+  every account that ever signed in: none of them is warned before two years
+  after it.
+- **A warning that does not leave** is tried again the next night, and the
+  deletion waits for it.
+- **The last manager of an organization with other members** is never warned
+  nor deleted on its own, as when they ask for it (`LAST_MANAGER`). An
+  administrator hands the organization over first.
+- **A deletion stopped at a step** is logged at that step and finished the next
+  night: it is still in the erasure journal, or the account is still due.
+
+### Repairers removed on request
+
+Whoever holds the address on a repairer's page corrects or removes it through
+a link sent there ("Is this your business?"); an administrator removes one on
+request from its page. A removed repairer leaves only hashes in
+`repairer_exclusions`: its e-mail, its name and its phone each with the
+postcode, its import id with the source and the place. Never the phone or the
+import id alone, which other shops may share.
+**`POST /api/v1/repairers` then answers 409 `REPAIRER_EXCLUDED`** for it: an
+importer logging that error is doing its job. The demo CSV import skips it
+too, and no longer overwrites a repairer whose correction was applied.
+
+### Repairer imports and the search index
+
+`POST /api/v1/repairers` returns, unchanged, the repairer an import already
+created with the same source, id and place (within about a kilometre: some
+sources give two shops one id). Running an import again adds nothing; it used
+to add every repairer once more, and `MergeImportedRepairerCopies` removed
+those copies.
+
+The `repairers` search index, which the global search reads directly, still
+holds the removed ones until a full sync, which writes every published
+repairer and then removes what it did not write:
+
+```bash
+docker compose exec -T -e TYPEORM_LOGGING=false repairers-service \
+  npm run cli -- search:sync-repairers
+```
+
+Run it once after deploying that migration. A refused document stops the
+removal, so that it is not taken out of the index.
+
+### Logs
+
+- **Elasticsearch** deletes each daily index 365 days after it was created:
+  policy `logs-12-months`, set at every deploy by the `es-retention` container
+  (`elasticsearch/retention.sh`), which then stops. To check:
+  `curl -s -u elastic 'localhost:9200/api-gateway-*/_ilm/explain?filter_path=indices.*.policy'`.
+- **Every client of Elasticsearch signs in.** Four passwords live in the
+  server's root `.env`, letters and digits only (`openssl rand -hex 24`), and
+  `docker-compose.efk.yml` refuses to start without them:
+
+  | Variable | Account | Can |
+  |---|---|---|
+  | `ELASTIC_PASSWORD` | `elastic` | everything: setting up, and making people's accounts |
+  | `KIBANA_SYSTEM_PASSWORD` | `kibana_system` | what Kibana itself needs |
+  | `ES_SERVICE_PASSWORD` | `service_hub` | the `repairers`, `devices` and `device_models` indices, for the gateway, repairers-service and devices-service |
+  | `FLUENTD_ES_PASSWORD` | `fluentd` | write the logs, read none |
+
+  The `es-security` container (`elasticsearch/security.sh`) sets the last
+  three at every deploy, then stops; Kibana and Fluentd wait for it. A
+  password changed in `.env` is applied at the next deploy.
+- **Each person has their own Kibana account**, so that the logs say who read
+  them. Signed in to Kibana as `elastic`: Stack Management → Users → Create
+  user, role `superuser` for an administrator, `viewer` for someone who only
+  reads. Remove the account of someone who leaves. `elastic` is kept for setting
+  up, not for daily use. Apache no longer asks for a shared password in front
+  of `/kibana/`: Kibana's own sign-in replaces it. A dashboard imported through
+  the API takes your account too: `curl -u <you> …`.
+- **Switching it on** for the first time: put the four passwords in the root
+  `.env` before the deploy, and remove the `<Location "/kibana/">` password
+  from the Apache site (`care2repair.eu.conf`) after it. Until Apache is
+  changed, Kibana asks for both.
+- **Docker** keeps what each container prints in json-file logs, rotated by
+  size: 5 files of 10 MB per container (`x-logging` in both compose files).
+  Docker cannot rotate by date. Only containers created after the change are
+  limited; the deploy recreates them all.
 
 ---
 
@@ -373,6 +520,13 @@ just generate the migration before committing.
 **Rebuild, do not restart, to test a source change.** Containers bake the code
 in via `COPY`; `docker compose restart` reuses the old image.
 
+**Production data on a workstation is the shareable dump, never a raw one.** A
+raw dump carries every account, journey and message out of the server, onto
+a machine with none of its protections. `scripts/shareable-dump/README.md` says
+how to make one, on a disposable copy, and how to start from it: the accounts
+are gone, so sign up and make yourself an administrator. Delete the raw dump
+once the copy is made.
+
 ---
 
 ## Verifying a change
@@ -394,9 +548,21 @@ changing a CSP, inventory what the app actually loads:
 grep -oE 'https?://[a-zA-Z0-9.-]+' frontend/public/index.html | sort -u
 ```
 
-The frontend pulls four Google Fonts stylesheets, including **Material Symbols
-Outlined** for every icon: `style-src` must allow `fonts.googleapis.com` and
-`font-src` must allow `fonts.gstatic.com`.
+The fonts, including **Material Symbols Outlined** for every icon, are served by
+the frontend itself (`src/assets/css/fonts.css`).
+
+**Nothing outside the platform is contacted before the visitor agrees.** A new
+outside service takes a category of the cookie banner
+(`frontend/src/services/consent.ts`): call it only when `useConsent(category)`
+is true, name it in the category's text in the four languages, and raise
+`TEXT_VERSION` so that everyone is asked again.
+
+**The privacy policy (`/privacy`) says what the site does, and must keep
+saying it.** A new form that collects personal data gets a `DataNotice`
+(`frontend/src/components/LegalLinks.tsx`) and a line in the policy; a new
+recipient or retention period goes in the policy too. Then raise
+`privacyUpdated` in `frontend/src/legal.ts`, which also holds the legal
+notice's details.
 
 **Before pushing, check that committed code does not import untracked files.**
 A build failure exposed one such case; investigating found three more, including
@@ -418,9 +584,6 @@ Identified on 2026-08-04 and deliberately left open.
 (global `APP_GUARD` plus an explicit `@Public()` decorator) means reclassifying
 around 90 routes, and a misclassification breaks a public page with no test to
 catch it. Do it on its own, with a browser smoke test of the public pages.
-
-**The seed should run at bootstrap**, so that permissions declared in code are
-guaranteed to exist.
 
 **Permissions in the JWT** make any rights change invisible until re-login, and
 the guest cache until restart. A TTL on `RoleCacheService`, or reading

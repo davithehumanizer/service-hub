@@ -48,16 +48,24 @@ import { PaginationQueryDto } from './dto/pagination-query.dto';
 import { PaginatedRepairersResponseDto } from './dto/paginated-repairers-response.dto';
 import { ReportRepairerDto } from './dto/report-repairer.dto';
 import { UpdateRepairerReportStatusDto } from './dto/update-repairer-report-status.dto';
+import { DeleteRepairerDto } from './dto/repairer-claim.dto';
 import {
   ChangeRepairerProposalDto,
   ProposeRepairerDto,
   ReviewRepairerProposalDto,
   ReviewRepairerRevisionDto,
 } from './dto/propose-repairer.dto';
+import { ErasureJournal } from '../retention/erasure-journal';
 
 /** The HTTP status of a refusal from repairers-service, by its message. */
-const statusOf = (message: string): HttpStatus =>
-  /not found/i.test(message)
+export const statusOf = (message: string): HttpStatus =>
+  /^(INVALID_OR_EXPIRED_TOKEN|REPAIRER_HAS_NO_EMAIL)$/.test(message)
+    ? HttpStatus.BAD_REQUEST
+    : message === 'REPAIRER_EXCLUDED'
+      ? HttpStatus.CONFLICT
+      : message === 'CLAIM_TOO_SOON'
+        ? HttpStatus.TOO_MANY_REQUESTS
+        : /not found/i.test(message)
     ? HttpStatus.NOT_FOUND
     : /^only /i.test(message)
       ? HttpStatus.FORBIDDEN
@@ -90,6 +98,7 @@ export class RepairersController {
   constructor(
     @Inject('REPAIRERS_SERVICE') private readonly repairersService: ClientProxy,
     @Inject('USER_SERVICE') private readonly users: ClientProxy,
+    private readonly journal: ErasureJournal,
   ) {}
 
   /**
@@ -245,6 +254,7 @@ export class RepairersController {
     description: 'Repairer created successfully.',
     schema: { $ref: getSchemaPath(RepairerDto) },
   })
+  @ApiResponse({ status: 409, description: 'REPAIRER_EXCLUDED: the business asked to be removed.' })
   @ApiResponse({ status: 500, description: 'Internal Server Error.' })
   async createRepairer(@Body() body: CreateRepairerDto, @Req() req: any) {
     this.logger.log('createRepairer called', body);
@@ -259,10 +269,8 @@ export class RepairersController {
       return result;
     } catch (error) {
       this.logger.error('createRepairer error', error.stack, error);
-      throw new HttpException(
-        error.message || 'Failed to create repairer',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
+      const message: string = error.message || 'Failed to create repairer';
+      throw new HttpException(message, statusOf(message));
     }
   }
 
@@ -702,13 +710,24 @@ export class RepairersController {
   @Post(':id/delete')
   @ApiOperation({ summary: 'Delete a repairer' })
   @ApiParam({ name: 'id', type: 'string', description: 'Repairer ID' })
+  @ApiBody({ type: DeleteRepairerDto, required: false })
   @ApiResponse({ status: 200, description: 'Repairer deleted successfully.' })
   @ApiResponse({ status: 400, description: 'The id is not a UUID.' })
   @ApiResponse({ status: 404, description: 'No such repairer.' })
   @ApiResponse({ status: 500, description: 'Internal Server Error.' })
-  async deleteRepairer(@Param('id', ParseUUIDPipe) id: string) {
-    this.logger.log('deleteRepairer called', { id });
-    return this.call('delete_repairer', { id }, 'Failed to delete repairer');
+  async deleteRepairer(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DeleteRepairerDto = {},
+  ) {
+    this.logger.log('deleteRepairer called', { id, exclude: dto.exclude === true });
+    const result = await this.call(
+      'delete_repairer',
+      { id, exclude: dto.exclude === true },
+      'Failed to delete repairer',
+    );
+    // On its holder's request: done again if a restored dump brings it back.
+    if (dto.exclude === true) await this.journal.record({ repairer: id });
+    return result;
   }
 
   @UseGuards(FlexibleAuthGuard, PermissionsGuard)

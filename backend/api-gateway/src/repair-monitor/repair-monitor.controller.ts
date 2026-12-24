@@ -56,6 +56,8 @@ import { Author, authorOf } from '../auth/author';
 import { FluentLoggerService } from '../common/fluent-logger.service';
 import { csvUploadOptions } from '../common/upload.constraints';
 import { DeviceModelResolver } from '../devices/device-model-resolver.service';
+import { DeletedFilesService } from '../ownership/deleted-files.service';
+import { ErasureJournal } from '../retention/erasure-journal';
 
 /**
  * The signed-in user's id, or null for a guest.
@@ -115,6 +117,8 @@ export class RepairMonitorController {
     private readonly resolver: DeviceModelResolver,
     @Inject('OWNERSHIP_SERVICE')
     private readonly ownershipService: ClientProxy,
+    private readonly deletedFiles: DeletedFilesService,
+    private readonly journal: ErasureJournal,
   ) {}
 
   // ── Public stats endpoints ─────────────────────────────────────────────
@@ -790,6 +794,59 @@ export class RepairMonitorController {
     } catch (error) {
       this.logger.error('lookupJourneys error: ' + error.message);
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  // Like the lookup: its account, or a token the browser holds, proves it is
+  // the caller's.
+  @UseGuards(FlexibleAuthGuard)
+  @Throttle({ default: { ttl: 60_000, limit: 30 } })
+  @Post('journeys/:id/delete')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Delete a repair journey for good',
+    description:
+      'What it wrote in the history of its device goes with it. A declared outcome stays in the statistics, without its author and without the words typed.',
+  })
+  @ApiBody({ type: LookupJourneysDto })
+  @ApiResponse({ status: 200, description: 'Deleted.' })
+  @ApiResponse({ status: 404, description: 'Not a journey of this account or of these tokens.' })
+  async deleteJourney(
+    @Param('id') id: string,
+    @Body() dto: LookupJourneysDto,
+    @Req() req: any,
+  ): Promise<{ success: true }> {
+    const journey = {
+      id,
+      tokens: dto.tokens ?? [],
+      userId: signedInUserId(req) ?? undefined,
+    };
+    const remove = (check: boolean) =>
+      firstValueFrom(
+        this.repairMonitorService.send<{ success: true }>(
+          { cmd: 'delete_repair_journey' },
+          { ...journey, check },
+        ),
+      );
+    try {
+      // The journey last: until it goes, a failure is finished by asking
+      // again, or by the next night.
+      await remove(true);
+      await this.journal.record({ journey: id });
+      const { storageKeys } = await firstValueFrom(
+        this.ownershipService.send<{ storageKeys: string[] }>(
+          { cmd: 'tracking_forget_journey' },
+          { journeyId: id },
+        ),
+      );
+      await this.deletedFiles.delete(storageKeys);
+      return await remove(false);
+    } catch (error) {
+      this.logger.error('deleteJourney error: ' + error.message);
+      throw new HttpException(
+        error.message,
+        typeof error.status === 'number' ? error.status : HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 

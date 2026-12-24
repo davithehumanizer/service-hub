@@ -17,6 +17,7 @@ import {
   journeyTitle,
 } from "../components/Tracking/trackingLabels";
 import { returnToSearch } from "../utils/returnTo";
+import { LegalLinks } from "../components/LegalLinks";
 
 const LANGUAGE_OPTIONS = [
   { value: "en", label: "EN" },
@@ -132,6 +133,7 @@ const PublicPassport = () => {
             </Button>
           </div>
         )}
+        <LegalLinks className="text-center" />
       </main>
     </div>
   );

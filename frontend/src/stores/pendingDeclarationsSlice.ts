@@ -120,6 +120,10 @@ const pendingDeclarationsSlice = createSlice({
       item.remindAfter = later.toISOString();
       item.snoozed = true;
     },
+    // The journey is deleted: its token is worth nothing now.
+    forgetPendingDeclaration: (state, action: PayloadAction<string>) => {
+      state.items = state.items.filter((item) => item.journeyId !== action.payload);
+    },
     dismissPendingDeclaration: (state, action: PayloadAction<string>) => {
       const item = state.items.find(
         (candidate) => candidate.journeyId === action.payload,
@@ -155,6 +159,7 @@ export const {
   markDeclarationDone,
   snoozePendingDeclaration,
   dismissPendingDeclaration,
+  forgetPendingDeclaration,
 } = pendingDeclarationsSlice.actions;
 
 export default pendingDeclarationsSlice.reducer;

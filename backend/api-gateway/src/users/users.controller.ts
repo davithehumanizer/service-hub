@@ -37,6 +37,10 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { ResetPasswordWithTokenDto } from './dto/reset-password-with-token.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { CreateContributorDto } from './dto/create-contributor.dto';
+import {
+  CreateRepairerProfileDto,
+  UpdateRepairerProfileDto,
+} from './dto/repairer-profile.dto';
 import { UserResponseDto } from './dto/response/user-response.dto';
 import { ContributorCreatedResponseDto } from './dto/response/contributor-created-response.dto';
 import { ConfirmAccountResponseDto } from './dto/response/confirm-account-response.dto';
@@ -168,10 +172,14 @@ export class UsersController {
   @ApiBody({ type: ResetPasswordRequestDto })
   @ApiResponse({
     status: 201,
-    description: 'Link saved; `emailSent` says whether the email left.',
+    description:
+      'The same answer, at once, whether the address has an account or not: the email leaves afterwards. One link per address every five minutes.',
     type: ResetPasswordResponseDto,
   })
   @ApiResponse({ status: 400, description: 'Bad Request.' })
+  @ApiResponse({ status: 429, description: 'More than three requests a minute.' })
+  // Unauthenticated and sends an email, like registering.
+  @Throttle({ default: { ttl: 60_000, limit: 3 } })
   async resetPasswordRequestPost(
     @Body() body: ResetPasswordRequestDto,
     @Headers('accept-language') acceptLanguage?: string,
@@ -232,21 +240,26 @@ export class UsersController {
     description: 'Returns the user profile.',
     type: UserResponseDto,
   })
+  @ApiResponse({ status: 404, description: 'No account behind this token.' })
   @ApiResponse({ status: 500, description: 'Internal Server Error.' })
   async getProfile(
-    @Request() req: { user: { email: string } },
+    @Request() req: { user?: { id?: number } },
   ): Promise<UserResponseDto> {
     this.logger.log('getProfile called');
     try {
       const result = await firstValueFrom(
         this.userService.send(
           { cmd: 'get_user_profile' },
-          { email: req.user.email },
+          { userId: req.user?.id },
         ),
       );
+      if (!result) {
+        throw new HttpException('User not found', HttpStatus.NOT_FOUND);
+      }
       this.logger.log('getProfile result', { result });
       return result;
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('getProfile error: ' + error?.message, error?.stack);
       throw new HttpException(
         error?.message || 'Failed to get user profile',
@@ -425,10 +438,11 @@ export class UsersController {
   @Version('1')
   @Post('me/repairer-profile')
   @ApiOperation({ summary: 'Create repairer profile for authenticated user' })
+  @ApiBody({ type: CreateRepairerProfileDto })
   @ApiResponse({ status: 201, description: 'Repairer profile created.' })
   async createRepairerProfile(
     @Request() req: { user: { id: number } },
-    @Body() body: Record<string, any>,
+    @Body() body: CreateRepairerProfileDto,
   ) {
     this.logger.log('createRepairerProfile called', { userId: req.user.id });
     try {
@@ -455,10 +469,11 @@ export class UsersController {
   @Version('1')
   @Put('me/repairer-profile')
   @ApiOperation({ summary: 'Update repairer profile for authenticated user' })
+  @ApiBody({ type: UpdateRepairerProfileDto })
   @ApiResponse({ status: 200, description: 'Repairer profile updated.' })
   async updateRepairerProfile(
     @Request() req: { user: { id: number } },
-    @Body() body: Record<string, any>,
+    @Body() body: UpdateRepairerProfileDto,
   ) {
     this.logger.log('updateRepairerProfile called', { userId: req.user.id });
     try {

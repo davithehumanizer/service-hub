@@ -8,6 +8,7 @@ import { RootState } from "../../stores/globalStore";
 import { selectUserType } from "../../stores/authSlice";
 import SidebarGroup from './SidebarGroup';
 import { APP_VERSION, SOURCE_URL } from '../../version';
+import { LegalLinks } from '../LegalLinks';
 import { WindmillContext } from '@windmill/react-ui';
 import { useMantineColorScheme } from '@mantine/core';
 
@@ -152,6 +153,7 @@ function SidebarContent() {
             {t('nav.sourceCode')}
           </a>
         </p>
+        <LegalLinks className="mt-1 text-center" />
     </div>
     </>
   )

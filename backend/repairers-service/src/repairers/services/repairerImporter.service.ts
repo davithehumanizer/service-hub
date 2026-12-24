@@ -13,6 +13,7 @@ import * as path from 'path';
 import * as fastCsv from 'fast-csv';
 import { Repairer } from '../repairer.entity';
 import { RepairerDevice } from '../repairer-device.entity';
+import { RepairerExclusionsService } from './repairer-exclusions.service';
 import * as wkx from 'wkx';
 import { firstLetterUpper } from 'src/utils/utils';
 
@@ -23,6 +24,7 @@ export class RepairerImporterService {
     private readonly repairerRepository: Repository<Repairer>,
     @InjectRepository(RepairerDevice)
     private readonly repairerDeviceRepository: Repository<RepairerDevice>,
+    private readonly exclusions: RepairerExclusionsService,
   ) {}
 
   async importCsv(): Promise<void> {
@@ -64,6 +66,10 @@ export class RepairerImporterService {
           const existingRepairer = await this.repairerRepository.findOne({
             where: { repairer_import_id: row.id },
           });
+          // A correction an administrator applied is not undone by the file.
+          if (existingRepairer && (await this.corrected(existingRepairer.repairer_id))) {
+            return;
+          }
 
           const coord = extractCoordinates(row.geom);
           const latitude = coord?.latitude ?? 0;
@@ -98,6 +104,10 @@ export class RepairerImporterService {
           );
           repairer.website = websites.length > 0 ? websites[0].value : '';
 
+          // Removed on its holder's request: not brought back.
+          if (!existingRepairer && (await this.exclusions.isExcluded(repairer))) {
+            return;
+          }
           repairer = await this.repairerRepository.save(repairer);
 
           if (row.device_types) {
@@ -131,5 +141,14 @@ export class RepairerImporterService {
         })
         .on('error', (error) => reject(error));
     });
+  }
+
+  private async corrected(repairerId: string): Promise<boolean> {
+    const [{ applied }] = await this.repairerRepository.query(
+      `SELECT EXISTS (SELECT 1 FROM repairer_revisions
+         WHERE repairer_id = $1 AND status = 'applied') AS applied`,
+      [repairerId],
+    );
+    return applied;
   }
 }

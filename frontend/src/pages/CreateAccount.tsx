@@ -13,6 +13,7 @@ import { useMantineColorScheme, Select } from '@mantine/core';
 import { MoonIcon, SunIcon } from '../icons';
 import { readReturnTo, returnToSearch } from '../utils/returnTo';
 import RecaptchaNotice from '../components/RecaptchaNotice';
+import { DataNotice, LegalLinks } from '../components/LegalLinks';
 
 const LANGUAGE_OPTIONS = [
   { value: 'en', label: 'EN' },
@@ -31,7 +32,6 @@ function CreateAccount() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [agreeToPolicy, setAgreeToPolicy] = useState(false);
   const [passwordMatchError, setPasswordMatchError] = useState('');
   const [registrationError, setRegistrationError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -55,10 +55,6 @@ function CreateAccount() {
 
   const handleConfirmPasswordChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setConfirmPassword(event.target.value);
-  };
-
-  const handleAgreeToPolicyChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setAgreeToPolicy(event.target.checked);
   };
 
   const handleSelectUserType = (type: UserType) => {
@@ -239,21 +235,11 @@ function CreateAccount() {
                   )}
                 </Label>
 
-                <Label className="mt-6" check>
-                  <Input
-                    type="checkbox"
-                    checked={agreeToPolicy}
-                    onChange={handleAgreeToPolicyChange}
-                    required
-                  />
-                  <span className="ml-2">
-                    {t('auth.createAccount.agreeToPolicy')} <span className="underline">{t('auth.createAccount.privacyPolicy')}</span>
-                  </span>
-                </Label>
+                <DataNotice text={t('legal.notices.account')} className="mt-6" />
                 {registrationError && (
                   <HelperText valid={false} className="block mt-4">{registrationError}</HelperText>
                 )}
-                <Button type="submit" block className="mt-4" disabled={isLoading || !agreeToPolicy}>
+                <Button type="submit" block className="mt-4" disabled={isLoading}>
                   {isLoading ? t('common.loading') : t('auth.createAccount.submit')}
                 </Button>
                 <RecaptchaNotice />
@@ -271,6 +257,7 @@ function CreateAccount() {
               </p>
                 </>
               )}
+              <LegalLinks className="mt-6" />
             </div>
           </main>
         </div>

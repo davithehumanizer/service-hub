@@ -60,8 +60,9 @@ export class DeviceAttachment {
   @Column({ type: 'integer' })
   sizeBytes: number;
 
-  @Column({ type: 'integer' })
-  uploadedByUserId: number;
+  /** Null once its author's account is deleted. */
+  @Column({ type: 'integer', nullable: true })
+  uploadedByUserId: number | null;
 
   @Column({ type: 'uuid', nullable: true })
   authorOrganizationId: string | null;

@@ -19,6 +19,8 @@ import {
   deviceTypeOptions,
   partnerTypeLabel,
 } from "../components/Repairers/repairerFields";
+import { DataNotice } from "../components/LegalLinks";
+import { translateError } from "../utils/errorTranslation";
 
 type Form = Omit<RepairerProposal, "latitude" | "longitude"> & {
   latitude: number | null;
@@ -200,23 +202,31 @@ const AddressSearch: React.FC<{ near: { latitude: number; longitude: number } | 
   );
 };
 
+/** Opened from the link mailed to a repairer's address: no account, its own submission. */
+export type ClaimCorrection = {
+  repairer: Repairer;
+  submit: (changes: RepairerProposal) => Promise<void>;
+  cancel: () => void;
+};
+
 /**
  * Propose a repairer, or change one proposed. It reaches the map once an
  * administrator publishes it; a change to a published one waits likewise
  * while the map keeps the old version (docs/demo-data.md, §4.3).
  */
-const RepairerForm: React.FC = () => {
+const RepairerForm: React.FC<{ claim?: ClaimCorrection }> = ({ claim }) => {
   const { t, i18n } = useTranslation();
   const history = useHistory();
   const { showNotification } = useNotification();
-  const { id } = useParams<{ id?: string }>();
+  const params = useParams<{ id?: string }>();
+  const id = claim?.repairer.repairer_id ?? params.id;
   const user = useSelector((state: RootState) => state.auth.user);
   const { latitude, longitude } = useSelector((state: RootState) => state.auth);
   const admin = user?.role?.name === "admin";
 
-  const [form, setForm] = useState<Form>(EMPTY);
-  const [existing, setExisting] = useState<Repairer | OwnRepairer | null>(null);
-  const [loaded, setLoaded] = useState(!id);
+  const [form, setForm] = useState<Form>(() => (claim ? formOf(claim.repairer) : EMPTY));
+  const [existing, setExisting] = useState<Repairer | OwnRepairer | null>(claim?.repairer ?? null);
+  const [loaded, setLoaded] = useState(!id || !!claim);
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -225,7 +235,7 @@ const RepairerForm: React.FC = () => {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (!id) return;
+    if (!id || claim) return;
     let current = true;
     // Its author's own list carries the waiting change; an administrator
     // may open any repairer.
@@ -242,7 +252,7 @@ const RepairerForm: React.FC = () => {
     return () => {
       current = false;
     };
-  }, [id]);
+  }, [id, claim]);
 
   const devices = useMemo(() => deviceTypeOptions(t), [t]);
   const countries = useMemo(() => {
@@ -250,7 +260,7 @@ const RepairerForm: React.FC = () => {
     return codes.map((code) => ({ value: code, label: countryLabel(code, i18n.language) }));
   }, [form.country, i18n.language]);
 
-  if (!user) return <Redirect to="/login" />;
+  if (!user && !claim) return <Redirect to="/login" />;
   if (failed) return <Text c="dimmed" ta="center" py="xl">{t("errors.generic")}</Text>;
   if (!loaded) return <div>{t("common.loading")}</div>;
 
@@ -321,6 +331,10 @@ const RepairerForm: React.FC = () => {
     };
     setSaving(true);
     try {
+      if (claim) {
+        await claim.submit(proposal);
+        return;
+      }
       if (id) {
         const changed = await repairerService.changeProposal(id, proposal);
         showNotification(t(changed.revision?.status === "pending" ? "repairerForm.changeSent" : "repairerForm.saved"), "success");
@@ -331,7 +345,15 @@ const RepairerForm: React.FC = () => {
       history.push("/app/my-repairers");
     } catch (refusal: any) {
       const { statusCode, message } = refusal as RepairerRefusal;
-      setError(statusCode === 403 ? t("repairerForm.notYours") : statusCode === 400 ? message : t("errors.generic"));
+      setError(
+        statusCode === 403
+          ? t("repairerForm.notYours")
+          : statusCode === 400
+            ? claim
+              ? translateError(message)
+              : message
+            : t("errors.generic"),
+      );
     } finally {
       setSaving(false);
     }
@@ -345,8 +367,17 @@ const RepairerForm: React.FC = () => {
           {t(id ? "repairerForm.titleEdit" : "repairerForm.titleNew")}
         </h2>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-          {t(admin ? "repairerForm.introAdmin" : published ? "repairerForm.introPublished" : "repairerForm.intro")}
+          {t(
+            claim
+              ? "repairerClaim.page.formIntro"
+              : admin
+                ? "repairerForm.introAdmin"
+                : published
+                  ? "repairerForm.introPublished"
+                  : "repairerForm.intro",
+          )}
         </p>
+        <DataNotice text={t("legal.notices.proposal")} className="mt-1" />
         {waitingChange && !admin && (
           <p className="mt-2 text-sm text-yellow-700 dark:text-yellow-300">{t("repairerForm.pendingChange")}</p>
         )}
@@ -475,7 +506,7 @@ const RepairerForm: React.FC = () => {
 
         {error && <Text c="red">{error}</Text>}
         <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={() => history.push("/app/my-repairers")}>
+          <Button variant="outline" onClick={() => (claim ? claim.cancel() : history.push("/app/my-repairers"))}>
             {t("common.cancel")}
           </Button>
           <Button type="submit" loading={saving}>

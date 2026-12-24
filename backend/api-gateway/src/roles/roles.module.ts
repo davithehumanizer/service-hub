@@ -1,6 +1,7 @@
 // src/roles/roles.module.ts
 import { Module } from '@nestjs/common';
 import { RoleCacheService } from './role-cache.service';
+import { SessionCheckService } from './session-check.service';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 
@@ -30,7 +31,7 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
       },
     ]),
   ],
-  providers: [RoleCacheService],
-  exports: [RoleCacheService],
+  providers: [RoleCacheService, SessionCheckService],
+  exports: [RoleCacheService, SessionCheckService],
 })
 export class RolesModule {}

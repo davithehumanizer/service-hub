@@ -42,6 +42,14 @@ describe('redactSensitive', () => {
     });
   });
 
+  it('empties a position whatever its type, as the log index knows it as a number', () => {
+    expect(
+      redactSensitive({ dto: { latitude: 48.88, longitude: '2.24', lat: 1, lng: 2, radius: 10, platform: 'web' } }),
+    ).toEqual({
+      dto: { latitude: null, longitude: null, lat: null, lng: null, radius: 10, platform: 'web' },
+    });
+  });
+
   it('redacts nested payloads such as a login result', () => {
     const result = redactSensitive({
       access_token: 'eyJhbGci',
@@ -69,6 +77,48 @@ describe('redactSensitive', () => {
       password: REDACTED,
       self: '[Circular]',
     });
+  });
+
+  it('masks what an address carries that opens an account', () => {
+    const token = 'a'.repeat(64);
+    for (const [given, kept] of [
+      [`https://x.eu/reset-password/${token}`, 'https://x.eu/reset-password/'],
+      [`GET /api/v1/users/confirm/${token} 200 - 12ms`, '/users/confirm/'],
+      [`https://x.eu/app/tracking/invitation#${token}`, '/tracking/invitation#'],
+      [`https://x.eu/login#access_token=${token}&refresh_token=${token}`, '/login#'],
+      [`/api/auth/google/callback?code=${token}&scope=email`, '&scope=email'],
+    ]) {
+      const masked = redactSensitive({ originalUrl: given }) as {
+        originalUrl: string;
+      };
+      expect(masked.originalUrl).not.toContain(token);
+      expect(masked.originalUrl).toContain(kept);
+      expect(masked.originalUrl).toContain(REDACTED);
+      expect(redactSensitive(given)).toBe(masked.originalUrl);
+      expect(
+        (redactSensitive(new Error(given)) as { message: string }).message,
+      ).toBe(masked.originalUrl);
+    }
+  });
+
+  it("masks the visitor's position, not the rest of the search", () => {
+    const url = '/api/v2/repairers?latitude=50.8466&longitude=4.3528&page=1&lat=50.8&lng=4.3';
+    const masked = redactSensitive(url) as string;
+    expect(masked).not.toMatch(/50\.8|4\.35?/);
+    expect(masked).toBe(
+      `/api/v2/repairers?latitude=${REDACTED}&longitude=${REDACTED}&page=1&lat=${REDACTED}&lng=${REDACTED}`,
+    );
+  });
+
+  it('leaves ordinary addresses as they are', () => {
+    for (const url of [
+      '/api/v1/users/reset-password-request',
+      '/api/v1/devices?product_code=WM-123&page=2',
+      '/app/repairer/4f0c#reviews',
+      '/api/v1/devices?platform=web&relatedId=3',
+    ]) {
+      expect(redactSensitive(url)).toBe(url);
+    }
   });
 
   it('passes primitives through unchanged', () => {

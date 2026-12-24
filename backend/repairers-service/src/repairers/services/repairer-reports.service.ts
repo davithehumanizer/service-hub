@@ -7,6 +7,7 @@ import {
   REPAIRER_REPORT_STATUS_WHITELIST,
   RepairerReportStatus,
 } from '../constants/repairer-report-status';
+import { sweep } from '../../retention';
 
 /**
  * Service handling the "Ce résultat n'est pas un réparateur" report/moderation
@@ -20,6 +21,20 @@ export class RepairerReportsService {
     @InjectRepository(RepairerReport)
     private readonly repairerReportRepository: Repository<RepairerReport>,
   ) {}
+
+  /** A report reviewed or dismissed is kept 12 months after the decision. */
+  retention(dryRun: boolean) {
+    return sweep(
+      this.repairerReportRepository.manager,
+      {
+        handledRepairerReports: {
+          table: 'repairer_reports',
+          where: `status IN ('reviewed', 'dismissed') AND "reviewedAt" < now() - interval '12 months'`,
+        },
+      },
+      dryRun,
+    );
+  }
 
   async create(repairerId: string, reason?: string): Promise<RepairerReport> {
     const report = this.repairerReportRepository.create({

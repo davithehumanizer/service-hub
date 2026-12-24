@@ -17,6 +17,8 @@ import {
   parseTutorialComponents,
 } from '../utils/tutorialComponents';
 import { searchCategory } from '../utils/tutorialsPath';
+import { useConsent } from '../hooks/useConsent';
+import { showConsentSettings } from '../services/consent';
 
 interface IfixitTutorial {
   guideid: number;
@@ -54,8 +56,20 @@ type ResolvedDevice = {
 /** Below this many exact guides, YouTube is worth its quota anyway. */
 const THIN_GUIDE_COUNT = 3;
 
+/** A picture served by iFixit or YouTube: shown only once external content is accepted. */
+const ExternalPicture = ({ src, alt, icon, className }: { src: string; alt: string; icon: string; className: string }) => {
+  const allowed = useConsent('external');
+  if (allowed) return <img src={src} alt={alt} className={`w-full object-cover ${className}`} />;
+  return (
+    <div className={`w-full flex items-center justify-center bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400 ${className}`}>
+      <span className="material-symbols-outlined text-5xl" aria-hidden="true">{icon}</span>
+    </div>
+  );
+};
+
 const IfixitTutorials = () => {
   const { t, i18n } = useTranslation();
+  const externalAllowed = useConsent('external');
   const { deviceName } = useParams<{ deviceName: string }>();
   const [tutorials, setTutorials] = useState<IfixitTutorial[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -261,7 +275,7 @@ const IfixitTutorials = () => {
   const renderTutorial = (tutorial: IfixitTutorial) => (
       <div key={tutorial.guideid} className="bg-gray-50 dark:bg-gray-900 rounded-lg shadow-lg overflow-hidden transform hover:-translate-y-1 transition-all duration-300 flex flex-col">
           {tutorial.image && (
-              <img src={tutorial.image.standard} alt={tutorial.title} className="w-full h-48 object-cover" />
+              <ExternalPicture src={tutorial.image.standard} alt={tutorial.title} icon="menu_book" className="h-48" />
           )}
           <div className="p-6 flex flex-col flex-grow justify-between">
             <div>
@@ -455,6 +469,15 @@ const IfixitTutorials = () => {
             </div>
           )}
 
+          {!externalAllowed && (tutorials.length > 0 || videos.length > 0) && (
+            <p className="mb-6 text-xs text-gray-500 dark:text-gray-400">
+              {t('cookies.picturesHidden')}{' '}
+              <button type="button" onClick={() => showConsentSettings(true)} className="underline">
+                {t('cookies.manage')}
+              </button>
+            </p>
+          )}
+
           {components.length > 0 && tutorials.length > 0 && (
             forComponents.length > 0 ? (
               <h2 className="mb-4 text-lg font-bold text-gray-900 dark:text-white">
@@ -529,7 +552,7 @@ const IfixitTutorials = () => {
                       className="bg-gray-50 dark:bg-gray-900 rounded-lg shadow-lg overflow-hidden transform hover:-translate-y-1 transition-all duration-300 flex flex-col"
                     >
                       {video.thumbnail && (
-                        <img src={video.thumbnail} alt={video.title} className="w-full h-40 object-cover" />
+                        <ExternalPicture src={video.thumbnail} alt={video.title} icon="smart_display" className="h-40" />
                       )}
                       <div className="p-4">
                         <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1 line-clamp-2">{video.title}</h3>

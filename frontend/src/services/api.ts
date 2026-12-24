@@ -23,7 +23,8 @@ api.interceptors.request.use(
       const traceId = telemetry.generateTraceId();
       config.headers["x-trace-id"] = traceId;
       config.headers["x-correlation-id"] = traceId; // Start of a chain, so correlationId = traceId
-      config.headers["x-session-id"] = telemetry.getSessionId();
+      const sessionId = telemetry.getSessionId();
+      if (sessionId) config.headers["x-session-id"] = sessionId;
 
       if (getState) {
         // Vérifie si la fonction est définie
@@ -43,6 +44,23 @@ api.interceptors.request.use(
   },
   (error) => Promise.reject(error),
 );
+
+// Concurrent 401s share one refresh: the refresh token is single-use, and
+// its second use is taken for a replay that ends every session.
+let refreshing: Promise<string | null> | null = null;
+const renewToken = (): Promise<string | null> => {
+  if (!refreshing) {
+    refreshing = (async () => {
+      const result = await dispatch(refreshAccessToken());
+      return refreshAccessToken.fulfilled.match(result) && result.payload?.token
+        ? result.payload.token
+        : null;
+    })().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+};
 
 api.interceptors.response.use(
   (response) => response,
@@ -66,23 +84,21 @@ api.interceptors.response.use(
 
       try {
         console.log("Rafraichissement du token...");
-        const refreshResult = await dispatch(refreshAccessToken());
-        if (
-          refreshAccessToken.fulfilled.match(refreshResult) &&
-          refreshResult.payload?.token
-        ) {
-          const newToken = refreshResult.payload.token;
-
+        const newToken = await renewToken();
+        if (newToken) {
           // Le store a déjà été mis à jour par le reducer ; on réinjecte juste
           // le nouveau token dans la requête rejouée.
           originalRequest.headers.Authorization = `Bearer ${newToken}`;
           return api(originalRequest);
-        } else {
-          dispatch(logout()); // Déconnecter l'utilisateur si le refresh échoue
         }
       } catch (refreshError) {
         console.error("Erreur lors du refresh token :", refreshError);
-        dispatch(logout());
+      }
+      dispatch(logout()); // Déconnecter l'utilisateur si le refresh échoue
+      // Rejouée en invité : la session est finie, les pages publiques non.
+      if (originalRequest.headers.Authorization) {
+        delete originalRequest.headers.Authorization;
+        return api(originalRequest);
       }
     }
 

@@ -3,6 +3,8 @@ import { RepairersController } from '../repairers.controller';
 import { RepairerImporterService } from '../services/repairerImporter.service';
 import { RepairerReportsService } from '../services/repairer-reports.service';
 import { RepairerProposalsService } from '../services/repairer-proposals.service';
+import { RepairerExclusionsService } from '../services/repairer-exclusions.service';
+import { RepairerClaimsService } from '../services/repairer-claims.service';
 import { RpcException } from '@nestjs/microservices';
 
 const mockRepairersService = {
@@ -19,6 +21,15 @@ const mockRepairersService = {
   findNearestRepairer: jest.fn(),
 };
 
+const mockExclusions = {
+  assertAllowed: jest.fn(),
+  exclude: jest.fn(),
+};
+
+const mockClaims = {
+  retention: jest.fn(async () => ({ expiredRepairerClaims: 2 })),
+};
+
 const mockImporterService = {
   importCsv: jest.fn(),
 };
@@ -27,6 +38,7 @@ const mockRepairerReportsService = {
   create: jest.fn(),
   findAll: jest.fn(),
   updateStatus: jest.fn(),
+  retention: jest.fn(),
 };
 
 const mockProposalsService = {
@@ -39,6 +51,8 @@ const mockProposalsService = {
   ofAuthor: jest.fn(),
   reviewProposal: jest.fn(),
   reviewRevision: jest.fn(),
+  exportOf: jest.fn(),
+  forget: jest.fn(),
 };
 
 const EDITOR = { created_by: 7, is_demo: false, admin: false };
@@ -67,6 +81,8 @@ describe('RepairersController', () => {
           provide: RepairerProposalsService,
           useValue: mockProposalsService,
         },
+        { provide: RepairerExclusionsService, useValue: mockExclusions },
+        { provide: RepairerClaimsService, useValue: mockClaims },
       ],
     }).compile();
 
@@ -133,6 +149,13 @@ describe('RepairersController', () => {
       expect(mockProposalsService.mine).toHaveBeenCalledWith(EDITOR);
     });
 
+    it("exports and unnames a deleted account's", async () => {
+      await controller.exportAccount({ userId: 9 });
+      expect(mockProposalsService.exportOf).toHaveBeenCalledWith(9);
+      await controller.forgetAccount({ userId: 9 });
+      expect(mockProposalsService.forget).toHaveBeenCalledWith(9);
+    });
+
     it('reviews, a missing reason being null', async () => {
       await controller.getPendingRepairerProposals();
       expect(mockProposalsService.pending).toHaveBeenCalled();
@@ -157,6 +180,8 @@ describe('RepairersController', () => {
         [mockProposalsService.ofAuthor, () => controller.getRepairersOfAuthor({ authorId: 9 })],
         [mockProposalsService.reviewProposal, () => controller.reviewRepairerProposal({ id: 'r', decision: 'reject', editor: ADMIN, version: 'v' })],
         [mockProposalsService.reviewRevision, () => controller.reviewRepairerRevision({ id: 'v', decision: 'apply', editor: ADMIN })],
+        [mockProposalsService.exportOf, () => controller.exportAccount({ userId: 9 })],
+        [mockProposalsService.forget, () => controller.forgetAccount({ userId: 9 })],
       ];
       for (const [method, call] of refusals) {
         method.mockRejectedValueOnce(new Error('Only its author or an administrator can change this repairer'));
@@ -184,6 +209,38 @@ describe('RepairersController', () => {
     const result = await controller.deleteRepairer({ id: '1' });
     expect(result).toBe(true);
     expect(mockRepairersService.delete).toHaveBeenCalledWith('1');
+    expect(mockExclusions.exclude).not.toHaveBeenCalled();
+  });
+
+  it('keeps a repairer removed on its holder\'s request out of the imports', async () => {
+    mockRepairersService.delete.mockResolvedValue(true);
+    mockExclusions.exclude.mockResolvedValueOnce(['1', '2']);
+    await expect(controller.deleteRepairer({ id: '1', exclude: true })).resolves.toEqual({
+      message: 'Repairer deleted',
+      removed: 2,
+    });
+    expect(mockExclusions.exclude).toHaveBeenCalledWith('1', 'admin');
+    expect(mockRepairersService.delete.mock.calls).toEqual([['1'], ['2']]);
+  });
+
+  it('refuses to import or propose a business that asked to be removed', async () => {
+    mockExclusions.assertAllowed.mockRejectedValue(new Error('REPAIRER_EXCLUDED'));
+    await expect(controller.createRepairer({ name: 'Gone' })).rejects.toThrow('REPAIRER_EXCLUDED');
+    await expect(
+      controller.proposeRepairer({ changes: { name: 'Gone' }, editor: EDITOR }),
+    ).rejects.toThrow('REPAIRER_EXCLUDED');
+    expect(mockRepairersService.create).not.toHaveBeenCalled();
+    expect(mockProposalsService.propose).not.toHaveBeenCalled();
+    mockExclusions.assertAllowed.mockReset();
+  });
+
+  it('erases old reports and expired links', async () => {
+    mockRepairerReportsService.retention.mockResolvedValue({ handledRepairerReports: 1 });
+    await expect(controller.retention({ dryRun: false })).resolves.toEqual({
+      handledRepairerReports: 1,
+      expiredRepairerClaims: 2,
+    });
+    expect(mockClaims.retention).toHaveBeenCalledWith(false);
   });
 
   it('should import repairers', async () => {

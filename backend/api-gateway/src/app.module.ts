@@ -30,6 +30,10 @@ import { RepairMonitorModule } from './repair-monitor/repair-monitor.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { DemoDataModule } from './demo-data/demo-data.module';
 import { ContributionsModule } from './contributions/contributions.module';
+import { AccountModule } from './account/account.module';
+import { RetentionModule } from './retention/retention.module';
+import { ErasureJournalModule } from './retention/erasure-journal';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
@@ -67,6 +71,10 @@ import { ContributionsModule } from './contributions/contributions.module';
     NotificationsModule,
     DemoDataModule,
     ContributionsModule,
+    AccountModule,
+    ScheduleModule.forRoot(),
+    RetentionModule,
+    ErasureJournalModule,
   ],
   controllers: [AppController, LogsController],
   providers: [

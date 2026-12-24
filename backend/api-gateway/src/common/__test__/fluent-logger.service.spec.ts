@@ -56,6 +56,20 @@ describe('FluentLoggerService', () => {
     });
   });
 
+  it('masks the token of an emailed link in the message too', () => {
+    const spy = jest.spyOn(console, 'error').mockImplementation();
+
+    service.error('HTTP Status: 400 Path: /api/v1/users/confirm/abc123');
+
+    const logged = JSON.stringify([
+      spy.mock.calls,
+      (fluentLogger.emit as jest.Mock).mock.calls,
+    ]);
+    expect(logged).toContain('/users/confirm/[REDACTED]');
+    expect(logged).not.toContain('abc123');
+    spy.mockRestore();
+  });
+
   describe('error', () => {
     it('should log error message', () => {
       process.env.NODE_ENV = 'production';

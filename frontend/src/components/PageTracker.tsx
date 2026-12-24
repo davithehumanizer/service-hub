@@ -1,18 +1,19 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { telemetry } from '../services/telemetry.service';
+import { loggedPath, telemetry } from '../services/telemetry.service';
+import { useConsent } from '../hooks/useConsent';
 
 const PageTracker = () => {
   const location = useLocation();
+  const allowed = useConsent('audience');
 
   useEffect(() => {
-    // Log page view whenever location changes
+    // Log page view whenever location changes; nothing is sent without consent,
+    // and accepting counts the page being read.
     telemetry.logAction('page_view', {
-      path: location.pathname,
-      search: location.search,
-      hash: location.hash,
+      path: loggedPath(location.pathname),
     });
-  }, [location]);
+  }, [location, allowed]);
 
   return null;
 };

@@ -47,7 +47,8 @@ export interface TransferView {
   deviceId: number | null;
   /** The sender's name for the device: never shown to the recipient. */
   nickname: string | null;
-  toEmail: string;
+  /** Null once that account is deleted. */
+  toEmail: string | null;
   status: string;
   expiresAt: Date;
   expired: boolean;

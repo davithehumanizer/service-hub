@@ -19,7 +19,7 @@ export class ApiCatalogController {
 
   @MessagePattern({ cmd: "get_tool_by_id" })
   async getById(@Payload() data: { id: string }) {
-    return this.apiCatalogService.getById(data.id);
+    return this.apiCatalogService.getApproved(data.id);
   }
 
   @MessagePattern({ cmd: "submit_tool" })
@@ -49,5 +49,15 @@ export class ApiCatalogController {
       data.adminUserId,
       data.reason,
     );
+  }
+
+  @MessagePattern({ cmd: "account_export" })
+  async exportAccount(@Payload() data: { userId: number }) {
+    return { submitted: await this.apiCatalogService.submittedBy(String(data.userId)) };
+  }
+
+  @MessagePattern({ cmd: "account_forget" })
+  async forgetAccount(@Payload() data: { userId: number }) {
+    return this.apiCatalogService.forget(String(data.userId));
   }
 }

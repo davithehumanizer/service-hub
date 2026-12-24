@@ -44,6 +44,8 @@ import {
   User,
 } from './tracking-rpc';
 import { ActorResolver } from 'src/organizations/actor';
+import { DeletedFilesService } from 'src/ownership/deleted-files.service';
+import { ErasureJournal } from 'src/retention/erasure-journal';
 
 type Stored = Omit<TrackedDeviceDto, 'model' | 'variant' | 'space'> & {
   organizationId: string | null;
@@ -66,6 +68,8 @@ export class TrackingDevicesController {
     @Inject('DEVICES_SERVICE') private readonly devices: ClientProxy,
     private readonly resolver: DeviceModelResolver,
     private readonly actors: ActorResolver,
+    private readonly files: DeletedFilesService,
+    private readonly journal: ErasureJournal,
   ) {}
 
   @Permissions('tracking.use')
@@ -332,6 +336,36 @@ export class TrackingDevicesController {
       code,
       actor: await this.actors.of(req),
     });
+  }
+
+  @Permissions('tracking.use')
+  @Delete(':code/permanently')
+  @ApiOperation({
+    summary: 'Delete one of the signed-in user’s own devices for good',
+    description:
+      'Archived or not, with its whole history, its files and its transfers. An organization’s devices are archived only.',
+  })
+  @ApiParam({ name: 'code', type: 'string', example: 'SH-7K3F9Q' })
+  @ApiResponse({ status: 200, description: 'Deleted.' })
+  @ApiResponse({ status: 403, description: NOT_SIGNED_IN })
+  @ApiResponse({ status: 404, description: 'Not one of the signed-in user’s own devices.' })
+  async deletePermanently(
+    @Request() req: User,
+    @Param('code') code: string,
+  ): Promise<{ success: true }> {
+    const actor = await this.actors.of(req);
+    const { id, storageKeys } = await this.call<{ id: string; storageKeys: string[] }>(
+      'tracking_delete_device',
+      { code, actor },
+    );
+    await this.journal.record({ device: id });
+    await this.files.delete(storageKeys);
+    this.logger.log('Tracked device deleted', {
+      event: 'tracking_device_deleted',
+      ...byWhom(actor, 'personal'),
+      code,
+    });
+    return { success: true };
   }
 
   /** As a repair journey's typed device: the catalogue's, or a new one. */

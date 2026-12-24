@@ -26,36 +26,41 @@ export class FluentLoggerService implements LoggerService {
 
   log(message: string, data: any = {}) {
     const safe = redactSensitive(data);
-    const payload = this.buildPayload(message, safe);
-    console.log('[INFO]', message, safe);
+    const text = redactSensitive(message) as string;
+    const payload = this.buildPayload(text, safe);
+    console.log('[INFO]', text, safe);
     fluentLogger.emit('api-gateway.info', payload);
   }
 
   error(message: string, data: any = {}) {
     const safe = redactSensitive(data);
-    const payload = this.buildPayload(message, safe);
-    console.error('[ERROR]', message, safe);
+    const text = redactSensitive(message) as string;
+    const payload = this.buildPayload(text, safe);
+    console.error('[ERROR]', text, safe);
     fluentLogger.emit('api-gateway.error', payload);
   }
 
   warn(message: string, data: any = {}) {
     const safe = redactSensitive(data);
-    const payload = this.buildPayload(message, safe);
-    console.warn('[WARN]', message, safe);
+    const text = redactSensitive(message) as string;
+    const payload = this.buildPayload(text, safe);
+    console.warn('[WARN]', text, safe);
     fluentLogger.emit('api-gateway.warn', payload);
   }
 
   debug(message: string, data: any = {}) {
     const safe = redactSensitive(data);
-    const payload = this.buildPayload(message, safe);
-    console.debug('[DEBUG]', message, safe);
+    const text = redactSensitive(message) as string;
+    const payload = this.buildPayload(text, safe);
+    console.debug('[DEBUG]', text, safe);
     fluentLogger.emit('api-gateway.debug', payload);
   }
 
   verbose(message: string, data: any = {}) {
     const safe = redactSensitive(data);
-    const payload = this.buildPayload(message, safe);
-    console.log('[VERBOSE]', message, safe);
+    const text = redactSensitive(message) as string;
+    const payload = this.buildPayload(text, safe);
+    console.log('[VERBOSE]', text, safe);
     fluentLogger.emit('api-gateway.verbose', payload);
   }
 

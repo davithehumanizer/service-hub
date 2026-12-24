@@ -362,7 +362,7 @@ const AdminRepairerProposalsPage: React.FC = () => {
             </div>
             <p className="text-sm text-gray-600 dark:text-gray-400">
               {t("adminRepairerProposals.proposedOn", { date: date(revision.created_at) })}
-              {byWhom(revision.author)}
+              {revision.from_owner ? <> · {t("adminRepairerProposals.fromOwner")}</> : byWhom(revision.author)}
             </p>
           </div>
         </div>

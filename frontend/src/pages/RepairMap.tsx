@@ -14,6 +14,8 @@ import { Repairer, RepairerFilters } from "../models/repairer";
 import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "../stores/globalStore";
 import { setGeolocation } from "../stores/authSlice";
+import { useConsent } from "../hooks/useConsent";
+import { showConsentSettings } from "../services/consent";
 import { clearGlobalDevice } from "../stores/deviceSlice";
 import { setIssues } from "../stores/repairWorkflowSlice";
 import { Link, useHistory, useLocation } from "react-router-dom";
@@ -177,6 +179,8 @@ const RepairMapPage = () => {
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [useLocationSort, setUseLocationSort] = useState(true);
   const [locationLabel, setLocationLabel] = useState<string | null>(null);
+  const [pickedLabel, setPickedLabel] = useState<string | null>(null);
+  const locationAllowed = useConsent("location");
   const [showAddressInput, setShowAddressInput] = useState(false);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
 
@@ -262,9 +266,10 @@ const RepairMapPage = () => {
     }
   }, []);
 
-  // Reverse geocode lat/lon to a human-readable city label
+  // Reverse geocode lat/lon to a human-readable city label. That sends the
+  // position to OpenStreetMap: without consent, only a typed place is named.
   useEffect(() => {
-    if (userLatitude == null || userLongitude == null) {
+    if (userLatitude == null || userLongitude == null || !locationAllowed) {
       setLocationLabel(null);
       return;
     }
@@ -277,12 +282,17 @@ const RepairMapPage = () => {
         setLocationLabel(city ? `${city}, ${country}` : `${userLatitude.toFixed(2)}, ${userLongitude.toFixed(2)}`);
       })
       .catch(() => setLocationLabel(`${userLatitude.toFixed(2)}, ${userLongitude.toFixed(2)}`));
-  }, [userLatitude, userLongitude]);
+  }, [userLatitude, userLongitude, locationAllowed]);
 
   const sourceLabels: Record<string, string> = { browser: 'GPS', ip: t('repairMap.ipAddress'), profile: t('repairMap.profileAddress'), manual: t('repairMap.enteredAddress'), map: t('repairMap.mapSearch') };
   const sourceLabel = geolocationSource ? sourceLabels[geolocationSource] : null;
+  const shownLocation = locationLabel ?? (geolocationSource === 'manual' ? pickedLabel : null);
 
   const detectLocation = () => {
+    if (!locationAllowed) {
+      showConsentSettings(true);
+      return;
+    }
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition((pos) => {
       dispatch(setGeolocation({ latitude: pos.coords.latitude, longitude: pos.coords.longitude, source: 'browser' }));
@@ -292,6 +302,7 @@ const RepairMapPage = () => {
 
   const applyPickedLocation = (picked: PickedLocation) => {
     dispatch(setGeolocation({ latitude: picked.latitude, longitude: picked.longitude, source: 'manual' }));
+    setPickedLabel(picked.label);
     setShowAddressInput(false);
   };
 
@@ -954,8 +965,8 @@ const RepairMapPage = () => {
                   <span className="text-xs text-gray-700 dark:text-gray-300 truncate">
                     {useLocationSort && userLatitude && userLongitude ? (
                       <>
-                        {locationLabel
-                          ? <span className="font-semibold">{locationLabel}</span>
+                        {shownLocation
+                          ? <span className="font-semibold">{shownLocation}</span>
                           : t('repairMap.sortingByDistance')
                         }
                         {sourceLabel && <span className="text-gray-400 dark:text-gray-500"> · {sourceLabel}</span>}
@@ -1203,7 +1214,7 @@ const RepairMapPage = () => {
           >
             <TileLayer
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              attribution={`&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | ${t('repairMap.ademeAttribution')} <a href="${ADEME_DATASET.url}">${ADEME_DATASET.name.replace('&', '&amp;')}</a>, ${ADEME_DATASET.licence}`}
+              attribution={`&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | ${t('repairMap.ademeAttribution')} <a href="${ADEME_DATASET.url}">${ADEME_DATASET.name.replace('&', '&amp;')}</a>, ${ADEME_DATASET.licence} | <a href="/privacy#directory" target="_blank" rel="noopener noreferrer">${t('repairMap.directoryData')}</a>`}
             />
             {userLatitude && userLongitude && (
               <Marker position={[userLatitude, userLongitude]} icon={userLocationIcon}>

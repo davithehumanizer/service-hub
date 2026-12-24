@@ -48,7 +48,7 @@ describe("ApiCatalogController", () => {
           useValue: {
             listApproved: jest.fn(),
             listPending: jest.fn(),
-            getById: jest.fn(),
+            getApproved: jest.fn(),
             submit: jest.fn(),
             approve: jest.fn(),
             reject: jest.fn(),
@@ -91,14 +91,14 @@ describe("ApiCatalogController", () => {
   // -------------------------------------------------------------------
   describe("getById", () => {
     it("should return a tool by id", async () => {
-      jest.spyOn(service, "getById").mockResolvedValue(mockTool as any);
+      jest.spyOn(service, "getApproved").mockResolvedValue(mockTool as any);
       const result = await controller.getById({ id: "tool-uuid-123" });
       expect(result).toEqual(mockTool);
-      expect(service.getById).toHaveBeenCalledWith("tool-uuid-123");
+      expect(service.getApproved).toHaveBeenCalledWith("tool-uuid-123");
     });
 
     it("should propagate NotFoundException when tool not found", async () => {
-      jest.spyOn(service, "getById").mockRejectedValue(new NotFoundException());
+      jest.spyOn(service, "getApproved").mockRejectedValue(new NotFoundException());
       await expect(controller.getById({ id: "unknown" })).rejects.toThrow(
         NotFoundException,
       );
@@ -214,6 +214,18 @@ describe("ApiCatalogController", () => {
         "admin-999",
         undefined,
       );
+    });
+  });
+
+  // -------------------------------------------------------------------
+  describe("an account", () => {
+    it("exports and unnames by its id, as a string", async () => {
+      (service as unknown as Record<string, jest.Mock>).submittedBy = jest.fn(async () => []);
+      (service as unknown as Record<string, jest.Mock>).forget = jest.fn(async () => ({ success: true }));
+      await expect(controller.exportAccount({ userId: 7 })).resolves.toEqual({ submitted: [] });
+      await expect(controller.forgetAccount({ userId: 7 })).resolves.toEqual({ success: true });
+      expect(service.submittedBy).toHaveBeenCalledWith("7");
+      expect(service.forget).toHaveBeenCalledWith("7");
     });
   });
 });

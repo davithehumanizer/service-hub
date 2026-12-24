@@ -6,12 +6,10 @@ import {
   Delete,
   Body,
   Param,
-  Headers,
   HttpException,
   HttpStatus,
   Inject,
   Logger,
-  Req,
   UseGuards,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
@@ -25,6 +23,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { CreateSurveyDto } from './dto/create-survey.dto';
 import { UpdateSurveyDto } from './dto/update-survey.dto';
+import { SubmitSurveyResponseDto } from './dto/submit-survey-response.dto';
 import { FlexibleAuthGuard } from '../auth/flexible-auth.guard';
 import { PermissionsGuard } from '../auth/permission.guard';
 import { Permissions } from '../auth/permission.decorator';
@@ -171,34 +170,28 @@ export class SurveysController {
   }
 
   @Post(':key/response')
-  @ApiOperation({ summary: 'Submit survey response' })
+  @ApiOperation({
+    summary: 'Submit survey response',
+    description:
+      'Anonymous: neither the account nor the session of who answers is kept.',
+  })
+  @ApiBody({ type: SubmitSurveyResponseDto })
   @ApiResponse({ status: 201, description: 'Response submitted' })
   async submitResponse(
     @Param('key') key: string,
-    @Body() body: any,
-    @Headers('x-session-id') sessionId: string,
-    @Headers('x-trace-id') traceId: string,
-    @Req() req: any,
+    @Body() body: SubmitSurveyResponseDto,
   ) {
-    // Extract userId from JWT user if available (set by FlexibleAuthGuard if used)
-    const userId = req.user?.userId || body.userId || null;
-
-    this.logger.log('submitResponse called', { key, userId, sessionId });
+    this.logger.log('submitResponse called', { key });
 
     try {
       const result = await firstValueFrom(
         this.surveysService.send(
           { cmd: 'submit_response' },
-          {
-            key,
-            answers: body.answers || body, // adapt depending on frontend payload
-            userId,
-            sessionId,
-            traceId,
-          },
+          { key, answers: body.answers },
         ),
       );
-      this.logger.log('submitResponse result', { result });
+      // Not the answers: this line carries the session.
+      this.logger.log('submitResponse result', { key });
       return result;
     } catch (error) {
       this.logger.error('submitResponse error: ' + error.message, error.stack);

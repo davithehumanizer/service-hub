@@ -11,23 +11,55 @@
 const SENSITIVE_KEY_PATTERN =
   /(password|passwd|pwd|secret|token|authorization|api[-_]?key|credential|bearer)/i;
 
+/** Where the visitor stands, in a search near them. */
+const POSITION_KEY_PATTERN = /^(lat|lng|lon|latitude|longitude)$/i;
+
 export const REDACTED = '[REDACTED]';
+
+/**
+ * What an address may carry that opens an account, wherever it is written: the
+ * token of an emailed link, in its path or after its #, and an OAuth code. Also
+ * where the visitor stands, sent with a search for repairers near them.
+ */
+const URL_SECRETS: [RegExp, string][] = [
+  [/(\/(?:confirm|reset-password)\/)[^/?#\s"']+/gi, `$1${REDACTED}`],
+  [
+    /([?&#](?:[\w-]{0,40}token|client_secret|password|code|state)=)[^&#\s"']+/gi,
+    `$1${REDACTED}`,
+  ],
+  [/#[\w.~=&%+-]{16,}/g, `#${REDACTED}`],
+  [/([?&](?:lat|lng|lon|latitude|longitude)=)[^&#\s"']+/gi, `$1${REDACTED}`],
+];
+
+/** Masks the secrets an address carries, in any text. */
+export function redactUrls(text: string): string {
+  return URL_SECRETS.reduce(
+    (masked, [pattern, by]) => masked.replace(pattern, by),
+    text,
+  );
+}
 
 const MAX_DEPTH = 6;
 
 /**
  * Returns a copy of `value` with every sensitive field replaced by
- * {@link REDACTED}.
+ * {@link REDACTED}, and the secrets of the addresses it holds masked.
  *
  * Only string values are redacted: controllers deliberately log booleans such
  * as `{ recaptchaToken: !!body.recaptchaToken }` to record presence without
- * content, and that signal is worth keeping.
+ * content, and that signal is worth keeping. A position goes whatever its
+ * type, and as null: Elasticsearch knows the field as a number, and would
+ * refuse the whole line for a text.
  */
 export function redactSensitive(value: unknown): unknown {
   return redact(value, 0, new WeakSet<object>());
 }
 
 function redact(value: unknown, depth: number, seen: WeakSet<object>): unknown {
+  if (typeof value === 'string') {
+    return redactUrls(value);
+  }
+
   if (value === null || typeof value !== 'object') {
     return value;
   }
@@ -51,8 +83,8 @@ function redact(value: unknown, depth: number, seen: WeakSet<object>): unknown {
   if (value instanceof Error) {
     return {
       name: value.name,
-      message: value.message,
-      stack: value.stack,
+      message: redactUrls(value.message),
+      stack: redactUrls(value.stack ?? ''),
     };
   }
 
@@ -66,6 +98,8 @@ function redact(value: unknown, depth: number, seen: WeakSet<object>): unknown {
   for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
     if (typeof item === 'string' && SENSITIVE_KEY_PATTERN.test(key)) {
       result[key] = REDACTED;
+    } else if (POSITION_KEY_PATTERN.test(key)) {
+      result[key] = null;
     } else {
       result[key] = redact(item, depth + 1, seen);
     }

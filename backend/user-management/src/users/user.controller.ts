@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-argument */
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
-import { Controller, Body } from '@nestjs/common';
+import { Controller, Body, Logger } from '@nestjs/common';
 import { UserService } from './user.service';
 import { UserProfile } from 'src/user-profile/user-profile.entity';
 import { MessagePattern, RpcException } from '@nestjs/microservices';
@@ -9,6 +9,9 @@ import { RoleService } from 'src/roles/role.service';
 import { RecaptchaService } from 'src/recaptcha/recaptcha.service';
 import { toSafeUser, toSafeUsers } from './user.serializer';
 import { RepairerDecision, languageOf } from './repairer-decision-email';
+
+/** What an address asking for a reset link is told, account or not. */
+const RESET_SENT = { message: 'Reset password email sent', emailSent: true };
 
 /**
  * Controller for user-related operations.
@@ -19,6 +22,8 @@ import { RepairerDecision, languageOf } from './repairer-decision-email';
  */
 @Controller('users')
 export class UserController {
+  private readonly logger = new Logger(UserController.name);
+
   constructor(
     private readonly userService: UserService,
     private readonly roleService: RoleService,
@@ -340,7 +345,9 @@ export class UserController {
       if (!user) throw new RpcException('INVALID_OR_EXPIRED_TOKEN');
 
       user.isVerified = true;
-      user.confirmationToken = undefined; // ⚡ Supprime le token après activation
+      // null, not undefined: TypeORM leaves an undefined column as it is.
+      user.confirmationToken = null;
+      user.confirmationTokenExpiresAt = null;
       await this.userService.update(user);
 
       return {
@@ -354,38 +361,30 @@ export class UserController {
 
   /**
    * Initiates a password reset request.
-   * Generates a reset token, updates the user, and sends a reset email.
    *
    * @MessagePattern { cmd: 'reset_password_request' }
+   * The same answer, before anything is looked up, whether the address has an
+   * account or not: neither its words nor its delay tells one from the other.
+   *
    * @param body - Object containing the user's email.
-   * @throws RpcException if the user is not found.
    */
   @MessagePattern({ cmd: 'reset_password_request' })
-  async resetPasswordRequest(@Body() body: { email: string; locale?: string }) {
+  resetPasswordRequest(@Body() body: { email: string; locale?: string }) {
+    void this.sendResetLink(body.email, body.locale ?? 'en');
+    return RESET_SENT;
+  }
+
+  /** Nothing to an address without an account, nor twice in five minutes. */
+  private async sendResetLink(email: string, locale: string): Promise<void> {
     try {
-      console.log('reset_password_request');
-      const user = await this.userService.findByEmail(body.email);
-      if (!user) {
-        throw new RpcException('User not found');
-      }
-      const resetToken = crypto.randomBytes(32).toString('hex');
-      user.resetToken = resetToken;
-      await this.userService.update(user);
-      const emailSent = await this.userService.sendResetPasswordEmail(
-        body.email,
-        resetToken,
-        body.locale ?? 'en',
-      );
-      return {
-        message: emailSent
-          ? 'Reset password email sent'
-          : 'Reset password email could not be sent',
-        emailSent,
-      };
+      const user = await this.userService.findByEmail(email);
+      const resetToken = user && (await this.userService.issueResetToken(user));
+      if (!user || !resetToken) return;
+      if (await this.userService.sendResetPasswordEmail(email, resetToken, locale)) return;
+      this.logger.error(`Password link to account ${user.id} not sent`);
+      await this.userService.dropResetToken(user);
     } catch (error) {
-      throw new RpcException(
-        error.message || 'Failed to send reset password email',
-      );
+      this.logger.error(`Password link not sent: ${error.message}`);
     }
   }
 
@@ -417,16 +416,17 @@ export class UserController {
   }
 
   /**
-   * Retrieves a user's profile by email.
+   * Retrieves the profile of the account signed in, by its id: a token acting
+   * for an account carries no email.
    *
    * @MessagePattern { cmd: 'get_user_profile' }
-   * @param body - Object containing the user's email.
+   * @param body - Object containing the user's id.
    * @throws RpcException if retrieval fails.
    */
   @MessagePattern({ cmd: 'get_user_profile' })
-  async getProfile(@Body() body: { email: string }) {
+  async getProfile(@Body() body: { userId: number }) {
     try {
-      return toSafeUser(await this.userService.findByEmail(body.email));
+      return toSafeUser(await this.userService.findById(body.userId));
     } catch (error) {
       throw new RpcException(error.message || 'Failed to get user profile');
     }

@@ -17,6 +17,7 @@ import markerhighlight from'../assets/img/marker-icon-highlight.png';
 import { ADEME_DATASET, isAdemeSource } from '../utils/dataAttribution';
 import { partnerActivities } from '../utils/partnerTypes';
 import DemoBadge from '../components/Devices/DemoBadge';
+import RepairerClaim from '../components/Repairers/RepairerClaim';
 
 const startIcon = new L.Icon({
   iconUrl: marker,
@@ -180,8 +181,9 @@ const RepairerDetails = () => {
     }
   };
 
-  if (!repairer || isGeocoding || !userLocation || !repairerLocation) {
-    return <div>{t('repairerDetails.loadingRoute')}</div>;
+  // The page does not wait for the visitor's position: without it, only the route is missing.
+  if (!repairer) {
+    return <div>{t('common.loading')}</div>;
   }
 
   return (
@@ -273,6 +275,7 @@ const RepairerDetails = () => {
                 </div>
               )}
             </div>
+            {repairer.status === 'published' && <RepairerClaim repairer={repairer} />}
           </div>
 
           <Card shadow="sm" p="lg" radius="md" withBorder>
@@ -292,11 +295,11 @@ const RepairerDetails = () => {
               <span className="material-symbols-outlined mr-2 text-blue-600 dark:text-blue-400">route</span>
               {t('repairerDetails.routeInfo')}
             </h2>
-            {isRouteLoading ? (
+            {isGeocoding || isRouteLoading ? (
               <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '400px' }}>
                 <Loader />
               </div>
-            ) : routeData ? (
+            ) : routeData && userLocation && repairerLocation ? (
               <>
                 <div className="flex flex-wrap justify-around items-center gap-4">
                   <div className="flex flex-col items-center p-3 rounded-lg shadow-sm">
@@ -365,7 +368,7 @@ const RepairerDetails = () => {
               </>
             ) : (
               <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '400px' }}>
-                <Text color="dimmed">{t('repairerDetails.routeError')}</Text>
+                <Text color="dimmed">{t(userLocation ? 'repairerDetails.routeError' : 'repairerDetails.routeNeedsLocation')}</Text>
               </div>
             )}
           </Card>

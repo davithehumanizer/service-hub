@@ -8,15 +8,24 @@
 -- verify.sql: README.md.
 
 \echo '1. Accounts, personal data and secrets: the tables stay, empty.'
-TRUNCATE users, user_profiles, repairer_profiles, user_refresh_tokens,
-         oauth_clients, oauth_authorization_codes, oauth_refresh_tokens,
-         ownerships, repair_journeys, tutorial_subscriptions, survey_response,
-         repairer_reports;
+-- In one statement, as they point to one another. Those a database behind dev
+-- does not have yet are left out.
 DO $$
+DECLARE
+  emptied text[] := ARRAY['users', 'user_profiles', 'repairer_profiles',
+    'user_refresh_tokens', 'oauth_clients', 'oauth_authorization_codes',
+    'oauth_refresh_tokens', 'ownerships', 'repair_journeys',
+    'tutorial_subscriptions', 'survey_response', 'repairer_reports',
+    'repairer_revisions', 'device_events', 'device_event_parts',
+    'device_attachments', 'device_transfers', 'organizations',
+    'organization_members', 'organization_invitations', 'organization_requests',
+    -- The removal links, and the fingerprints of those who asked to leave.
+    'repairer_claims', 'repairer_exclusions',
+    -- Uploads being deleted: only their paths, but nobody else's business.
+    'deleted_files'];
 BEGIN
-  IF to_regclass('repairer_revisions') IS NOT NULL THEN
-    TRUNCATE repairer_revisions;
-  END IF;
+  EXECUTE 'TRUNCATE ' || (SELECT string_agg(quote_ident(t), ', ')
+                            FROM unnest(emptied) t WHERE to_regclass(t) IS NOT NULL);
 END $$;
 
 \echo '2. Catalogue: only what the Icecat import wrote.'

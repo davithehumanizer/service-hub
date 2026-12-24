@@ -9,6 +9,7 @@ import { authService } from '../../services/authService';
 import { API_URL } from '../../utils/globals';
 import api from '../../services/api';
 import { isValidPhone } from '../../utils/contactValidation';
+import { DataNotice } from '../LegalLinks';
 
 const STEPS = [
   { labelKey: 'onboarding.customer.stepProfile', icon: 'person' },
@@ -240,6 +241,7 @@ function CustomerOnboarding() {
                   </Label>
                 </div>
               </div>
+              <DataNotice text={t('legal.notices.profile')} className="mt-6" />
               <div className="flex gap-3 mt-8">
                 <Button layout="outline" onClick={handleSkip} disabled={saving}>
                   {t('onboarding.customer.skip')}

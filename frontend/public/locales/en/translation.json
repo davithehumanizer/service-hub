@@ -43,7 +43,6 @@
     "account": "Account",
     "login": "Login",
     "profile": "Profile",
-    "settings": "Settings",
     "logOut": "Log out",
     "language": "Language",
     "messages": "Messages",
@@ -94,8 +93,6 @@
       "password": "Password",
       "confirmPassword": "Confirm password",
       "passwordMismatch": "Passwords don't match",
-      "agreeToPolicy": "I agree to the",
-      "privacyPolicy": "privacy policy",
       "submit": "Create account",
       "alreadyAccount": "Already have an account?",
       "loginHere": "Login here",
@@ -111,8 +108,7 @@
       "sendResetLink": "Send reset link",
       "sending": "Sending...",
       "backToLogin": "Back to Login",
-      "resetSent": "A password reset link has been sent to your email.",
-      "notSent": "The email with the link could not be sent. Please try again later."
+      "resetSent": "If an account uses this address, a reset link has just been sent to it. It works for one hour."
     },
     "resetPassword": {
       "title": "Reset Password",
@@ -128,7 +124,9 @@
     "confirmAccount": {
       "title": "Account confirmation",
       "login": "Login",
-      "error": "An error occurred while confirming your account."
+      "success": "Your account is active. You can now log in.",
+      "expired": "This link is no longer valid. If your account is already active, log in. Otherwise, choose a new password: that activates it too.",
+      "newPassword": "Get a password link"
     }
   },
   "home": {
@@ -483,7 +481,8 @@
       "audioVideo": "Audio / Video",
       "autres": "Other"
     },
-    "proposeRepairer": "Propose a repairer"
+    "proposeRepairer": "Propose a repairer",
+    "directoryData": "Directory data"
   },
   "repairerDetails": {
     "address": "Address",
@@ -498,8 +497,8 @@
     "duration": "Duration",
     "carbonFootprint": "Carbon Footprint",
     "openInMaps": "Open in Google Maps",
-    "loadingRoute": "Loading route data...",
     "routeError": "Could not load route information.",
+    "routeNeedsLocation": "Allow location access to see the route to this repairer.",
     "backToMap": "Back to map",
     "pendingNotice": "This repairer is waiting for an administrator to approve it: only you can see it.",
     "rejectedNotice": "This proposal was refused. You can correct it and send it again from \"My repairers\"."
@@ -1397,13 +1396,15 @@
     "error": "Error",
     "success": "Success",
     "progress": "Progress",
-    "or": "or"
+    "or": "or",
+    "photoNotice": "Your photo will be sent to Google (Gemini) to be analysed. We do not keep it.",
+    "photoNoticeKept": "Your photo will be sent to Google (Gemini) to be analysed. If you register the device, it is attached to its record."
   },
   "errors": {
     "generic": "An error occurred.",
     "saveFailed": "Your information could not be saved. Please try again in a moment.",
     "USER_ALREADY_EXISTS": "An account with this email already exists.",
-    "INVALID_OR_EXPIRED_TOKEN": "Invalid or expired token.",
+    "INVALID_OR_EXPIRED_TOKEN": "This link is no longer valid. Ask for a new one.",
     "ACCOUNT_CREATED_VERIFY_EMAIL": "Account created. Please check your email to activate your account.",
     "PASSWORD_TOO_SHORT": "Password must be at least 8 characters long.",
     "PASSWORD_NO_UPPERCASE": "Password must contain at least one uppercase letter.",
@@ -1413,7 +1414,11 @@
     "registrationFailed": "Registration failed",
     "failedToSendResetLink": "Failed to send reset link.",
     "unexpectedError": "An unexpected error occurred.",
-    "passwordResetFailed": "Password reset failed"
+    "passwordResetFailed": "Password reset failed",
+    "WRONG_PASSWORD": "The current password is wrong.",
+    "PASSWORD_TOO_WEAK": "At least 8 characters, with a lower case letter, an upper case letter, a digit and a special character.",
+    "EMAIL_TAKEN": "This address already belongs to another account.",
+    "LAST_MANAGER": "You are the only manager of your organization: make another member manager first, then delete your account."
   },
   "repairerDeviceTypes": {
     "air_conditioner": "Air conditioner",
@@ -1801,7 +1806,7 @@
     }
   },
   "journeyPrompt": {
-    "saved": "This journey is saved on this device. Create an account to find it anywhere and follow your repairs.",
+    "saved": "This journey is kept in your browser and on our servers for 90 days. Create an account to find it anywhere and follow your repairs.",
     "savedUnlisted": "You entered a device that is not in our list, {{name}}. Create an account or sign in to add it to your devices and follow its repairs.",
     "createAccount": "Create an account",
     "signIn": "Sign in",
@@ -1834,7 +1839,11 @@
     "totalUncounted_other": "{{count}} more repairs are not counted: no reference figure exists for their category.",
     "deviceSheet": "View the technical sheet",
     "inMyDevices": "In my devices",
-    "alreadyOwned": "You already have it: add this repair to"
+    "alreadyOwned": "You already have it: add this repair to",
+    "delete": "Delete this journey",
+    "deleteConfirm": "It leaves your history and the device's. A declared repair stays in the statistics, without your name or what you wrote. This is final.",
+    "deleted": "Journey deleted.",
+    "deleteFailed": "The journey could not be deleted. Try again in a moment."
   },
   "barcodeScanner": {
     "hint": "Hold the barcode inside the frame.",
@@ -1922,6 +1931,34 @@
     "required": "Fill in the name, the street, the town and the country.",
     "fieldRequired": "Required"
   },
+  "repairerClaim": {
+    "notice": "This directory comes from public sources and from our users' proposals.",
+    "ask": "Is this your business? Correct or remove this page",
+    "title": "Correct or remove this page",
+    "withEmail": "We send a link to the email address on this page. It works for one hour and lets you correct the page or remove it.",
+    "send": "Send the link",
+    "sent": "Link sent to the address on this page. If you do not see it, check your spam folder.",
+    "tooSoon": "A link was just sent for this page. Try again in ten minutes.",
+    "withoutEmail": "This page gives no email address. Write to <email>{{email}}</email> from an address of your business, with the link to this page: we will correct or remove it.",
+    "admin": {
+      "remove": "Remove on the business's request",
+      "confirm": "The page \"{{name}}\" leaves the directory, and no import will bring it back. Do this only when the business asks.",
+      "removed": "Page removed from the directory."
+    },
+    "page": {
+      "title": "Your page in the repairers directory",
+      "intro": "You can correct this page or remove it from the directory.",
+      "correct": "Correct the page",
+      "remove": "Remove the page",
+      "removeExplain": "The page leaves the directory at once. So that no import brings it back, we keep a fingerprint (hash) of its name, email address and phone number, not the details themselves.",
+      "removeConfirm": "Remove for good",
+      "removed": "The page has been removed from the directory and will not come back.",
+      "corrected": "Thank you. Your correction will show once an administrator has checked it.",
+      "unchanged": "Nothing changed: the page already says this.",
+      "formIntro": "Your correction will show once an administrator has checked it. The link works for one correction.",
+      "directory": "Go to the repairers directory"
+    }
+  },
   "myRepairers": {
     "title": "My repairers",
     "intro": "The places you proposed, and where their approval stands.",
@@ -1950,6 +1987,7 @@
     "newPlaces": "New places",
     "changes": "Changes",
     "proposedOn": "sent on {{date}}",
+    "fromOwner": "by the business itself, through the link to its address",
     "seeOnMap": "See on the map",
     "field": "Field",
     "before": "Now",
@@ -2179,7 +2217,11 @@
       "timeSpent": "Time spent",
       "totalCost": "Total cost",
       "recent": "Latest entries",
-      "diagnose": "Diagnose a fault"
+      "diagnose": "Diagnose a fault",
+      "delete": "Delete for good",
+      "deleteConfirm": "Delete {{name}} for good? Its history, files and transfers go with it. To only take it off the list, archive it.",
+      "deleted": "{{code}} is deleted.",
+      "deleteFailed": "The device could not be deleted. Try again in a moment."
     },
     "events": {
       "add": "Add an event",
@@ -2597,8 +2639,8 @@
     },
     "passport": {
       "switch": "Public passport",
-      "isPublic": "Anyone with the QR code or the link can read its history, without costs, notes, documents or names.",
-      "isPrivate": "Its history stays with whoever holds it. Make it public to show it to a buyer.",
+      "isPublic": "Anyone with the QR code or the link can read its history, descriptions and photos included, without costs, notes, documents or names.",
+      "isPrivate": "Its history stays with whoever holds it. Make it public to show it to a buyer: its descriptions and photos will then be visible to everyone.",
       "copyLink": "Copy the link",
       "preview": "See it as the public does",
       "madePublic": "The passport is public",
@@ -2606,7 +2648,7 @@
       "toggleFailed": "The passport could not be changed",
       "offer": {
         "label": "Make its passport public",
-        "text": "A buyer who scans its label will read its history and repairs, without costs, notes, documents or names. You can make it private again at any time.",
+        "text": "A buyer who scans its label will read its history and repairs, descriptions and photos included, without costs, notes, documents or names. You can make it private again at any time.",
         "confirm": "Set as ready for sale"
       },
       "notFound": {
@@ -2732,5 +2774,294 @@
       "recycle": "Mark as recycled",
       "keepStatus": "Not now"
     }
+  },
+  "cookies": {
+    "title": "Cookies and third-party services",
+    "text": "With your agreement, we use cookies and outside services to {{purposes}}. Without it, none of this starts and the site still works. You can change your mind at any time with “Manage my cookies”, in the menu.",
+    "settingsText": "Choose what you accept. Your choice is kept for 6 months in this browser.",
+    "acceptAll": "Accept all",
+    "refuseAll": "Refuse all",
+    "choose": "Choose",
+    "save": "Save my choices",
+    "manage": "Manage my cookies",
+    "alwaysOn": "Always on",
+    "savedOn": "Choice saved on {{date}}.",
+    "assistantOff": "The information agent is turned off",
+    "assistantTurnOn": "Turn the agent on",
+    "picturesHidden": "Pictures from iFixit and YouTube are hidden.",
+    "categories": {
+      "necessary": {
+        "name": "Necessary",
+        "text": "Sign-in, language, theme, repair in progress and this choice. Google reCAPTCHA protects sign-in and sign-up against bots, on those pages only. The site does not work without them."
+      },
+      "audience": {
+        "name": "Audience measurement",
+        "purpose": "measure visits",
+        "text": "The pages you open and a visit identifier, erased when you close the tab. This data stays on our servers."
+      },
+      "location": {
+        "name": "Location",
+        "purpose": "locate you",
+        "text": "Your position, to sort repairers by distance. It comes from your profile address, your browser or your IP address, through OpenStreetMap (Nominatim) and geojs.io. If you refuse, you type a town."
+      },
+      "assistant": {
+        "name": "Information agent",
+        "purpose": "run the information agent",
+        "text": "The agent is a service by DAVI (Retorik), which uses Microsoft Azure for its voice. Your messages and usage data are sent to them. Some files also come from unpkg.com and raw.githack.com."
+      },
+      "external": {
+        "name": "External pictures",
+        "purpose": "show pictures hosted elsewhere",
+        "text": "Tutorial pictures (iFixit, YouTube) and the default avatar (Unsplash). These sites receive your IP address. If you refuse, an icon replaces them."
+      }
+    }
+  },
+  "legal": {
+    "links": {
+      "privacy": "Privacy",
+      "notice": "Legal notice"
+    },
+    "learnMore": "Learn more",
+    "privacy": {
+      "title": "Privacy policy",
+      "updated": "Updated on {{date}}",
+      "intro": "Service Hub helps people get their devices repaired, reused or recycled. This page says which data we process, why, for how long, who receives it and how to exercise your rights.",
+      "who": {
+        "title": "Who is responsible",
+        "text": "{{publisher}} is the controller of your data. For any question, or to exercise your rights, write to <email>{{email}}</email>."
+      },
+      "data": {
+        "title": "What we process, and why",
+        "backups": "Backups, which contain this data, are kept for 30 days."
+      },
+      "labels": {
+        "data": "Data",
+        "purpose": "What for",
+        "basis": "Legal basis",
+        "kept": "How long"
+      },
+      "bases": {
+        "contract": "The service you ask for (contract)",
+        "legitimate": "Our legitimate interest",
+        "consent": "Your consent, which you can withdraw at any time"
+      },
+      "items": {
+        "account": {
+          "title": "Your account",
+          "data": "Email address, password (kept in a form that cannot be turned back into it), account type and language; if you give them, first name, last name, phone, address, city and country.",
+          "purpose": "Signing you in, keeping your devices and journeys, writing to you about your account.",
+          "kept": "As long as the account exists. An account never confirmed is deleted after 30 days; so is an account unused for 2 years, after an email warning you 30 days before."
+        },
+        "repairer": {
+          "title": "Your repairer profile",
+          "data": "Business name, status, description, address, phone, website, VAT number and specialties.",
+          "purpose": "Describing your workshop in your account and prefilling an organization request. It is not published in the directory.",
+          "kept": "As long as the profile or the account exists."
+        },
+        "journey": {
+          "title": "Your repair journeys",
+          "data": "The device, its fault and how you describe it, its condition, the solution chosen and, if you report the repair, its outcome.",
+          "purpose": "Guiding you, keeping your journey from one visit to the next, and producing statistics on repair.",
+          "kept": "Without an account, the journey is kept in your browser and on our servers for 90 days; with an account, as long as the account exists. A reported repair goes into the public statistics of the repair monitor, description included, without your name: do not write personal information in it."
+        },
+        "devices": {
+          "title": "Tracking your devices",
+          "data": "Your devices and their history: repairs, sales, donations, descriptions, photos, documents, costs and notes; your organization and its members, if you belong to one.",
+          "purpose": "Following the life of your devices, with your team, and showing it to a buyer if you decide to.",
+          "kept": "As long as the device or the account exists. A transferred device leaves with its history, without your costs, notes or documents. A public passport shows the history, descriptions and photos included, without costs, notes, documents or names."
+        },
+        "addresses": {
+          "title": "Addresses you give us",
+          "data": "The email address of the person you transfer a device to, or invite into your organization.",
+          "purpose": "Sending them the link, and making sure only their account can accept it.",
+          "kept": "30 days after their answer or the end of the link."
+        },
+        "organization": {
+          "title": "An organization request",
+          "data": "The organization's name, acronym, type, city, website and VAT number, and your message.",
+          "purpose": "Letting an administrator approve it.",
+          "kept": "Once approved, it becomes the organization. If declined, it is deleted after 12 months."
+        },
+        "photo": {
+          "title": "A photo to identify",
+          "data": "The photo of a device you take or choose.",
+          "purpose": "Recognising the device, with Google Gemini.",
+          "kept": "We do not keep it."
+        },
+        "alert": {
+          "title": "Tutorial alerts",
+          "data": "Your email address, and the device and faults you are interested in.",
+          "purpose": "Writing to you when a tutorial comes out.",
+          "kept": "12 months. To unsubscribe sooner, write to <email>{{email}}</email>."
+        },
+        "survey": {
+          "title": "Surveys",
+          "data": "Your answers.",
+          "purpose": "Improving the service.",
+          "kept": "Kept with no link to your account or your visit."
+        },
+        "contributions": {
+          "title": "Your contributions",
+          "data": "The devices, photos, repairers and tools you propose, and your reports.",
+          "purpose": "Completing the catalogue, the directory and the tools catalogue, once an administrator has checked them.",
+          "kept": "A published contribution stays, without your name if you delete your account. A report is deleted 12 months after it is handled."
+        },
+        "directory": {
+          "title": "The repairers directory",
+          "data": "The name, address, phone, email address and website of workshops and repairers, taken from public sources (RepairConnects in Belgium, ADEME's Longue Vie Aux Objets in France, OpenStreetMap, The Hague's Reparatiekaart, AWA's Reparaturführer) or proposed by our users.",
+          "purpose": "Helping everyone find a repairer near them.",
+          "kept": "As long as the business exists. Whoever runs it can correct or remove its listing with the \"Is this your business?\" button on it, through a link sent to the address it gives; without one, write to <email>{{email}}</email>. A removed listing leaves only a fingerprint (hash) of its details, kept so that no import brings it back."
+        },
+        "logs": {
+          "title": "Technical logs",
+          "data": "IP address, browser, pages and actions requested, the account's email address, date and time.",
+          "purpose": "Running the site, protecting it and understanding failures.",
+          "kept": "12 months."
+        },
+        "recaptcha": {
+          "title": "Protection against bots",
+          "data": "Google reCAPTCHA examines your browser and how you use the page, on sign-in and sign-up only.",
+          "purpose": "Stopping bots from creating accounts or guessing passwords.",
+          "kept": "At Google, under its own rules."
+        },
+        "optional": {
+          "title": "What waits for your consent",
+          "data": "Audience measurement (pages viewed, a visit identifier erased when the tab closes), location, the information agent and pictures hosted elsewhere.",
+          "purpose": "See “Cookies and storage in your browser”, below.",
+          "kept": "Your choice: 6 months. Pages viewed: 12 months, like the logs."
+        }
+      },
+      "recipients": {
+        "title": "Who receives your data",
+        "intro": "Our teams and our host, {{host}}, in the European Union. Then, depending on what you use:",
+        "items": {
+          "google": "Google (United States): reCAPTCHA on sign-in and sign-up, analysis of photos to identify (Gemini), YouTube videos.",
+          "agent": "Retorik, our information agent, and Microsoft Azure for its voice, in Western Europe, if you turn it on.",
+          "maps": "OpenStreetMap for the map tiles and, if you accept location, address lookup (Nominatim); geojs.io for an approximate position from your IP address; Photon (komoot) for the town you type.",
+          "images": "Icecat for the pictures of the device catalogue; iFixit, YouTube and Unsplash for tutorial pictures and the default avatar, if you accept external pictures.",
+          "agentFiles": "unpkg.com and raw.githack.com, where some of the agent's files come from.",
+          "users": "Other users, for what you make visible: repairer profile, public passport, published contributions, and your organization for its members."
+        },
+        "noSale": "We do not sell your data or use it for advertising."
+      },
+      "transfers": {
+        "title": "Outside the European Union",
+        "text": "Google is based in the United States; it takes part in the EU–US Data Privacy Framework, recognised by the European Commission. The other services outside the Union receive your IP address only if you accept them in the banner; OpenStreetMap, in the United Kingdom, a country recognised by the European Commission, provides the maps."
+      },
+      "rights": {
+        "title": "Your rights",
+        "text": "You can access your data, have it corrected or erased, receive a copy in a reusable format, have its use restricted, object to processing based on our legitimate interest, and withdraw a consent at any time, without effect on what was done before. In France, you can also say what becomes of your data after your death.",
+        "how": "Write to <email>{{email}}</email>: we answer within one month, and may ask you to prove your identity.",
+        "complaint": "If you believe your rights are not respected, you can complain to the <cnil>CNIL</cnil> or to the data protection authority of your country.",
+        "self": "Most of them you exercise yourself, in <self>My data</self>: download your data, change your address or password, cut an application's access, delete your account."
+      },
+      "storage": {
+        "title": "Cookies and storage in your browser",
+        "text": "Without your consent, the site keeps in your browser only what it needs: your session, your language, your theme, your journey in progress and your choice about cookies. Google reCAPTCHA, needed for account security, loads only on the sign-in and sign-up pages.",
+        "consent": "The rest waits for your consent, category by category: audience measurement, location, the information agent and external pictures. Your choice is kept for 6 months, then you are asked again. You can change it at any time."
+      },
+      "security": {
+        "title": "Security",
+        "text": "Passwords are kept in a form that cannot be turned back into them, links sent by email expire, and exchanges with the site are encrypted."
+      },
+      "changes": {
+        "title": "Changes",
+        "text": "The date at the top of this page is that of its latest version."
+      }
+    },
+    "notice": {
+      "title": "Legal notice",
+      "labels": {
+        "publisher": "Publisher",
+        "address": "Registered office",
+        "phone": "Phone",
+        "registration": "Registration",
+        "director": "Publication director",
+        "editor": "Editor in charge",
+        "contact": "Contact",
+        "host": "Host"
+      },
+      "project": "Service Hub is developed within the E6 project, co-funded by the European Union under the Interreg North-West Europe programme.",
+      "source": "Its code is free software, under the AGPL-3.0 licence: <repo>see the source code</repo>.",
+      "privacy": "For your personal data, see the <privacy>privacy policy</privacy>."
+    },
+    "notices": {
+      "account": "Your email address is used to manage your account and to write to you about it.",
+      "profile": "This information is optional and is not public.",
+      "alert": "We keep your address for 12 months, only to write to you about this.",
+      "survey": "Your answers are kept with no link to your account.",
+      "proposal": "Give only a business's professional contact details: they will be public.",
+      "invite": "We keep this address for up to 30 days after the answer or the end of the link, only for this invitation.",
+      "transfer": "We keep this address for up to 30 days after the answer or the end of the link, only for this transfer.",
+      "organization": "An administrator reads this request to approve it. If declined, it is deleted after 12 months.",
+      "declaration": "If you report the repair, this description will go into the public statistics, without your name. Do not write personal information in it.",
+      "history": "Descriptions and photos follow the device: its next holder will see them, and everyone will if its passport is public."
+    }
+  },
+  "myData": {
+    "title": "My data",
+    "intro": "What the site keeps about your account, and what you can do with it yourself. The <privacy>privacy policy</privacy> says why and for how long; for anything else, write to <email>{{email}}</email>.",
+    "export": {
+      "title": "Download my data",
+      "text": "A JSON file with your account, your profile, your devices and their files, your repair journeys, your catalogue contributions, your alerts and the applications you allowed. Technical logs are not in it: they are erased after 12 months.",
+      "button": "Download the file"
+    },
+    "email": {
+      "title": "Email address",
+      "current": "Current address: {{email}}",
+      "new": "New address",
+      "submit": "Send me the confirmation link",
+      "sent": "A link is waiting for you at {{email}}, valid for one hour. Your address changes only once you open it; the old one will be told."
+    },
+    "password": {
+      "title": "Password",
+      "text": "All your sessions end, this one included: you will sign in again with the new one.",
+      "current": "Current password",
+      "next": "New password",
+      "again": "New password, again",
+      "mismatch": "The two new passwords differ.",
+      "submit": "Change the password",
+      "done": "Password changed. Please sign in again.",
+      "social": "You sign in with Google or Facebook? First choose a password with <forgot>Forgot password</forgot>."
+    },
+    "language": {
+      "title": "Language of emails",
+      "text": "The site's emails reach you in this language.",
+      "unset": "The browser's",
+      "saved": "Language saved."
+    },
+    "organization": {
+      "title": "Organization",
+      "text": "You are in {{name}} ({{role}}).",
+      "leave": "Leave the organization",
+      "confirm": "Leave {{name}}? Its devices stay its own, and you will need a new invitation to come back.",
+      "left": "You left {{name}}."
+    },
+    "apps": {
+      "title": "Allowed applications",
+      "text": "These applications sign in with your account. Cutting their access stops them renewing it: the current one lasts an hour at most.",
+      "none": "No application uses your account.",
+      "since": "Allowed on {{since}} · used on {{lastUsed}}",
+      "revoke": "Cut access",
+      "revoked": "{{name}} no longer has access to your account."
+    },
+    "deletion": {
+      "title": "Delete my account",
+      "goes": "Gone: your account and profile, your personal devices with their history and files, your repair journeys, your tutorial alerts and the applications you allowed or created.",
+      "stays": "Kept, without your name: devices you transferred or an organization's, declared repairs (for the statistics, without what you wrote), and what you added to the catalogue and the repairer directory. If you are the only manager of an organization with other members, make one of them manager first.",
+      "button": "Send me the deletion link",
+      "sent": "A link is waiting for you at {{email}}, valid for one hour. Nothing is deleted before you open it.",
+      "final": "This is final: nothing can be recovered.",
+      "confirm": "Delete my account for good",
+      "done": "Your account is deleted.",
+      "home": "Back to the home page"
+    },
+    "confirmEmail": {
+      "title": "New email address",
+      "text": "Confirm that this address becomes your account's.",
+      "button": "Confirm the new address",
+      "done": "Done: your account now uses {{email}}."
+    },
+    "mailFailed": "The email could not be sent. Try again in a moment."
   }
 }

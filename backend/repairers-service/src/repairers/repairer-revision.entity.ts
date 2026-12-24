@@ -12,10 +12,10 @@ import { RepairerChanges } from './types/repairer-changes';
 
 /**
  * A change its author made to a published repairer, waiting for an
- * administrator. One at most per repairer: a new change replaces it.
+ * administrator, or its holder's. One of each at most: a new one replaces it.
  */
 @Entity('repairer_revisions')
-@Index('repairer_revisions_one_pending_idx', ['repairer_id'], {
+@Index('repairer_revisions_one_pending_idx', ['repairer_id', 'from_owner'], {
   unique: true,
   where: `"status" = 'pending'`,
 })
@@ -41,8 +41,13 @@ export class RepairerRevision {
   @Column({ default: 'pending' })
   status: string;
 
-  @Column({ type: 'integer' })
-  created_by: number;
+  /** Null once its author's account is deleted, and for its owner's. */
+  @Column({ type: 'integer', nullable: true })
+  created_by: number | null;
+
+  /** Sent by whoever holds the repairer's address, through the link sent to it. */
+  @Column({ type: 'boolean', default: false })
+  from_owner: boolean;
 
   @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;

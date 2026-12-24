@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
+import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UserController } from '../user.controller';
 import { UserService } from '../user.service';
@@ -20,6 +21,8 @@ describe('UserController', () => {
       findByToken: jest.fn(),
       update: jest.fn(),
       sendResetPasswordEmail: jest.fn(),
+      issueResetToken: jest.fn().mockResolvedValue('raw-token'),
+      dropResetToken: jest.fn(),
       resetPassword: jest.fn(),
       findAll: jest.fn(),
       updateProfile: jest.fn(),
@@ -478,6 +481,11 @@ describe('UserController', () => {
       userService.update?.mockResolvedValue({ ...user, isVerified: true });
 
       const result = await controller.confirmAccount({ token: 'token' });
+      expect(userService.update).toHaveBeenCalledWith({
+        isVerified: true,
+        confirmationToken: null,
+        confirmationTokenExpiresAt: null,
+      });
       expect(result).toEqual({
         message:
           'Your account has been successfully activated. You can now log in.',
@@ -493,36 +501,66 @@ describe('UserController', () => {
   });
 
   describe('resetPasswordRequest', () => {
+    const RESET_SENT = { message: 'Reset password email sent', emailSent: true };
+    /** The link leaves after the answer. */
+    const sent = () => new Promise((resolve) => setImmediate(resolve));
+
     it('should send email if user exists', async () => {
       const user = { email: 'test@test.com' };
       userService.findByEmail?.mockResolvedValue(user);
-      userService.update?.mockResolvedValue(user);
       userService.sendResetPasswordEmail?.mockResolvedValue(true);
 
-      const result = await controller.resetPasswordRequest({
+      const result = controller.resetPasswordRequest({
         email: 'test@test.com',
       });
-      expect(result).toEqual({
-        message: 'Reset password email sent',
-        emailSent: true,
-      });
+      expect(result).toEqual(RESET_SENT);
+      await sent();
+      expect(userService.issueResetToken).toHaveBeenCalledWith(user);
+      expect(userService.sendResetPasswordEmail).toHaveBeenCalledWith(
+        'test@test.com',
+        'raw-token',
+        'en',
+      );
+      expect(userService.dropResetToken).not.toHaveBeenCalled();
     });
 
-    it('says when the email did not leave', async () => {
-      userService.findByEmail?.mockResolvedValue({ email: 'test@test.com' });
+    it('answers before looking the address up, as a delay would tell which has an account', () => {
+      userService.findByEmail?.mockReturnValue(new Promise(() => undefined));
+      expect(controller.resetPasswordRequest({ email: 'test@test.com' })).toEqual(RESET_SENT);
+    });
+
+    it('takes the link back when its email did not leave, so that asking again works', async () => {
+      const user = { id: 3, email: 'test@test.com' };
+      userService.findByEmail?.mockResolvedValue(user);
       userService.sendResetPasswordEmail?.mockResolvedValue(false);
 
-      const result = await controller.resetPasswordRequest({
-        email: 'test@test.com',
-      });
-      expect(result).toMatchObject({ emailSent: false });
+      expect(controller.resetPasswordRequest({ email: 'test@test.com' })).toEqual(RESET_SENT);
+      await sent();
+      expect(userService.dropResetToken).toHaveBeenCalledWith(user);
     });
 
-    it('should throw if user not found', async () => {
+    it('answers an address without an account as one with an account', async () => {
       userService.findByEmail?.mockResolvedValue(null);
-      await expect(
-        controller.resetPasswordRequest({ email: 'none@test.com' }),
-      ).rejects.toThrow(RpcException);
+      expect(controller.resetPasswordRequest({ email: 'none@test.com' })).toEqual(RESET_SENT);
+      await sent();
+      expect(userService.sendResetPasswordEmail).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing more when a link left less than five minutes ago, and says the same', async () => {
+      userService.findByEmail?.mockResolvedValue({ id: 3, email: 'test@test.com' });
+      userService.issueResetToken?.mockResolvedValueOnce(null);
+      expect(controller.resetPasswordRequest({ email: 'test@test.com' })).toEqual(RESET_SENT);
+      await sent();
+      expect(userService.sendResetPasswordEmail).not.toHaveBeenCalled();
+    });
+
+    it('logs an account it could not read, and answers the same', async () => {
+      const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+      userService.findByEmail?.mockRejectedValue(new Error('db down'));
+      expect(controller.resetPasswordRequest({ email: 'test@test.com' })).toEqual(RESET_SENT);
+      await sent();
+      expect(logged).toHaveBeenCalledWith('Password link not sent: db down');
+      logged.mockRestore();
     });
   });
 
@@ -552,10 +590,11 @@ describe('UserController', () => {
 
   describe('getProfile', () => {
     it('should return user profile', async () => {
-      const user = { email: 'test@test.com' };
-      userService.findByEmail?.mockResolvedValue(user);
+      const user = { id: 4, email: 'test@test.com' };
+      userService.findById?.mockResolvedValue(user);
 
-      const result = await controller.getProfile({ email: 'test@test.com' });
+      const result = await controller.getProfile({ userId: 4 });
+      expect(userService.findById).toHaveBeenCalledWith(4);
       expect(result).toEqual(user);
     });
   });

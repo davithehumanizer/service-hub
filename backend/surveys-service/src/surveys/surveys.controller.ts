@@ -8,6 +8,12 @@ import { UpdateSurveyDto } from './dto/update-survey.dto';
 export class SurveysController {
   constructor(private readonly surveysService: SurveysService) {}
 
+  /** The gateway's daily erasure: counts only, unless `dryRun` is false. */
+  @MessagePattern({ cmd: 'retention_purge' })
+  async retention(@Payload() data: { dryRun?: boolean }) {
+    return this.surveysService.retention(data?.dryRun !== false);
+  }
+
   @MessagePattern({ cmd: 'create_survey' })
   async create(@Payload() createSurveyDto: CreateSurveyDto) {
     return this.surveysService.create(createSurveyDto);
@@ -39,14 +45,7 @@ export class SurveysController {
   }
 
   @MessagePattern({ cmd: 'submit_response' })
-  async submitResponse(@Payload() data: any) {
-    const { key, answers, userId, sessionId, traceId } = data;
-    return this.surveysService.saveResponse(
-      key,
-      answers,
-      userId,
-      sessionId,
-      traceId,
-    );
+  async submitResponse(@Payload() data: { key: string; answers: object }) {
+    return this.surveysService.saveResponse(data.key, data.answers);
   }
 }

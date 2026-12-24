@@ -54,4 +54,19 @@ describe('TutorialSubscriptionController', () => {
       await expect(controller.create(payload)).rejects.toThrow('fail');
     });
   });
+
+  describe('an account', () => {
+    it('exports and forgets its alerts by address', async () => {
+      const service = mockService as unknown as Record<string, jest.Mock>;
+      service.ofEmail = jest.fn(async () => [{ id: 's1' }]);
+      service.forget = jest.fn(async () => ({ deleted: 1 }));
+      await expect(controller.exportAccount({ email: 'me@example.org' })).resolves.toEqual({
+        tutorialAlerts: [{ id: 's1' }],
+      });
+      await expect(controller.forgetAccount({ email: 'me@example.org' })).resolves.toEqual({ deleted: 1 });
+      service.moveEmail = jest.fn(async () => ({ moved: 1 }));
+      await expect(controller.emailChanged({ from: 'a@b.c', to: 'd@e.f' })).resolves.toEqual({ moved: 1 });
+      expect(service.moveEmail).toHaveBeenCalledWith('a@b.c', 'd@e.f');
+    });
+  });
 });

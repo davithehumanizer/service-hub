@@ -19,6 +19,7 @@ describe('RefreshTokenService', () => {
     findOne: jest.Mock;
     update: jest.Mock;
     delete: jest.Mock;
+    manager: { query: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -28,6 +29,7 @@ describe('RefreshTokenService', () => {
       findOne: jest.fn(),
       update: jest.fn().mockResolvedValue({ affected: 1 }),
       delete: jest.fn().mockResolvedValue({ affected: 0 }),
+      manager: { query: jest.fn() },
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -69,6 +71,14 @@ describe('RefreshTokenService', () => {
       expect(repository.delete).toHaveBeenCalledWith(
         expect.objectContaining({ user_id: 7 }),
       );
+    });
+
+    it('marks the account as in use, which cancels a warning of deletion', async () => {
+      await service.issue(7);
+      const [sql, params] = repository.manager.query.mock.calls[0];
+      expect(sql).toContain('SET "lastActiveAt" = now(), "inactivityWarnedAt" = NULL');
+      expect(sql).toContain(`"lastActiveAt" < now() - interval '1 day'`);
+      expect(params).toEqual([7]);
     });
   });
 

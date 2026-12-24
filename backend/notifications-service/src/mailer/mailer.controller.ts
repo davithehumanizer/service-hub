@@ -14,6 +14,7 @@ export class MailerController {
     subject: string;
     text?: string;
     html?: string;
+    language?: string | null;
   }) {
     try {
       // The service reports a failure rather than throwing it.
@@ -22,6 +23,7 @@ export class MailerController {
         subject: data.subject,
         text: data.text,
         html: data.html,
+        language: data.language,
       });
     } catch (error) {
       return { success: false, message: error.message };

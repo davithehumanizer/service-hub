@@ -311,6 +311,7 @@ export class OrganizationRequestsService {
               requester,
               url,
             }),
+            language: admin.profile?.language,
           })
           .catch(() => false),
       ),
@@ -333,7 +334,11 @@ export class OrganizationRequestsService {
     });
     if (!author) return false;
     return this.userService
-      .sendAwaited({ to: author.email, ...mail(author.profile?.language) })
+      .sendAwaited({
+        to: author.email,
+        ...mail(author.profile?.language),
+        language: author.profile?.language,
+      })
       .catch(() => false);
   }
 

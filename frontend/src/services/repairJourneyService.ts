@@ -186,6 +186,17 @@ export const repairJourneyService = {
     return response.data;
   },
 
+  /**
+   * Deletes a journey for good. The account, or the browser's token for it,
+   * proves it is the caller's.
+   */
+  remove: async (journeyId: string, token?: string): Promise<void> => {
+    await api.post(
+      `${API_URL}/v1/repair-monitor/journeys/${encodeURIComponent(journeyId)}/delete`,
+      { tokens: token ? [token] : [] },
+    );
+  },
+
   /** Attaches journeys recorded as a guest to the account that just signed in. */
   claim: async (tokens: string[]): Promise<{ claimed: number }> => {
     const response = await api.post(

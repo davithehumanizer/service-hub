@@ -15,6 +15,8 @@ interface Profile {
   country: string;
   createdAt: Date;
   onboardingCompleted: boolean;
+  /** Of the e-mails sent to the account. */
+  language?: string | null;
 }
 
 export type { User, Profile };

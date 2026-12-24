@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/no-unsafe-call */
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import { SessionCheckService } from 'src/roles/session-check.service';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor() {
+  constructor(private readonly sessions: SessionCheckService) {
     super({
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -18,7 +19,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     ); // Log JWT_SECRET (masked)
   }
 
-  // eslint-disable-next-line @typescript-eslint/require-await
   async validate(payload: any) {
     // Check if this is an OAuth2 client credentials token (has 'sub' and 'scope')
     if (payload.sub && payload.scope && !payload.email) {
@@ -32,8 +32,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     // Otherwise, it's a regular user JWT
+    const id = payload.id ?? payload.sub;
+    // A deleted account, or one whose sessions ended since: refused as expired.
+    if (!(await this.sessions.accepts(id, payload.iat))) {
+      throw new UnauthorizedException('Session ended');
+    }
     return {
-      id: payload.id ?? payload.sub,
+      id,
       email: payload.email,
       role: payload.role,
     };

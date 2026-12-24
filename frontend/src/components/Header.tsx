@@ -20,6 +20,7 @@ import E6Logo from "../assets/img/E6.png";
 import { AppDispatch, RootState, persistor } from '../stores/globalStore';
 import Omnisearch from './Omnisearch';
 import { useMembership } from './Tracking/SpaceSelector';
+import { useConsent } from '../hooks/useConsent';
 
 // Each language in its own name, which the people who read it look for.
 const LANGUAGE_OPTIONS = [
@@ -36,6 +37,7 @@ function Header() {
   const dispatch = useDispatch<AppDispatch>();
   const guest = useSelector((state: RootState) => state.auth.guest);
   const membership = useMembership();
+  const externalAllowed = useConsent('external');
 
   const [isNotificationsMenuOpen, setIsNotificationsMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -226,12 +228,21 @@ function Header() {
                         aria-label={t('header.account')}
                         aria-haspopup="true"
                       >
-                        <Avatar
-                          className="align-middle"
-                          src="https://images.unsplash.com/photo-1502378735452-bc7d86632805?ixlib=rb-0.3.5&q=80&fm=jpg&crop=entropy&cs=tinysrgb&w=200&fit=max&s=aa3a807e1bbdfd4364d1f449eaa96d82"
-                          alt=""
-                          aria-hidden="true"
-                        />
+                        {externalAllowed ? (
+                          <Avatar
+                            className="align-middle"
+                            src="https://images.unsplash.com/photo-1502378735452-bc7d86632805?ixlib=rb-0.3.5&q=80&fm=jpg&crop=entropy&cs=tinysrgb&w=200&fit=max&s=aa3a807e1bbdfd4364d1f449eaa96d82"
+                            alt=""
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <span
+                            className="flex items-center justify-center w-8 h-8 rounded-full bg-customgreen-100 text-customgreen-700"
+                            aria-hidden="true"
+                          >
+                            <span className="material-symbols-outlined text-xl">person</span>
+                          </span>
+                        )}
                       </button>
                       <Dropdown
                         align="right"
@@ -244,10 +255,10 @@ function Header() {
                             <span>{t('header.profile')}</span>
                           </span>
                         </DropdownItem>
-                        <DropdownItem tag="a" href="#">
+                        <DropdownItem tag="a" href="/app/my-data">
                           <span className="flex items-center">
                             <OutlineCogIcon className="w-4 h-4 mr-3" aria-hidden="true" />
-                            <span>{t('header.settings')}</span>
+                            <span>{t('myData.title')}</span>
                           </span>
                         </DropdownItem>
                         <DropdownItem onClick={logout}>

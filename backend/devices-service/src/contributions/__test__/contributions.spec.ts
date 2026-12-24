@@ -35,6 +35,42 @@ describe('ContributionsService', () => {
   });
 });
 
+describe('ContributionsService for an account', () => {
+  it('exports what it entered, and unnames it when it is deleted', async () => {
+    const query = jest.fn(async (_sql: string, _params: unknown[]) => [{ id: 1 }]);
+    const manager = { query, transaction: jest.fn(async (work: (m: object) => unknown) => work({ query })) };
+    const service = new ContributionsService({ manager } as any);
+    expect(await service.exportOf(9)).toEqual({
+      models: [{ id: 1 }],
+      variants: [{ id: 1 }],
+      photos: [{ id: 1 }, { id: 1 }],
+    });
+    query.mockClear();
+    expect(await service.forget(9)).toEqual({ success: true });
+    expect(query.mock.calls.map(([sql]) => sql)).toEqual([
+      'UPDATE device_models SET created_by = NULL WHERE created_by = $1',
+      'UPDATE devices SET created_by = NULL WHERE created_by = $1',
+      'UPDATE device_photos SET created_by = NULL WHERE created_by = $1',
+      'UPDATE device_model_photos SET created_by = NULL WHERE created_by = $1',
+    ]);
+    expect(query.mock.calls.every(([, params]) => params[0] === 9)).toBe(true);
+  });
+
+  it('passes a failure on to the gateway', async () => {
+    const contributions = {
+      exportOf: jest.fn().mockRejectedValue(new Error('down')),
+      forget: jest.fn().mockRejectedValue(new Error('')),
+    };
+    const controller = new ContributionsController(contributions as any);
+    await expect(controller.exportAccount({ userId: 9 })).rejects.toThrow('down');
+    await expect(controller.forgetAccount({ userId: 9 })).rejects.toThrow('Failed to unname the entries');
+    contributions.exportOf.mockResolvedValue({ models: [] });
+    contributions.forget.mockResolvedValue({ success: true });
+    expect(await controller.exportAccount({ userId: 9 })).toEqual({ models: [] });
+    expect(await controller.forgetAccount({ userId: 9 })).toEqual({ success: true });
+  });
+});
+
 describe('ContributionsController', () => {
   it('reads the kind asked for, and keeps a failure for the gateway', async () => {
     const contributions = {

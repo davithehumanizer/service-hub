@@ -63,8 +63,8 @@ export const callService = async <T>(
 };
 
 /**
- * Deletes files whose rows are already gone: one left behind is logged, not
- * thrown, the row being what the user sees.
+ * Deletes files no row was written for: one left behind is logged, not
+ * thrown. Those of a deleted row go through DeletedFilesService.
  */
 export const deleteFiles = async (
   logger: Logger,

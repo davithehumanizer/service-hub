@@ -7,6 +7,16 @@ import { QueryRepairRecordsDto } from "./dto/query-repair-records.dto";
 import { RepairJourneyService, FrozenImpact } from "./repair-journey.service";
 import { CreateRepairJourneyDto } from "./dto/create-repair-journey.dto";
 import { DeclareOutcomeDto } from "./dto/declare-outcome.dto";
+import { JourneyAccountService } from "./journey-account.service";
+
+// Its message and its status reach the gateway, not "Internal server error".
+const rpc = async <T>(work: () => Promise<T>): Promise<T> => {
+  try {
+    return await work();
+  } catch (error) {
+    throw new RpcException({ message: error.message, status: error.status });
+  }
+};
 
 @Controller()
 export class RepairMonitorController {
@@ -15,7 +25,46 @@ export class RepairMonitorController {
   constructor(
     private readonly repairMonitorService: RepairMonitorService,
     private readonly repairJourneyService: RepairJourneyService,
+    private readonly journeyAccount: JourneyAccountService,
   ) {}
+
+  @MessagePattern({ cmd: "delete_repair_journey" })
+  deleteJourney(
+    @Payload()
+    data: { id: string; userId?: string; tokens?: string[]; check?: boolean },
+  ) {
+    return rpc(() =>
+      this.journeyAccount.deleteJourney(
+        data.id,
+        data.userId,
+        data.tokens,
+        data.check === true,
+      ),
+    );
+  }
+
+  @MessagePattern({ cmd: "forget_repair_journey" })
+  forgetJourney(@Payload() data: { id: string; check?: boolean }) {
+    return rpc(() =>
+      this.journeyAccount.forgetJourney(data.id, data.check === true),
+    );
+  }
+
+  /** The gateway's daily erasure: counts only, unless `dryRun` is false. */
+  @MessagePattern({ cmd: "retention_purge" })
+  retention(@Payload() data: { dryRun?: boolean }) {
+    return rpc(() => this.journeyAccount.retention(data?.dryRun !== false));
+  }
+
+  @MessagePattern({ cmd: "account_forget" })
+  forgetAccount(@Payload() data: { userId: number }) {
+    return rpc(() => this.journeyAccount.forget(String(data.userId)));
+  }
+
+  @MessagePattern({ cmd: "account_export" })
+  exportAccount(@Payload() data: { userId: number }) {
+    return rpc(() => this.journeyAccount.export(String(data.userId)));
+  }
 
   @MessagePattern({ cmd: "create_repair_journey" })
   async createJourney(
@@ -174,7 +223,7 @@ export class RepairMonitorController {
   @MessagePattern({ cmd: "find_one_repair_record" })
   async findOne(@Payload() data: { id: string }) {
     try {
-      return await this.repairMonitorService.findOne(data.id);
+      return await this.repairMonitorService.findOnePublic(data.id);
     } catch (error) {
       throw new RpcException(error.message || "Repair record not found");
     }

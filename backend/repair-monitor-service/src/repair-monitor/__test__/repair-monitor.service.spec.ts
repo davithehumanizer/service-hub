@@ -137,6 +137,32 @@ describe("RepairMonitorService", () => {
       expect(result.limit).toBe(10);
     });
 
+    it("gives neither the author nor the emails left in the text", async () => {
+      const record = {
+        id: "r1",
+        submittedByUserId: "12",
+        problem: "Won't start, write to jane.doe+x@example.co.uk please",
+        repairSolution: null,
+        repairExplanation: "(bob@example.com)",
+      } as RepairRecord;
+      const open = {
+        id: "r1",
+        problem: "Won't start, write to [email] please",
+        repairSolution: null,
+        repairExplanation: "([email])",
+      };
+      repairRecordRepo.findAndCount.mockResolvedValue([[record], 1]);
+      repairRecordRepo.findOne.mockResolvedValue(record);
+
+      expect((await service.findAll({})).data).toEqual([open]);
+      expect((await service.findAll({})).data[0]).not.toHaveProperty(
+        "submittedByUserId",
+      );
+      const one = await service.findOnePublic("r1");
+      expect(one).toEqual(open);
+      expect(one).not.toHaveProperty("submittedByUserId");
+    });
+
     it("should apply country and brand filters", async () => {
       repairRecordRepo.findAndCount.mockResolvedValue([[], 0]);
       await service.findAll({

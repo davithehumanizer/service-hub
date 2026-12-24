@@ -4,7 +4,10 @@ import { ClientProxy } from '@nestjs/microservices';
 import { of, throwError } from 'rxjs';
 import { FlexibleAuthGuard } from '../auth/flexible-auth.guard';
 import { PermissionsGuard } from '../auth/permission.guard';
-import { HttpException } from '@nestjs/common';
+import { HttpException, Logger } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { SubmitSurveyResponseDto } from './dto/submit-survey-response.dto';
 
 describe('SurveysController', () => {
   let controller: SurveysController;
@@ -183,111 +186,43 @@ describe('SurveysController', () => {
   });
 
   describe('submitResponse', () => {
-    it('should submit a response with user from JWT', async () => {
-      const mockDto = { answers: {} };
+    it('forwards the answers, and nothing of who gives them', async () => {
+      const logged = jest.spyOn(Logger.prototype, 'log').mockImplementation();
       mockClientProxy.send.mockReturnValue(of({ id: 'response-1' }));
-      const req = { user: { userId: 'user-1' } };
 
-      const result = await controller.submitResponse(
-        'test-key',
-        mockDto,
-        'session-1',
-        'trace-1',
-        req,
-      );
+      const result = await controller.submitResponse('test-key', {
+        answers: { q1: 'private' },
+        userId: 12,
+      } as any);
 
       expect(result).toEqual({ id: 'response-1' });
       expect(clientProxy.send).toHaveBeenCalledWith(
         { cmd: 'submit_response' },
-        {
-          key: 'test-key',
-          answers: {},
-          userId: 'user-1',
-          sessionId: 'session-1',
-          traceId: 'trace-1',
-        },
+        { key: 'test-key', answers: { q1: 'private' } },
       );
+      expect(JSON.stringify(logged.mock.calls)).not.toContain('private');
+      logged.mockRestore();
     });
 
-    it('should submit a response with userId from body when no JWT user', async () => {
-      const mockDto = { answers: {}, userId: 'body-user-1' };
-      mockClientProxy.send.mockReturnValue(of({ id: 'response-1' }));
-      const req = {};
+    it('takes an object of answers, and drops a user id', async () => {
+      const sent = plainToInstance(SubmitSurveyResponseDto, {
+        answers: { q1: 5 },
+        userId: 12,
+      });
+      expect(await validate(sent, { whitelist: true })).toEqual([]);
+      expect(sent).toEqual({ answers: { q1: 5 } });
 
-      const result = await controller.submitResponse(
-        'test-key',
-        mockDto,
-        'session-1',
-        'trace-1',
-        req,
-      );
-
-      expect(result).toEqual({ id: 'response-1' });
-      expect(clientProxy.send).toHaveBeenCalledWith(
-        { cmd: 'submit_response' },
-        {
-          key: 'test-key',
-          answers: {},
-          userId: 'body-user-1',
-          sessionId: 'session-1',
-          traceId: 'trace-1',
-        },
-      );
-    });
-
-    it('should submit a response with null userId when neither JWT nor body has it', async () => {
-      const mockDto = { answers: {} };
-      mockClientProxy.send.mockReturnValue(of({ id: 'response-1' }));
-      const req = {};
-
-      const result = await controller.submitResponse(
-        'test-key',
-        mockDto,
-        'session-1',
-        'trace-1',
-        req,
-      );
-
-      expect(clientProxy.send).toHaveBeenCalledWith(
-        { cmd: 'submit_response' },
-        expect.objectContaining({ userId: null }),
-      );
-    });
-
-    it('should use body directly as answers if no answers property', async () => {
-      const mockDto = { question1: 'answer1' };
-      mockClientProxy.send.mockReturnValue(of({ id: 'response-1' }));
-      const req = {};
-
-      await controller.submitResponse(
-        'test-key',
-        mockDto,
-        'session-1',
-        'trace-1',
-        req,
-      );
-
-      expect(clientProxy.send).toHaveBeenCalledWith(
-        { cmd: 'submit_response' },
-        expect.objectContaining({ answers: { question1: 'answer1' } }),
-      );
+      const empty = plainToInstance(SubmitSurveyResponseDto, { q1: 5 });
+      expect(await validate(empty, { whitelist: true })).toHaveLength(1);
     });
 
     it('should throw HttpException on error', async () => {
-      const mockDto = { answers: {} };
       mockClientProxy.send.mockReturnValue(
         throwError(() => new Error('Submit failed')),
       );
-      const req = {};
 
       await expect(
-        controller.submitResponse(
-          'test-key',
-          mockDto,
-          'session-1',
-          'trace-1',
-          req,
-        ),
+        controller.submitResponse('test-key', { answers: {} }),
       ).rejects.toThrow(HttpException);
     });
   });

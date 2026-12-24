@@ -11,13 +11,14 @@ describe('RequestLoggingInterceptor', () => {
   let interceptor: RequestLoggingInterceptor;
   let fluentLogger: jest.Mocked<Pick<FluentLoggerService, 'log' | 'error'>>;
 
-  const contextFor = (originalUrl: string, statusCode = 200, query = {}) =>
+  const contextFor = (originalUrl: string, statusCode = 200, query = {}, user?: object) =>
     ({
       switchToHttp: () => ({
         getRequest: () => ({
           method: 'GET',
           originalUrl,
           query,
+          user,
           ip: '127.0.0.1',
           get: () => 'jest',
         }),
@@ -44,6 +45,37 @@ describe('RequestLoggingInterceptor', () => {
           expect.objectContaining({ statusCode: 200, method: 'GET' }),
         );
         done();
+      });
+  });
+
+  it("says which administrator read what, failures included, and names no one else", (done) => {
+    const admin = { id: 6, role: { name: 'admin', permissions: [] } };
+    interceptor
+      .intercept(contextFor('/api/v1/users', 200, {}, admin), handlerOf(of('ok')))
+      .subscribe(() => {
+        expect(fluentLogger.log).toHaveBeenCalledWith(
+          expect.any(String),
+          expect.objectContaining({ event: 'admin_access', category: 'admin', adminId: 6 }),
+        );
+        interceptor
+          .intercept(contextFor('/api/v1/devices', 200, {}, { id: 7, role: { name: 'user' } }), handlerOf(of('ok')))
+          .subscribe(() => {
+            expect(fluentLogger.log.mock.calls[1][1]).not.toHaveProperty('adminId');
+            interceptor
+              .intercept(
+                contextFor('/api/v1/users/9', 200, {}, { sub: 'admin-sub', role: { name: 'admin' } }),
+                handlerOf(throwError(() => new NotFoundException('nope'))),
+              )
+              .subscribe({
+                error: () => {
+                  expect(fluentLogger.error).toHaveBeenCalledWith(
+                    expect.any(String),
+                    expect.objectContaining({ event: 'admin_access', adminId: 'admin-sub' }),
+                  );
+                  done();
+                },
+              });
+          });
       });
   });
 

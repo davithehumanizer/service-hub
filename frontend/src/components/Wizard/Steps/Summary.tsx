@@ -21,6 +21,7 @@ import { searchCategory } from '../../../utils/tutorialsPath';
 import { deviceService } from '../../../services/deviceService';
 import { tutorialSubscriptionService } from '../../../services/tutorialSubscriptionService';
 import { useSurvey } from '../../../context/SurveyContext';
+import { DataNotice } from '../../LegalLinks';
 
 const VISUAL_CONDITION_KEYS: Record<string, string> = {
   as_new: 'wizard.condition.visualAsNew',
@@ -524,6 +525,7 @@ const Summary: React.FC = () => {
               value={notifyEmail}
               onChange={(e) => setNotifyEmail(e.currentTarget.value)}
             />
+            <DataNotice text={t('legal.notices.alert')} />
             {notifyStatus === 'error' && (
               <p className="text-sm text-red-500">{t('wizard.dispatch.notifyMe.error')}</p>
             )}

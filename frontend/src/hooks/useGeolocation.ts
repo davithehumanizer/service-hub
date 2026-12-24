@@ -1,25 +1,44 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { setDetectedGeolocation } from "../stores/authSlice";
+import { forgetDetectedGeolocation, setDetectedGeolocation } from "../stores/authSlice";
 import { RootState } from "../stores/globalStore";
+import { useConsent } from "./useConsent";
 
 export const useGeolocation = () => {
   const dispatch = useDispatch();
+  const allowed = useConsent("location");
 
   const user = useSelector((state: RootState) => state.auth.user);
 
+  // Signing out clears the position without reloading the page: found again.
+  const located = useSelector((state: RootState) => state.auth.latitude !== null);
+  const wasLocated = useRef(located);
+  const [timesCleared, setTimesCleared] = useState(0);
   useEffect(() => {
+    if (wasLocated.current && !located) setTimesCleared((times) => times + 1);
+    wasLocated.current = located;
+  }, [located]);
+
+  useEffect(() => {
+    if (!allowed) {
+      dispatch(forgetDetectedGeolocation());
+      return;
+    }
+    // The GPS can answer seconds later, after consent was withdrawn.
+    let current = true;
+    const found = (position: Parameters<typeof setDetectedGeolocation>[0]) => {
+      if (current) dispatch(setDetectedGeolocation(position));
+    };
+
     const getBrowserGeolocation = () => {
       if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
           (position) => {
-            dispatch(
-              setDetectedGeolocation({
-                latitude: position.coords.latitude,
-                longitude: position.coords.longitude,
-                source: "browser",
-              })
-            );
+            found({
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+              source: "browser",
+            });
           },
           (error) => {
             console.error("Browser geolocation error:", error);
@@ -34,6 +53,7 @@ export const useGeolocation = () => {
     };
 
     const getIpGeolocation = async () => {
+      if (!current) return;
       try {
         // ip-api.com only serves HTTPS on a paid plan, and our CSP
         // (connect-src 'self' https:) blocks its plain HTTP endpoint outright,
@@ -48,13 +68,7 @@ export const useGeolocation = () => {
         const longitude = parseFloat(data.longitude);
 
         if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
-          dispatch(
-            setDetectedGeolocation({
-              latitude,
-              longitude,
-              source: "ip",
-            })
-          );
+          found({ latitude, longitude, source: "ip" });
         } else {
           console.error("IP geolocation returned no usable coordinates", data);
         }
@@ -75,9 +89,7 @@ export const useGeolocation = () => {
         if (data && data.length > 0) {
           const lat = parseFloat(data[0].lat);
           const lon = parseFloat(data[0].lon);
-          dispatch(
-            setDetectedGeolocation({ latitude: lat, longitude: lon, source: "profile" })
-          );
+          found({ latitude: lat, longitude: lon, source: "profile" });
           return true;
         }
       } catch (err) {
@@ -95,9 +107,12 @@ export const useGeolocation = () => {
         if (ok) return;
       }
       // Fallback to browser/IP geolocation
-      getBrowserGeolocation();
+      if (current) getBrowserGeolocation();
     };
 
     tryProfileAddressFirst();
-  }, [dispatch]);
+    return () => {
+      current = false;
+    };
+  }, [dispatch, allowed, timesCleared]);
 };

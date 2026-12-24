@@ -273,7 +273,11 @@ export class AuthController {
       const userInfo = await firstValueFrom(
         this.authService.send(
           { cmd: 'oauth2_userinfo' },
-          { user_id: req.user.id },
+          // An application's token tells only what its scope asked.
+          {
+            user_id: req.user.id,
+            scope: req.user.isOAuth2 ? (req.user.scope ?? '') : undefined,
+          },
         ),
       );
       return userInfo;

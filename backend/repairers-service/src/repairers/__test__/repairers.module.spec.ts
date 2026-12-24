@@ -7,6 +7,8 @@ import { Repairer } from '../repairer.entity';
 import { RepairerDevice } from '../repairer-device.entity';
 import { RepairerReport } from '../repairer-report.entity';
 import { RepairerRevision } from '../repairer-revision.entity';
+import { RepairerExclusion } from '../repairer-exclusion.entity';
+import { RepairerClaim } from '../repairer-claim.entity';
 import { IRepairersService } from '../interfaces/repairers-service.interface';
 
 describe('RepairersModule', () => {
@@ -25,6 +27,10 @@ describe('RepairersModule', () => {
       .overrideProvider(getRepositoryToken(RepairerReport))
       .useValue({})
       .overrideProvider(getRepositoryToken(RepairerRevision))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(RepairerExclusion))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(RepairerClaim))
       .useValue({})
       .overrideProvider('IRepairersService')
       .useValue({})

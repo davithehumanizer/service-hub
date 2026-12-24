@@ -1,6 +1,6 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { Between, In, MoreThan, Repository } from 'typeorm';
 import { User } from './user.entity';
 import { UserProfile } from '../user-profile/user-profile.entity';
 import * as bcrypt from 'bcryptjs';
@@ -16,9 +16,8 @@ import {
   repairerDecisionEmail,
 } from './repairer-decision-email';
 
-// What a user may change on their own profile. The rest of what reaches
-// updateProfile was copied onto the stored profile and saved: an `id` there
-// wrote the fields onto another user's profile.
+// What a user may set on their own profile, at sign-up or later. Anything else
+// is dropped: an `id` there wrote the fields onto another user's profile.
 const EDITABLE_PROFILE_FIELDS = [
   'firstName',
   'lastName',
@@ -27,7 +26,29 @@ const EDITABLE_PROFILE_FIELDS = [
   'city',
   'country',
   'onboardingCompleted',
+  // The language of the emails it is sent
+  'language',
 ] as const;
+
+const editableFields = (data: Partial<UserProfile> = {}) =>
+  Object.fromEntries(
+    EDITABLE_PROFILE_FIELDS.filter((field) => data[field] !== undefined).map(
+      (field) => [field, data[field]],
+    ),
+  ) as Partial<UserProfile>;
+
+const HOUR = 60 * 60 * 1000;
+/** How long an emailed link works. */
+const RESET_TTL = HOUR;
+/** One reset link per address in this time: a mailbox is not to be flooded. */
+const RESET_INTERVAL = 5 * 60 * 1000;
+const CONFIRMATION_TTL = 7 * 24 * HOUR;
+const INVITATION_TTL = 7 * 24 * HOUR;
+
+export const newToken = () => crypto.randomBytes(32).toString('hex');
+export const hashOf = (token: string) =>
+  crypto.createHash('sha256').update(token).digest('hex');
+export const expiresIn = (ttl: number) => new Date(Date.now() + ttl);
 
 /**
  * Service for managing users and their profiles.
@@ -55,8 +76,8 @@ export class UserService {
    * @param email The user's email address.
    * @param password The user's password (will be hashed).
    * @param role The user's role.
-   * @param profileData Partial user profile data.
-   * @param confirmationToken The confirmation token for email verification, or null if `isSocial` is true.
+   * @param profileData Partial user profile data; only its editable fields and `language` are kept.
+   * @param confirmationToken The confirmation token for email verification, or null if `isSocial` is true. Its hash is stored.
    * @param isSocial Optional. True if the user is created via social login, defaults to false.
    * @returns The created user entity.
    */
@@ -70,7 +91,10 @@ export class UserService {
   ): Promise<User> {
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const newProfile = this.profileRepository.create(profileData ?? {});
+    const newProfile = this.profileRepository.create({
+      ...editableFields(profileData),
+      language: profileData?.language,
+    });
     const savedProfile = await this.profileRepository.save(newProfile);
 
     const newUser = this.userRepository.create({
@@ -79,7 +103,12 @@ export class UserService {
       role,
       profile: savedProfile,
       isVerified: isSocial ? true : false,
-      confirmationToken: isSocial ? null : confirmationToken,
+      ...(isSocial || !confirmationToken
+        ? { confirmationToken: null }
+        : {
+            confirmationToken: hashOf(confirmationToken),
+            confirmationTokenExpiresAt: expiresIn(CONFIRMATION_TTL),
+          }),
     });
     return this.userRepository.save(newUser);
   }
@@ -102,7 +131,7 @@ export class UserService {
         language: languageOf(locale) ?? 'en',
       }),
     );
-    const resetToken = crypto.randomBytes(32).toString('hex');
+    const resetToken = newToken();
     const user = await this.userRepository.save(
       this.userRepository.create({
         email,
@@ -111,7 +140,8 @@ export class UserService {
         profile,
         isVerified: true,
         confirmationToken: null,
-        resetToken,
+        resetToken: hashOf(resetToken),
+        resetTokenExpiresAt: expiresIn(INVITATION_TTL),
       }),
     );
     const invitationSent = await this.sendContributorInvitation(
@@ -171,7 +201,7 @@ export class UserService {
     });
     this.notificationsClient.emit(
       { cmd: 'send_email' },
-      { to: user.email, ...mail },
+      { to: user.email, ...mail, language: user.profile?.language },
     );
   }
 
@@ -244,8 +274,12 @@ export class UserService {
 
   /**
    * Finds a user by their email address, including their profile.
+   *
+   * TypeORM drops a missing value from `where` and answers the first row: no
+   * value must mean no user, here and in the finders below.
    */
-  async findByEmail(email: string): Promise<User | null> {
+  async findByEmail(email: string | null | undefined): Promise<User | null> {
+    if (!email) return null;
     return this.userRepository.findOne({
       where: { email },
       relations: ['profile'],
@@ -255,11 +289,22 @@ export class UserService {
   /**
    * Finds a user by their ID, including their profile.
    */
-  async findById(id: number): Promise<User | null> {
+  async findById(id: number | null | undefined): Promise<User | null> {
+    if (!id) return null;
     return this.userRepository.findOne({
       where: { id },
       relations: ['profile'],
     });
+  }
+
+  /** The bcrypt hash to check a sign-in against; no other read returns it. */
+  async passwordHashOf(id: number): Promise<string> {
+    const user = await this.userRepository.findOneOrFail({
+      where: { id },
+      select: { id: true, password: true },
+      loadEagerRelations: false,
+    });
+    return user.password;
   }
 
   /**
@@ -270,11 +315,12 @@ export class UserService {
     userId: number,
     profileData: Partial<UserProfile>,
   ): Promise<UserProfile> {
-    // Récupérer le profil existant en incluant la relation User
-    const userProfile = await this.profileRepository.findOne({
-      where: { user: { id: userId } },
-      relations: ['user'], // Ajoute cette ligne pour inclure la relation
-    });
+    // Without the user: what is saved here is what the caller receives.
+    const userProfile = userId
+      ? await this.profileRepository.findOne({
+          where: { user: { id: userId } },
+        })
+      : null;
 
     if (!userProfile) {
       throw new NotFoundException(
@@ -283,11 +329,7 @@ export class UserService {
     }
 
     // Mettre à jour uniquement les champs modifiables définis dans profileData
-    for (const field of EDITABLE_PROFILE_FIELDS) {
-      if (profileData[field] !== undefined) {
-        Object.assign(userProfile, { [field]: profileData[field] });
-      }
-    }
+    Object.assign(userProfile, editableFields(profileData));
 
     // Sauvegarder les modifications
     return this.profileRepository.save(userProfile);
@@ -301,12 +343,41 @@ export class UserService {
   }
 
   /**
-   * Finds a user by their confirmation token.
+   * Finds a user by the confirmation token they were emailed, while it lasts.
    */
   async findByToken(token: string): Promise<User | null> {
+    if (!token) return null;
     return await this.userRepository.findOne({
-      where: { confirmationToken: token },
+      where: {
+        confirmationToken: hashOf(token),
+        confirmationTokenExpiresAt: MoreThan(new Date()),
+      },
     });
+  }
+
+  /**
+   * Gives the account a new reset link, the previous one ceasing to work. Null
+   * when one was given less than five minutes ago: its expiry is then less than
+   * five minutes short of a full hour, which an invitation's never is.
+   */
+  async issueResetToken(user: User): Promise<string | null> {
+    const recent = await this.userRepository.exists({
+      where: {
+        id: user.id,
+        resetTokenExpiresAt: Between(expiresIn(RESET_TTL - RESET_INTERVAL), expiresIn(RESET_TTL)),
+      },
+    });
+    if (recent) return null;
+    const token = newToken();
+    user.resetToken = hashOf(token);
+    user.resetTokenExpiresAt = expiresIn(RESET_TTL);
+    await this.userRepository.save(user);
+    return token;
+  }
+
+  /** A link whose email did not leave: asking again must not wait for it. */
+  async dropResetToken(user: User): Promise<void> {
+    await this.userRepository.update(user.id, { resetToken: null, resetTokenExpiresAt: null });
   }
 
   /**
@@ -323,7 +394,8 @@ export class UserService {
   sendConfirmationEmail(email: string, token: string, locale = 'en') {
     const frontendUrl =
       this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3010';
-    const confirmUrl = `${frontendUrl}/confirm/${token}`;
+    // After the #: no server log and no Referer ever carries it.
+    const confirmUrl = `${frontendUrl}/confirm#${token}`;
 
     const templates: Record<string, { subject: string; cta: string }> = {
       fr: { subject: 'Confirmez votre compte', cta: 'Activez votre compte' },
@@ -340,6 +412,7 @@ export class UserService {
         subject: tpl.subject,
         text: `${tpl.cta}: ${confirmUrl}`,
         html: `<p>${tpl.cta}: <a href="${confirmUrl}">${confirmUrl}</a></p>`,
+        language: locale,
       },
     );
     console.log('sendConfirmationEmail', response);
@@ -357,7 +430,7 @@ export class UserService {
   ): Promise<boolean> {
     const frontendUrl =
       this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3010';
-    const resetUrl = `${frontendUrl}/reset-password/${token}`;
+    const resetUrl = `${frontendUrl}/reset-password#${token}`;
 
     const templates: Record<string, { subject: string; cta: string }> = {
       fr: {
@@ -378,6 +451,7 @@ export class UserService {
       subject: tpl.subject,
       text: `${tpl.cta}: ${resetUrl}`,
       html: `<p>${tpl.cta}: <a href="${resetUrl}">${resetUrl}</a></p>`,
+      language: locale,
     });
   }
 
@@ -392,7 +466,7 @@ export class UserService {
   ): Promise<boolean> {
     const frontendUrl =
       this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3010';
-    const url = `${frontendUrl}/reset-password/${token}`;
+    const url = `${frontendUrl}/reset-password#${token}`;
 
     const templates: Record<string, { subject: string; cta: string }> = {
       fr: {
@@ -419,6 +493,7 @@ export class UserService {
       subject: tpl.subject,
       text: `${tpl.cta}: ${url}`,
       html: `<p>${tpl.cta}: <a href="${url}">${url}</a></p>`,
+      language: locale,
     });
   }
 
@@ -428,6 +503,7 @@ export class UserService {
     subject: string;
     text: string;
     html: string;
+    language?: string | null;
   }): Promise<boolean> {
     try {
       const result = await firstValueFrom(
@@ -440,20 +516,26 @@ export class UserService {
   }
 
   /**
-   * Resets the user's password if the provided reset token matches.
-   * Throws NotFoundException or RpcException on error.
+   * Resets the user's password if the provided reset token is theirs and still
+   * valid. One error for every refusal: it must not say which address exists.
    */
   async resetPassword(
     email: string,
     newPassword: string,
     resetToken: string,
   ): Promise<void> {
-    const user = await this.userRepository.findOne({ where: { email } });
+    const user =
+      email && resetToken
+        ? await this.userRepository.findOne({
+            where: {
+              email,
+              resetToken: hashOf(resetToken),
+              resetTokenExpiresAt: MoreThan(new Date()),
+            },
+          })
+        : null;
     if (!user) {
-      throw new NotFoundException('User not found');
-    }
-    if (user.resetToken !== resetToken) {
-      throw new RpcException('Invalid reset token');
+      throw new RpcException('INVALID_OR_EXPIRED_TOKEN');
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
@@ -461,10 +543,16 @@ export class UserService {
     // Used once: a link left in a mailbox, or a contributor's invitation,
     // would otherwise set the password again at any time.
     user.resetToken = null;
+    user.resetTokenExpiresAt = null;
+    // The link reached the mailbox, which is what confirming proves: an
+    // account whose confirmation link expired gets in this way.
+    user.isVerified = true;
+    user.confirmationToken = null;
+    user.confirmationTokenExpiresAt = null;
+    // A password change ends every existing session: any token issued before
+    // this point may be in the wrong hands.
+    user.sessionsEndedAt = new Date();
     await this.userRepository.save(user);
-
-    // A password change ends every existing session: any refresh token issued
-    // before this point may be in the wrong hands.
     await this.refreshTokenService.revokeAllForUser(user.id);
   }
 }

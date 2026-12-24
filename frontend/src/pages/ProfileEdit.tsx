@@ -7,6 +7,7 @@ import PageTitle from '../components/Typography/PageTitle';
 import { Input, Label, Button } from '@windmill/react-ui';
 import { authService } from '../services/authService';
 import { updateProfile } from '../stores/authSlice';
+import { DataNotice } from '../components/LegalLinks';
 
 function ProfileEdit() {
   const { t } = useTranslation();
@@ -142,6 +143,8 @@ function ProfileEdit() {
           </div>
         </div>
       </div>
+
+      <DataNotice text={t('legal.notices.profile')} />
 
       {/* Actions */}
       <div className="flex flex-wrap items-center gap-3">

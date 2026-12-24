@@ -57,7 +57,6 @@ describe('GoogleStrategy', () => {
 
     const mockDone = jest.fn();
 
-    // Mock console.log to avoid output during tests
     const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
 
     await strategy.validate(
@@ -75,7 +74,8 @@ describe('GoogleStrategy', () => {
       accessToken: 'access-token',
     });
 
-    expect(consoleSpy).toHaveBeenCalledTimes(3);
+    // A profile and its tokens never reach the console.
+    expect(consoleSpy).not.toHaveBeenCalled();
     consoleSpy.mockRestore();
   });
 
@@ -91,9 +91,6 @@ describe('GoogleStrategy', () => {
 
     const mockDone = jest.fn();
 
-    // Mock console.log to avoid output during tests
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
-
     await strategy.validate(
       'access-token',
       'refresh-token',
@@ -108,7 +105,5 @@ describe('GoogleStrategy', () => {
       picture: null,
       accessToken: 'access-token',
     });
-
-    consoleSpy.mockRestore();
   });
 });

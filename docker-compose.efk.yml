@@ -1,14 +1,30 @@
 version: "3.8"
 
 
+# Docker keeps what each container prints until it is told to stop: without
+# this, its logs grew for ever. Rotated by size, since Docker cannot rotate by
+# date; the logs that are searched live in Elasticsearch, kept 12 months.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   elasticsearch:
+    logging: *logging
     image: docker.elastic.co/elasticsearch/elasticsearch:9.0.2
     container_name: elasticsearch
     environment:
       - discovery.type=single-node
       - ES_JAVA_OPTS=-Xms2g -Xmx2g # 2 Go RAM max pour ES
-      - xpack.security.enabled=false
+      # Every client signs in: the services, Fluentd, Kibana, and each person
+      # with an account of their own (docs/OPERATIONS.md, Logs). No TLS: it is
+      # reached only over this network and 127.0.0.1.
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=false
+      - xpack.security.transport.ssl.enabled=false
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?set in the root .env, docs/OPERATIONS.md Logs}
       - xpack.monitoring.collection.enabled=true
     ulimits:
       memlock:
@@ -27,6 +43,7 @@ services:
       timeout: 5s
 
   fluentd:
+    logging: *logging
     build: ./fluentd
     container_name: fluentd
     ports:
@@ -34,15 +51,56 @@ services:
       - "127.0.0.1:24224:24224/udp"
     networks:
       - logging-network
+    environment:
+      - FLUENTD_ES_PASSWORD=${FLUENTD_ES_PASSWORD:?set in the root .env, docs/OPERATIONS.md Logs}
     volumes:
       - ./fluentd/fluent.conf:/fluentd/etc/fluent.conf
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/log:/var/log:ro
     depends_on:
+      es-security:
+        condition: service_completed_successfully
+
+  # Sets the accounts the services use, then stops.
+  es-security:
+    logging: *logging
+    image: curlimages/curl:8.11.1
+    container_name: es-security
+    restart: "no"
+    entrypoint: ["sh", "/security.sh"]
+    environment:
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?set in the root .env, docs/OPERATIONS.md Logs}
+      - KIBANA_SYSTEM_PASSWORD=${KIBANA_SYSTEM_PASSWORD:?set in the root .env, docs/OPERATIONS.md Logs}
+      - ES_SERVICE_PASSWORD=${ES_SERVICE_PASSWORD:?set in the root .env, docs/OPERATIONS.md Logs}
+      - FLUENTD_ES_PASSWORD=${FLUENTD_ES_PASSWORD:?set in the root .env, docs/OPERATIONS.md Logs}
+    volumes:
+      - ./elasticsearch/security.sh:/security.sh:ro
+    networks:
+      - logging-network
+    depends_on:
       elasticsearch:
         condition: service_healthy
 
+  # Sets the 12-month lifecycle of the logs, then stops.
+  es-retention:
+    logging: *logging
+    image: curlimages/curl:8.11.1
+    container_name: es-retention
+    restart: "no"
+    entrypoint: ["sh", "/retention.sh"]
+    environment:
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?set in the root .env, docs/OPERATIONS.md Logs}
+    volumes:
+      - ./elasticsearch/retention.sh:/retention.sh:ro
+    networks:
+      - logging-network
+    # Once elastic can sign in.
+    depends_on:
+      es-security:
+        condition: service_completed_successfully
+
   kibana:
+    logging: *logging
     image: docker.elastic.co/kibana/kibana:9.0.2
     container_name: kibana
     ports:
@@ -51,8 +109,11 @@ services:
       - logging-network
     environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - ELASTICSEARCH_USERNAME=kibana_system
+      - ELASTICSEARCH_PASSWORD=${KIBANA_SYSTEM_PASSWORD:?set in the root .env, docs/OPERATIONS.md Logs}
     depends_on:
-      - elasticsearch
+      es-security:
+        condition: service_completed_successfully
     volumes:
       - ./kibana/kibana.yml:/usr/share/kibana/config/kibana.yml
 

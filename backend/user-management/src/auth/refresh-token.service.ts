@@ -4,6 +4,7 @@ import { LessThan, Repository } from 'typeorm';
 import { RpcException } from '@nestjs/microservices';
 import * as crypto from 'crypto';
 import { UserRefreshToken } from './user-refresh-token.entity';
+import { markActive } from '../users/activity';
 
 /** How long a refresh token stays valid, in days. */
 const DEFAULT_TTL_DAYS = 30;
@@ -49,6 +50,8 @@ export class RefreshTokenService {
         revoked: false,
       }),
     );
+    // A sign-in or a renewed session: the account is in use.
+    await markActive(this.refreshTokenRepository.manager, userId);
 
     return raw;
   }

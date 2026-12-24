@@ -67,6 +67,8 @@ type RepairerRevision = {
   repairer?: Repairer;
   author?: ProposalAuthor | null;
   reviewed_at?: string | null;
+  /** Sent through the link mailed to the repairer's own address. */
+  from_owner?: boolean;
 };
 
 /** What waits for an administrator, then the latest refusals. */

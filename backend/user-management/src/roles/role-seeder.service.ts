@@ -96,6 +96,8 @@ const permissionsAdmin = [
   // create organizations and invite their first manager, without access to
   // their devices (docs/device-tracking.md §6.8)
   'organization.admin',
+  // run the daily erasure of expired data by hand, or count what it would erase
+  'retention.run',
 ];
 
 const ROLES: Array<{ name: string; permissions: string[] }> = [

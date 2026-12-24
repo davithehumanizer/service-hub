@@ -10,11 +10,22 @@ import {
   UnauthorizedException,
   Inject,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, from } from 'rxjs';
 import { RoleCacheService } from 'src/roles/role-cache.service';
+import { SessionCheckService } from 'src/roles/session-check.service';
+
+/** The bearer token of a request, '' without one. */
+const bearerOf = (request: any): string => {
+  const header =
+    request.headers['authorization'] || request.headers['Authorization'];
+  return typeof header === 'string' && header.startsWith('Bearer ')
+    ? header.slice('Bearer '.length).trim()
+    : '';
+};
 
 @Injectable()
 export class FlexibleAuthGuard extends AuthGuard(['jwt']) {
@@ -23,6 +34,8 @@ export class FlexibleAuthGuard extends AuthGuard(['jwt']) {
   constructor(
     @Inject('AUTH_SERVICE') private readonly authService: ClientProxy,
     private roleCacheService: RoleCacheService,
+    // Optional only for the tests that build this guard by hand.
+    @Optional() private readonly sessions?: SessionCheckService,
   ) {
     super();
   }
@@ -48,16 +61,19 @@ export class FlexibleAuthGuard extends AuthGuard(['jwt']) {
     }
 
     // 2. If Passport fails, try Client Credentials for Bearer tokens
-    const authHeader =
-      request.headers['authorization'] || request.headers['Authorization'];
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.replace('Bearer ', '');
+    const token = bearerOf(request);
+    if (token) {
       try {
         const result = await firstValueFrom(
           this.authService.send({ cmd: 'validate_token' }, { token }),
         );
 
-        if (result && result.active) {
+        // An application's token for a deleted account: refused before it expires.
+        const gone =
+          result?.user && this.sessions
+            ? !(await this.sessions.accepts(result.user.id))
+            : false;
+        if (result && result.active && !gone) {
           request.client = result.client;
           request.scope = result.scope;
           // A token acting for an account: the account authors what it
@@ -70,9 +86,12 @@ export class FlexibleAuthGuard extends AuthGuard(['jwt']) {
       } catch (e) {
         this.logger.warn(`Client credentials validation failed: ${e.message}.`);
       }
+      // An expired or refused token is not a guest: a 401 lets the client
+      // renew it, where a guest's 403 left the site stuck after an hour.
+      throw new UnauthorizedException('Invalid or expired token');
     }
 
-    // 3. If all else fails, assign guest role and allow access
+    // 3. Without a token, assign guest role and allow access
     const guestRole = await this.roleCacheService.getGuestRole();
     if (!guestRole) {
       this.logger.error('Guest role not found. Cannot assign guest role.');
@@ -89,19 +108,12 @@ export class FlexibleAuthGuard extends AuthGuard(['jwt']) {
     const request = context.switchToHttp().getRequest();
 
     if (err || !user) {
-      // If there's an error in 'err' or 'info' (e.g., JsonWebTokenError), re-throw it.
-      if (err) {
-        return null;
+      // A token that fails here (expired, ended, an application's) goes on to
+      // canActivate's next step: returning null would let it in as a guest.
+      if (bearerOf(request)) {
+        throw new UnauthorizedException(err?.message ?? info?.message);
       }
-      if (
-        info &&
-        typeof info === 'object' &&
-        info.name === 'JsonWebTokenError'
-      ) {
-        throw new UnauthorizedException(info.message); // Re-throw the JWT error
-      }
-
-      // If no user, but no error, return null to allow fallback.
+      // No token: the guest fallback.
       return null;
     }
 

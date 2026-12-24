@@ -3,6 +3,7 @@
 /* eslint-disable @typescript-eslint/unbound-method */
 import { Test, TestingModule } from '@nestjs/testing';
 import { RepairersService } from '../services/repairers.service';
+import { samePlace } from '../exclusion';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repairer } from '../repairer.entity';
 import { RepairerDevice } from '../repairer-device.entity';
@@ -225,6 +226,53 @@ describe('RepairersService', () => {
 
     const result = await service.create(repairer);
     expect(result).toEqual(repairer);
+    // Without an import id, nothing to look for.
+    expect(repairerRepo.find).not.toHaveBeenCalled();
+  });
+
+  describe('an import run again', () => {
+    const imported = {
+      repairer_import_id: 'be-1',
+      source: 'RepairConnects Belgium CSV',
+      name: 'Atelier',
+      latitude: 50.8503,
+      longitude: 4.3517,
+    } as unknown as Repairer;
+
+    it('finds the repairer it created at the same place instead of adding a copy', async () => {
+      const existing = { repairer_id: 'r1', latitude: '50.850400', longitude: '4.351800' };
+      repairerRepo.find.mockResolvedValue([existing] as never);
+
+      await expect(service.create(imported)).resolves.toBe(existing);
+      expect(repairerRepo.find).toHaveBeenCalledWith({
+        where: { repairer_import_id: 'be-1', source: 'RepairConnects Belgium CSV' },
+        relations: ['repairerDevices'],
+      });
+      expect(repairerRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('adds a shop the source gives the same id elsewhere', async () => {
+      repairerRepo.find.mockResolvedValue([{ repairer_id: 'r1', latitude: '50.630000', longitude: '3.060000' }] as never);
+      repairerRepo.save.mockResolvedValue({ ...imported, repairer_id: 'r2' } as never);
+
+      await expect(service.create(imported)).resolves.toMatchObject({ repairer_id: 'r2' });
+      expect(repairerRepo.save).toHaveBeenCalledWith(imported);
+    });
+
+    it('looks in the default source when none is given', async () => {
+      repairerRepo.find.mockResolvedValue([]);
+      repairerRepo.save.mockResolvedValue(imported);
+      await service.create({ repairer_import_id: ' x ' } as Repairer);
+      expect(repairerRepo.find.mock.calls[0][0]?.where).toEqual({ repairer_import_id: 'x', source: 'UNKNOWN' });
+    });
+  });
+
+  it('tells the same place within about a kilometre, or both without coordinates', () => {
+    expect(samePlace({ latitude: '50.85', longitude: '4.35' }, { latitude: 50.855, longitude: 4.345 })).toBe(true);
+    expect(samePlace({ latitude: 50.85, longitude: 4.35 }, { latitude: 50.87, longitude: 4.35 })).toBe(false);
+    expect(samePlace({ latitude: 50.85, longitude: 4.35 }, { latitude: 50.85, longitude: 4.37 })).toBe(false);
+    expect(samePlace({}, { latitude: null, longitude: null })).toBe(true);
+    expect(samePlace({ latitude: 50.85, longitude: 4.35 }, {})).toBe(false);
   });
 
   it('should update a repairer', async () => {

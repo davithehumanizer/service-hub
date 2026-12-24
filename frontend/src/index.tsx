@@ -1,6 +1,8 @@
 import React, { Suspense } from 'react'
 import {createRoot} from 'react-dom/client';
 import './i18n';
+// First: Tailwind's sizes must win over an icon's 24px.
+import './assets/css/fonts.css'
 import './assets/css/tailwind.output.css'
 import './assets/css/custom.css'
 import './styles/sidebar-colors.css'

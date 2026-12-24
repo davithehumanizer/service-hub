@@ -5,6 +5,7 @@ import { Survey } from './entities/survey.entity';
 import { SurveyResponse } from './entities/survey-response.entity';
 import { CreateSurveyDto } from './dto/create-survey.dto';
 import { UpdateSurveyDto } from './dto/update-survey.dto';
+import { sweep } from '../retention';
 
 @Injectable()
 export class SurveysService {
@@ -14,6 +15,21 @@ export class SurveysService {
     @InjectRepository(SurveyResponse)
     private readonly responseRepository: Repository<SurveyResponse>,
   ) {}
+
+  /** An answer is anonymous: answers stored before that lose their account and session. */
+  retention(dryRun: boolean) {
+    return sweep(
+      this.responseRepository.manager,
+      {
+        linkedSurveyResponses: {
+          table: 'survey_response',
+          set: '"userId" = NULL, "sessionId" = NULL, "traceId" = NULL',
+          where: '"userId" IS NOT NULL OR "sessionId" IS NOT NULL OR "traceId" IS NOT NULL',
+        },
+      },
+      dryRun,
+    );
+  }
 
   async create(createSurveyDto: CreateSurveyDto): Promise<Survey> {
     const survey = this.surveyRepository.create(createSurveyDto);
@@ -47,7 +63,8 @@ export class SurveysService {
     return this.surveyRepository.findOne({ where: { triggerKey } });
   }
 
-  async saveResponse(triggerKey: string, answers: any, userId: string, sessionId: string, traceId: string) {
+  /** An answer is anonymous: nothing of who gives it is kept. */
+  async saveResponse(triggerKey: string, answers: object) {
     const survey = await this.findByTriggerKey(triggerKey);
     if (!survey) {
       throw new NotFoundException('Survey not found during submission');
@@ -55,10 +72,7 @@ export class SurveysService {
 
     const response = this.responseRepository.create({
       surveyId: survey.id,
-      userId,
       answers,
-      sessionId,
-      traceId
     });
 
     // Here we could also log to ElasticSearch explicitly if TypeORM event subscribers aren't enough

@@ -255,6 +255,15 @@ export class OrganizationsService {
     return { success: true };
   }
 
+  /** A member leaves on their own; the last manager cannot. */
+  async leave(userId: number): Promise<{ success: true }> {
+    const member = await this.members.findOne({ where: { userId } });
+    if (!member) throw new NotFoundException('MEMBER_NOT_FOUND');
+    if (member.role === 'manager') await this.keepAManager(member.organizationId);
+    await this.members.delete(member.id);
+    return { success: true };
+  }
+
   async invite(
     organizationId: string,
     userId: number,
@@ -419,6 +428,7 @@ export class OrganizationsService {
         code: transfer.code,
         url: link,
       }),
+      language: transfer.locale,
     });
     return { emailSent, link };
   }
@@ -468,6 +478,7 @@ export class OrganizationsService {
             role: saved.role,
             url: link,
           }),
+          language: locale,
         })
       : false;
     return { invitation: this.invitationView(saved), emailSent, link };

@@ -49,9 +49,9 @@ export class DeviceTransfer {
   @Column({ type: 'uuid', nullable: true })
   fromOrganizationId: string | null;
 
-  /** Lower case. */
-  @Column({ type: 'varchar', length: 255 })
-  toEmail: string;
+  /** Lower case; null once that account is deleted. */
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  toEmail: string | null;
 
   /** SHA-256 of the e-mailed token, which is never stored. */
   @Column({ type: 'char', length: 64, select: false })
@@ -63,8 +63,8 @@ export class DeviceTransfer {
   @Column({ type: 'timestamptz' })
   expiresAt: Date;
 
-  @Column({ type: 'int' })
-  createdByUserId: number;
+  @Column({ type: 'int', nullable: true })
+  createdByUserId: number | null;
 
   @Column({ type: 'int', nullable: true })
   acceptedByUserId: number | null;
