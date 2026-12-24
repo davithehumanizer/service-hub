@@ -12,7 +12,7 @@ DECLARE
     repairer_revisions,device_photos,device_model_photos,device_events,
     device_event_parts,device_attachments,device_transfers,organizations,
     organization_members,organization_invitations,organization_requests,
-    repairer_claims,repairer_exclusions}';
+    repairer_claims,repairer_exclusions,deleted_files}';
   -- Kept, with every column they may have. A column missing from the copy is
   -- fine (production can be behind dev); one missing from this list is not.
   kept jsonb := jsonb_build_object(

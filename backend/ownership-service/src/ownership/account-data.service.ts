@@ -6,6 +6,7 @@ import { Actor, checked } from './actor';
 import { normalizeCode } from './device-code';
 import { sweep } from '../retention';
 
+/** Also kept in `deleted_files` (AddDeletedFiles) until the gateway is done. */
 type Files = { storageKeys: string[] };
 
 const keysOf = async (m: EntityManager, ownershipIds: string[]): Promise<string[]> =>
@@ -27,20 +28,63 @@ export class AccountDataService {
 
   /**
    * One of their own devices, archived or not, gone with its history and
-   * files. The files are the gateway's to delete.
+   * files. The files are the gateway's to delete, the id for its journal.
    */
-  async deleteDevice(code: string, actor: Actor): Promise<Files> {
+  async deleteDevice(code: string, actor: Actor): Promise<Files & { id: string }> {
     const { userId } = checked(actor);
     const stored = normalizeCode(code);
     const device = stored
       ? await this.ownerships.findOne({ where: { userId, code: stored } })
       : null;
     if (!device) throw new NotFoundException(`Device ${code} not found`);
+    return { id: device.id, ...(await this.erase(device.id)) };
+  }
+
+  /** Deleted before, and back with a restored dump. With `check`, only looked for. */
+  async forgetDevice(id: string, check: boolean): Promise<Files & { found: boolean }> {
+    const found = Boolean(await this.ownerships.findOne({ where: { id } }));
+    return { found, ...(found && !check ? await this.erase(id) : { storageKeys: [] }) };
+  }
+
+  private erase(id: string): Promise<Files> {
     return this.ownerships.manager.transaction(async (m) => {
-      const storageKeys = await keysOf(m, [device.id]);
-      await m.query(`DELETE FROM ownerships WHERE id = $1`, [device.id]);
+      const storageKeys = await keysOf(m, [id]);
+      await m.query(`DELETE FROM ownerships WHERE id = $1`, [id]);
       return { storageKeys };
     });
+  }
+
+  /**
+   * What a repair journey wrote in its device's history, gone with it. Whose
+   * journey it is, repair-monitor-service has checked.
+   */
+  async forgetJourney(journeyId: string): Promise<Files> {
+    return this.ownerships.manager.transaction(async (m) => {
+      const files: { storageKey: string }[] = await m.query(
+        `SELECT a."storageKey" FROM device_attachments a
+           JOIN device_events e ON e.id = a."eventId" WHERE e."journeyId" = $1`,
+        [journeyId],
+      );
+      await m.query(`DELETE FROM device_events WHERE "journeyId" = $1`, [journeyId]);
+      return { storageKeys: files.map((f) => f.storageKey) };
+    });
+  }
+
+  /** The files whose attachment is gone, still to delete. */
+  async deletedFiles(): Promise<Files> {
+    const files: { storageKey: string }[] = await this.ownerships.manager.query(
+      `SELECT "storageKey" FROM deleted_files ORDER BY "deletedAt"`,
+    );
+    return { storageKeys: files.map((f) => f.storageKey) };
+  }
+
+  /** The gateway has deleted them. */
+  async deletedFilesDone(storageKeys: string[]): Promise<{ success: true }> {
+    await this.ownerships.manager.query(
+      `DELETE FROM deleted_files WHERE "storageKey" = ANY($1::text[])`,
+      [storageKeys],
+    );
+    return { success: true };
   }
 
   /**

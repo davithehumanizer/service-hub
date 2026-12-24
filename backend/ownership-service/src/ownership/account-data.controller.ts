@@ -16,6 +16,26 @@ export class AccountDataController {
     return rpc(() => this.data.deleteDevice(code, actor));
   }
 
+  @MessagePattern({ cmd: 'tracking_forget_device' })
+  forgetDevice(@Payload() { id, check }: { id: string; check?: boolean }) {
+    return rpc(() => this.data.forgetDevice(id, check === true));
+  }
+
+  @MessagePattern({ cmd: 'tracking_forget_journey' })
+  forgetJourney(@Payload() { journeyId }: { journeyId: string }) {
+    return rpc(() => this.data.forgetJourney(journeyId));
+  }
+
+  @MessagePattern({ cmd: 'deleted_files' })
+  deletedFiles() {
+    return rpc(() => this.data.deletedFiles());
+  }
+
+  @MessagePattern({ cmd: 'deleted_files_done' })
+  deletedFilesDone(@Payload() { storageKeys }: { storageKeys: string[] }) {
+    return rpc(() => this.data.deletedFilesDone(storageKeys));
+  }
+
   /** The gateway's daily erasure: counts only, unless `dryRun` is false. */
   @MessagePattern({ cmd: 'retention_purge' })
   retention(@Payload() data: { dryRun?: boolean }) {

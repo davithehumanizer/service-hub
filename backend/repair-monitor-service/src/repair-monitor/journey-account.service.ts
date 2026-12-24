@@ -40,24 +40,39 @@ export class JourneyAccountService {
     );
   }
 
-  /** By its account, or by the token kept in the browser that made it. */
+  /**
+   * By its account, or by the token kept in the browser that made it. With
+   * `check`, only says that it may be.
+   */
   async deleteJourney(
     id: string,
     userId?: string,
     tokens?: string[],
+    check = false,
   ): Promise<{ success: true }> {
     const where: Record<string, unknown>[] = [];
     if (userId) where.push({ id, userId });
     if (tokens?.length) where.push({ id, declarationToken: In(tokens) });
     const journey = id && where.length ? await this.journeys.findOne({ where }) : null;
     if (!journey) throw new NotFoundException("Journey not found");
-    await this.dataSource.transaction(async (m) => {
+    if (!check) await this.erase(journey);
+    return { success: true };
+  }
+
+  /** Deleted before, and back with a restored dump. With `check`, only looked for. */
+  async forgetJourney(id: string, check: boolean): Promise<{ found: boolean }> {
+    const journey = await this.journeys.findOne({ where: { id } });
+    if (journey && !check) await this.erase(journey);
+    return { found: Boolean(journey) };
+  }
+
+  private erase(journey: RepairJourney): Promise<void> {
+    return this.dataSource.transaction(async (m) => {
       if (journey.repairRecordId) {
         await unnamed(m, "id = $1", [journey.repairRecordId]);
       }
       await m.query(`DELETE FROM repair_journeys WHERE id = $1`, [journey.id]);
     });
-    return { success: true };
   }
 
   async forget(userId: string): Promise<{ success: true }> {

@@ -20,7 +20,9 @@ DECLARE
     'device_attachments', 'device_transfers', 'organizations',
     'organization_members', 'organization_invitations', 'organization_requests',
     -- The removal links, and the fingerprints of those who asked to leave.
-    'repairer_claims', 'repairer_exclusions'];
+    'repairer_claims', 'repairer_exclusions',
+    -- Uploads being deleted: only their paths, but nobody else's business.
+    'deleted_files'];
 BEGIN
   EXECUTE 'TRUNCATE ' || (SELECT string_agg(quote_ident(t), ', ')
                             FROM unnest(emptied) t WHERE to_regclass(t) IS NOT NULL);

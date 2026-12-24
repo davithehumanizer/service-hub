@@ -30,10 +30,23 @@ export class RepairMonitorController {
 
   @MessagePattern({ cmd: "delete_repair_journey" })
   deleteJourney(
-    @Payload() data: { id: string; userId?: string; tokens?: string[] },
+    @Payload()
+    data: { id: string; userId?: string; tokens?: string[]; check?: boolean },
   ) {
     return rpc(() =>
-      this.journeyAccount.deleteJourney(data.id, data.userId, data.tokens),
+      this.journeyAccount.deleteJourney(
+        data.id,
+        data.userId,
+        data.tokens,
+        data.check === true,
+      ),
+    );
+  }
+
+  @MessagePattern({ cmd: "forget_repair_journey" })
+  forgetJourney(@Payload() data: { id: string; check?: boolean }) {
+    return rpc(() =>
+      this.journeyAccount.forgetJourney(data.id, data.check === true),
     );
   }
 

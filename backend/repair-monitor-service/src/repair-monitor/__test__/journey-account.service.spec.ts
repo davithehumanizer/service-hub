@@ -39,6 +39,28 @@ describe("JourneyAccountService", () => {
     ]);
   });
 
+  it("only says it may be deleted when asked to check", async () => {
+    journeys.findOne.mockResolvedValue({ id: "j-1", repairRecordId: "r-1" });
+    await expect(service.deleteJourney("j-1", "7", [], true)).resolves.toEqual({ success: true });
+    expect(query).not.toHaveBeenCalled();
+    journeys.findOne.mockResolvedValue(null);
+    await expect(service.deleteJourney("j-1", "8", [], true)).rejects.toThrow(NotFoundException);
+  });
+
+  it("deletes again a journey a restored dump brought back, or only looks for it", async () => {
+    journeys.findOne.mockResolvedValue(null);
+    await expect(service.forgetJourney("j-1", false)).resolves.toEqual({ found: false });
+    journeys.findOne.mockResolvedValue({ id: "j-1", repairRecordId: "r-1" });
+    await expect(service.forgetJourney("j-1", true)).resolves.toEqual({ found: true });
+    expect(query).not.toHaveBeenCalled();
+    await expect(service.forgetJourney("j-1", false)).resolves.toEqual({ found: true });
+    expect(journeys.findOne).toHaveBeenLastCalledWith({ where: { id: "j-1" } });
+    expect(sql()).toEqual([
+      [expect.stringContaining('SET "submittedByUserId" = NULL, problem = NULL'), ["r-1"]],
+      ["DELETE FROM repair_journeys WHERE id = $1", ["j-1"]],
+    ]);
+  });
+
   it("deletes an undeclared journey alone", async () => {
     journeys.findOne.mockResolvedValue({ id: "j-2", repairRecordId: null });
     await service.deleteJourney("j-2", undefined, ["tok"]);
@@ -78,6 +100,7 @@ describe("JourneyAccountService", () => {
       service,
     );
     await expect(controller.forgetAccount({ userId: 7 })).resolves.toEqual({ success: true });
+    await expect(controller.forgetJourney({ id: "j-1", check: true })).resolves.toEqual({ found: false });
     await expect(controller.exportAccount({ userId: 7 })).resolves.toEqual(
       expect.objectContaining({ journeys: [{ id: "j-1" }] }),
     );

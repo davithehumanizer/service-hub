@@ -22,6 +22,7 @@ describe('AccountDataService', () => {
     it('deletes one of its own devices, archived or not, and names its files', async () => {
       repo.findOne.mockResolvedValue({ id: 'own-1', userId: 7 });
       await expect(service.deleteDevice('sh-abc123', { userId: 7 })).resolves.toEqual({
+        id: 'own-1',
         storageKeys: ['private/tracking/a.pdf'],
       });
       expect(repo.findOne).toHaveBeenCalledWith({ where: { userId: 7, code: 'SH-ABC123' } });
@@ -35,6 +36,35 @@ describe('AccountDataService', () => {
       await expect(service.deleteDevice('SH-ABC123', undefined as never)).rejects.toThrow(ForbiddenException);
       expect(query).not.toHaveBeenCalled();
     });
+  });
+
+  it('deletes again a device a restored dump brought back, or only looks for it', async () => {
+    repo.findOne.mockResolvedValue(null);
+    await expect(service.forgetDevice('own-1', false)).resolves.toEqual({ found: false, storageKeys: [] });
+    repo.findOne.mockResolvedValue({ id: 'own-1' });
+    await expect(service.forgetDevice('own-1', true)).resolves.toEqual({ found: true, storageKeys: [] });
+    expect(query).not.toHaveBeenCalled();
+    await expect(service.forgetDevice('own-1', false)).resolves.toEqual({
+      found: true,
+      storageKeys: ['private/tracking/a.pdf'],
+    });
+    expect(repo.findOne).toHaveBeenLastCalledWith({ where: { id: 'own-1' } });
+    expect(sql().at(-1)).toEqual(['DELETE FROM ownerships WHERE id = $1', ['own-1']]);
+  });
+
+  it('takes a repair journey out of the history, and names the files that go with it', async () => {
+    query.mockImplementation(async (text: string) => (text.startsWith('SELECT') ? [{ storageKey: 'k1' }] : []));
+    await expect(service.forgetJourney('j-1')).resolves.toEqual({ storageKeys: ['k1'] });
+    expect(sql()).toEqual([
+      [expect.stringContaining('WHERE e."journeyId" = $1'), ['j-1']],
+      ['DELETE FROM device_events WHERE "journeyId" = $1', ['j-1']],
+    ]);
+  });
+
+  it('keeps the files of deleted attachments until told they are gone', async () => {
+    await expect(service.deletedFiles()).resolves.toEqual({ storageKeys: ['private/tracking/a.pdf'] });
+    await expect(service.deletedFilesDone(['k1'])).resolves.toEqual({ success: true });
+    expect(sql().at(-1)).toEqual(['DELETE FROM deleted_files WHERE "storageKey" = ANY($1::text[])', [['k1']]]);
   });
 
   describe('forget', () => {
@@ -92,9 +122,17 @@ describe('AccountDataService', () => {
     const controller = new AccountDataController(service);
     repo.findOne.mockResolvedValue({ id: 'own-1' });
     await expect(controller.deleteDevice({ code: 'SH-ABC123', actor: { userId: 7 } })).resolves.toEqual({
+      id: 'own-1',
       storageKeys: ['private/tracking/a.pdf'],
     });
+    await expect(controller.forgetDevice({ id: 'own-1', check: true })).resolves.toEqual({
+      found: true,
+      storageKeys: [],
+    });
     await expect(controller.forget({ userId: 7 })).resolves.toEqual({ storageKeys: [] });
+    await expect(controller.forgetJourney({ journeyId: 'j-1' })).resolves.toEqual({ storageKeys: [] });
+    await expect(controller.deletedFiles()).resolves.toEqual({ storageKeys: ['private/tracking/a.pdf'] });
+    await expect(controller.deletedFilesDone({ storageKeys: ['k1'] })).resolves.toEqual({ success: true });
     await expect(controller.emailChanged({ from: 'a@b.c', to: 'd@e.f' })).resolves.toEqual({ success: true });
     await expect(controller.export({ userId: 7 })).resolves.toEqual(
       expect.objectContaining({ devices: [] }),
