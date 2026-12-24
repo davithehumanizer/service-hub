@@ -7,7 +7,13 @@ import * as path from 'path';
 const KEPT_MS = 31 * 24 * 60 * 60 * 1000;
 
 /** An account is told apart from a later one given its number by its creation. */
-export type Erasure = { at: string } & ({ account: number; created: string } | { repairer: string });
+type Erased =
+  | { account: number; created: string }
+  | { repairer: string }
+  | { device: string }
+  | { journey: string };
+
+export type Erasure = { at: string } & Erased;
 
 const parse = (line: string): Erasure | null => {
   try {
@@ -32,7 +38,7 @@ export class ErasureJournal {
   }
 
   /** Never fails: the erasure is done, its line is only a safety. */
-  record(erasure: { account: number; created: string } | { repairer: string }): Promise<void> {
+  record(erasure: Erased): Promise<void> {
     return this.serial(async () => {
       try {
         await fs.promises.mkdir(path.dirname(this.file), { recursive: true });

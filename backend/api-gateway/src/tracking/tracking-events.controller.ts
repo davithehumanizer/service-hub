@@ -31,11 +31,10 @@ import {
   TimelineQueryDto,
   UpdateDeviceEventDto,
 } from './dto/device-event.dto';
-import { StorageService } from 'src/storage/storage.service';
+import { DeletedFilesService } from 'src/ownership/deleted-files.service';
 import {
   byWhom,
   callService,
-  deleteFiles,
   NOT_SIGNED_IN,
   REUSED_PARTS,
   User,
@@ -63,7 +62,7 @@ export class TrackingEventsController {
   constructor(
     @Inject('OWNERSHIP_SERVICE') private readonly ownership: ClientProxy,
     @Inject('USER_SERVICE') private readonly users: ClientProxy,
-    private readonly storage: StorageService,
+    private readonly files: DeletedFilesService,
     private readonly actors: ActorResolver,
   ) {}
 
@@ -244,7 +243,7 @@ export class TrackingEventsController {
       success: true;
       storageKeys: string[];
     }>('tracking_delete_event', { id, actor: await this.actors.of(req) });
-    await deleteFiles(this.logger, this.storage, storageKeys ?? []);
+    await this.files.delete(storageKeys ?? []);
     return result;
   }
 

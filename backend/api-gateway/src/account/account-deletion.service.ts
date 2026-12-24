@@ -1,9 +1,10 @@
 import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
-import { StorageService } from 'src/storage/storage.service';
+import { DeletedFilesService } from 'src/ownership/deleted-files.service';
 import { SessionCheckService } from 'src/roles/session-check.service';
 import { ErasureJournal } from 'src/retention/erasure-journal';
+import { FormerEmailsService } from './former-emails.service';
 
 /**
  * Deletes an account in every service that holds something of it: asked by
@@ -22,37 +23,32 @@ export class AccountDeletionService {
     @Inject('REPAIRERS_SERVICE') private readonly repairers: ClientProxy,
     @Inject('API_CATALOG_SERVICE') private readonly apiCatalog: ClientProxy,
     @Inject('NOTIFICATIONS_SERVICE') private readonly notifications: ClientProxy,
-    private readonly storage: StorageService,
+    private readonly files: DeletedFilesService,
     private readonly sessions: SessionCheckService,
     private readonly journal: ErasureJournal,
+    private readonly formerEmails: FormerEmailsService,
   ) {}
 
   async delete(userId: number, email: string): Promise<{ filesLeft: number }> {
     // First: a deletion stopped halfway is then finished by the next night.
-    const account = await this.step('account', this.users, 'find_user_by_id', userId);
+    const account = await this.ask('account', this.users, 'find_user_by_id', userId);
     if (account) await this.journal.record({ account: userId, created: account.created_at });
-    await this.step('sessions', this.users, 'account_end_sessions', { userId });
+    await this.ask('sessions', this.users, 'account_end_sessions', { userId });
     this.sessions.forget(userId);
-    await this.step('applications', this.auth, 'account_forget', { userId });
-    const { storageKeys } = await this.step('devices', this.ownership, 'account_forget', {
+    // Two services know the account by its address, and by the current one only.
+    await this.step('former addresses', () => this.formerEmails.carry(userId));
+    await this.ask('applications', this.auth, 'account_forget', { userId });
+    const { storageKeys } = await this.ask('devices', this.ownership, 'account_forget', {
       userId,
       email,
     });
-    let filesLeft = 0;
-    for (const key of storageKeys as string[]) {
-      try {
-        await this.storage.deleteFile(key);
-      } catch (error) {
-        filesLeft += 1;
-        this.logger.error(`File not deleted: ${key}`, error?.stack);
-      }
-    }
-    await this.step('repair journeys', this.repairMonitor, 'account_forget', { userId });
-    await this.step('catalogue', this.devices, 'account_forget', { userId });
-    await this.step('repairers', this.repairers, 'account_forget', { userId });
-    await this.step('API catalogue', this.apiCatalog, 'account_forget', { userId });
-    await this.step('tutorial alerts', this.notifications, 'account_forget', { email });
-    await this.step('account', this.users, 'account_forget', { userId });
+    const { filesLeft } = await this.files.delete(storageKeys);
+    await this.ask('repair journeys', this.repairMonitor, 'account_forget', { userId });
+    await this.ask('catalogue', this.devices, 'account_forget', { userId });
+    await this.ask('repairers', this.repairers, 'account_forget', { userId });
+    await this.ask('API catalogue', this.apiCatalog, 'account_forget', { userId });
+    await this.ask('tutorial alerts', this.notifications, 'account_forget', { email });
+    await this.ask('account', this.users, 'account_forget', { userId });
     this.sessions.forget(userId);
     this.logger.log('Account deleted', {
       event: 'account_deleted',
@@ -63,10 +59,14 @@ export class AccountDeletionService {
     return { filesLeft };
   }
 
+  private ask(name: string, client: ClientProxy, cmd: string, payload: unknown): Promise<any> {
+    return this.step(name, () => firstValueFrom(client.send({ cmd }, payload)));
+  }
+
   /** One step of a deletion: what is done stays done, the link finishes it. */
-  private async step(name: string, client: ClientProxy, cmd: string, payload: unknown): Promise<any> {
+  private async step<T>(name: string, work: () => Promise<T>): Promise<T> {
     try {
-      return await firstValueFrom(client.send({ cmd }, payload));
+      return await work();
     } catch (error) {
       this.logger.error(`Account deletion stopped at ${name}`, error?.stack);
       throw new HttpException(

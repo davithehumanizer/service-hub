@@ -14,6 +14,7 @@ import { AddAttachmentsDto } from '../dto/device-event.dto';
 import { RoleCacheService } from 'src/roles/role-cache.service';
 import { mockAuthService } from 'src/auth/__test__/mocks/auth-service.mock';
 import { StorageService } from 'src/storage/storage.service';
+import { DeletedFilesService } from 'src/ownership/deleted-files.service';
 import { isPrivateUploadPath } from 'src/storage/private-uploads';
 import { attachmentsUploadOptions } from 'src/common/upload.constraints';
 
@@ -26,6 +27,7 @@ describe('TrackingAttachmentsController', () => {
   // Someone in no organization: user-management answers null.
   const users = { send: jest.fn(() => of(null as unknown)) };
   const actor = { userId: 42, organizationId: null, organizationCode: null, orgRole: null };
+  const files = { delete: jest.fn(async () => ({ filesLeft: 0 })) };
   const storage = {
     uploadFile: jest.fn(async (_buffer: Buffer, o: { folder: string; filename: string }) => ({
       key: `${o.folder}/${o.filename}`,
@@ -46,6 +48,7 @@ describe('TrackingAttachmentsController', () => {
         ActorResolver,
         { provide: 'USER_SERVICE', useValue: users },
         { provide: StorageService, useValue: storage },
+        { provide: DeletedFilesService, useValue: files },
         mockAuthService(),
         { provide: RoleCacheService, useValue: { getGuestRole: jest.fn() } },
       ],
@@ -159,13 +162,13 @@ describe('TrackingAttachmentsController', () => {
     ownership.send.mockReturnValue(of({ storageKey: 'private/tracking/x.pdf' }));
     expect(await controller.remove(user, 'a1')).toEqual({ success: true });
     expect(ownership.send).toHaveBeenCalledWith({ cmd: 'tracking_delete_attachment' }, { id: 'a1', actor });
-    expect(storage.deleteFile).toHaveBeenCalledWith('private/tracking/x.pdf');
+    expect(files.delete).toHaveBeenCalledWith(['private/tracking/x.pdf']);
   });
 
   it('keeps the file of an attachment it may not remove', async () => {
     ownership.send.mockReturnValue(throwError(() => ({ message: 'Only who added an attachment may remove it', status: 403 })));
     await expect(controller.remove(user, 'a1')).rejects.toMatchObject({ status: HttpStatus.FORBIDDEN });
-    expect(storage.deleteFile).not.toHaveBeenCalled();
+    expect(files.delete).not.toHaveBeenCalled();
   });
 
   it('reads a UTF-8 file name multer took for Latin-1', () => {

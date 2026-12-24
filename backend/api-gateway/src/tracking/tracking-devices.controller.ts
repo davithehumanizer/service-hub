@@ -39,13 +39,13 @@ import { ChangeStatusDto } from './dto/device-event.dto';
 import {
   byWhom,
   callService,
-  deleteFiles,
   localeOf,
   NOT_SIGNED_IN,
   User,
 } from './tracking-rpc';
 import { ActorResolver } from 'src/organizations/actor';
-import { StorageService } from 'src/storage/storage.service';
+import { DeletedFilesService } from 'src/ownership/deleted-files.service';
+import { ErasureJournal } from 'src/retention/erasure-journal';
 
 type Stored = Omit<TrackedDeviceDto, 'model' | 'variant' | 'space'> & {
   organizationId: string | null;
@@ -68,7 +68,8 @@ export class TrackingDevicesController {
     @Inject('DEVICES_SERVICE') private readonly devices: ClientProxy,
     private readonly resolver: DeviceModelResolver,
     private readonly actors: ActorResolver,
-    private readonly storage: StorageService,
+    private readonly files: DeletedFilesService,
+    private readonly journal: ErasureJournal,
   ) {}
 
   @Permissions('tracking.use')
@@ -353,11 +354,12 @@ export class TrackingDevicesController {
     @Param('code') code: string,
   ): Promise<{ success: true }> {
     const actor = await this.actors.of(req);
-    const { storageKeys } = await this.call<{ storageKeys: string[] }>(
+    const { id, storageKeys } = await this.call<{ id: string; storageKeys: string[] }>(
       'tracking_delete_device',
       { code, actor },
     );
-    await deleteFiles(this.logger, this.storage, storageKeys);
+    await this.journal.record({ device: id });
+    await this.files.delete(storageKeys);
     this.logger.log('Tracked device deleted', {
       event: 'tracking_device_deleted',
       ...byWhom(actor, 'personal'),

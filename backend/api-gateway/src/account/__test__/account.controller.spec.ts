@@ -3,7 +3,9 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { of, throwError } from 'rxjs';
 import { AccountController, ownAccount } from '../account.controller';
+import { DeletedFilesService } from 'src/ownership/deleted-files.service';
 import { AccountDeletionService } from '../account-deletion.service';
+import { FormerEmailsService } from '../former-emails.service';
 import { ChangeEmailDto, LanguageDto } from '../dto/account.dto';
 
 const service = (answers: Record<string, unknown> = {}) => ({
@@ -34,7 +36,8 @@ describe('AccountController', () => {
       account_export: { account: { email: 'me@example.org' }, profile: null },
       account_deletion_target: { userId: 7, email: 'me@example.org' },
       find_user_by_id: { id: 7, email: 'me@example.org', created_at: '2026-01-02T03:04:05.000Z' },
-      account_confirm_email_change: { email: 'new@example.org', previous: 'old@example.org', userId: 7 },
+      account_confirm_email_change: { email: 'new@example.org', userId: 7 },
+      account_former_emails: [{ userId: 7, email: 'new@example.org', former: ['old@example.org'] }],
     });
     auth = service({ account_export: { connectedApps: [] }, user_apps: [{ clientId: 'app' }] });
     ownership = service({
@@ -61,6 +64,7 @@ describe('AccountController', () => {
     };
     sessions = { forget: jest.fn() };
     journal = { record: jest.fn() };
+    const formerEmails = new FormerEmailsService(users as never, ownership as never, notifications as never);
     controller = new AccountController(
       users as never,
       auth as never,
@@ -81,10 +85,12 @@ describe('AccountController', () => {
         repairers as never,
         apiCatalog as never,
         notifications as never,
-        storage as never,
+        new DeletedFilesService(ownership as never, storage as never),
         sessions as never,
         journal as never,
+        formerEmails,
       ),
+      formerEmails,
     );
   });
 
@@ -149,6 +155,10 @@ describe('AccountController', () => {
         { from: 'old@example.org', to: 'new@example.org' },
       );
     }
+    expect(users.send).toHaveBeenCalledWith(
+      { cmd: 'account_former_emails_carried' },
+      { userId: 7, former: ['old@example.org'] },
+    );
     await expect(controller.setLanguage(me, { language: 'nl' })).resolves.toEqual({ language: 'nl' });
     expect(users.send).toHaveBeenCalledWith(
       { cmd: 'update_profile' },
@@ -160,9 +170,28 @@ describe('AccountController', () => {
     notifications.send.mockReturnValueOnce(throwError(() => new Error('down')));
     await expect(controller.confirmEmailChange({ token: 't' })).resolves.toEqual({ email: 'new@example.org' });
     expect(Logger.prototype.error).toHaveBeenCalledWith(
-      'Email change of account 7 not carried to tutorial alerts',
+      'Email change of account 7 not carried yet',
       expect.anything(),
     );
+    // Kept, to be tried again every night.
+    expect(users.send).not.toHaveBeenCalledWith({ cmd: 'account_former_emails_carried' }, expect.anything());
+  });
+
+  it('carries every change of address left, past one that fails', async () => {
+    users = service({
+      account_former_emails: [
+        { userId: 7, email: 'new@example.org', former: ['a@example.org', 'b@example.org'] },
+        { userId: 8, email: 'other@example.org', former: ['c@example.org'] },
+      ],
+      account_former_emails_carried: { success: true },
+    });
+    ownership.send.mockReturnValueOnce(throwError(() => new Error('down')));
+    const carrier = new FormerEmailsService(users as never, ownership as never, notifications as never);
+    await expect(carrier.carry()).rejects.toThrow('down');
+    expect(users.send.mock.calls).toEqual([
+      [{ cmd: 'account_former_emails' }, { userId: undefined }],
+      [{ cmd: 'account_former_emails_carried' }, { userId: 8, former: ['c@example.org'] }],
+    ]);
   });
 
   it("passes a refusal's status on", async () => {
@@ -202,8 +231,13 @@ describe('AccountController', () => {
       ['account_deletion_target', { token: 't' }],
       ['find_user_by_id', 7],
       ['account_end_sessions', { userId: 7 }],
+      ['account_former_emails', { userId: 7 }],
+      ['account_email_changed', { from: 'old@example.org', to: 'new@example.org' }],
+      ['account_email_changed', { from: 'old@example.org', to: 'new@example.org' }],
+      ['account_former_emails_carried', { userId: 7, former: ['old@example.org'] }],
       ['account_forget', { userId: 7 }],
       ['account_forget', { userId: 7, email: 'me@example.org' }],
+      ['deleted_files_done', { storageKeys: ['k2'] }],
       ['account_forget', { userId: 7 }],
       ['account_forget', { userId: 7 }],
       ['account_forget', { userId: 7 }],

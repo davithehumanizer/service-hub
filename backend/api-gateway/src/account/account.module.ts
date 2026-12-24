@@ -9,6 +9,7 @@ import { DevicesModule } from 'src/devices/devices.module';
 import { RepairersModule } from 'src/repairers/repairers.module';
 import { AccountController } from './account.controller';
 import { AccountDeletionService } from './account-deletion.service';
+import { FormerEmailsService } from './former-emails.service';
 
 /** A user's own account: it calls every service that holds something of it. */
 @Module({
@@ -59,7 +60,7 @@ import { AccountDeletionService } from './account-deletion.service';
     ]),
   ],
   controllers: [AccountController],
-  providers: [AccountDeletionService],
-  exports: [AccountDeletionService],
+  providers: [AccountDeletionService, FormerEmailsService],
+  exports: [AccountDeletionService, FormerEmailsService],
 })
 export class AccountModule {}

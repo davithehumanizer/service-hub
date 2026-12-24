@@ -7,7 +7,8 @@ import { ActorResolver } from 'src/organizations/actor';
 import { TrackingDevicesController } from '../tracking-devices.controller';
 import { DeviceModelResolver } from 'src/devices/device-model-resolver.service';
 import { RoleCacheService } from 'src/roles/role-cache.service';
-import { StorageService } from 'src/storage/storage.service';
+import { DeletedFilesService } from 'src/ownership/deleted-files.service';
+import { ErasureJournal } from 'src/retention/erasure-journal';
 import { mockAuthService } from 'src/auth/__test__/mocks/auth-service.mock';
 import {
   RegisterTrackedDeviceDto,
@@ -22,7 +23,8 @@ describe('TrackingDevicesController', () => {
   const users = { send: jest.fn(() => of(null as unknown)) };
   const actor = { userId: 42, organizationId: null, organizationCode: null, orgRole: null };
   const devices = { send: jest.fn() };
-  const storage = { deleteFile: jest.fn() };
+  const files = { delete: jest.fn(async () => ({ filesLeft: 0 })) };
+  const journal = { record: jest.fn() };
   const resolver = { resolve: jest.fn(), models: jest.fn(), variants: jest.fn() };
   const user = { user: { id: 42 } };
   const iphone = { id: 1, brand: 'Apple', name: 'iPhone 14' };
@@ -56,7 +58,8 @@ describe('TrackingDevicesController', () => {
         { provide: 'USER_SERVICE', useValue: users },
         { provide: 'DEVICES_SERVICE', useValue: devices },
         { provide: DeviceModelResolver, useValue: resolver },
-        { provide: StorageService, useValue: storage },
+        { provide: DeletedFilesService, useValue: files },
+        { provide: ErasureJournal, useValue: journal },
         mockAuthService(),
         { provide: RoleCacheService, useValue: { getGuestRole: jest.fn() } },
       ],
@@ -221,13 +224,12 @@ describe('TrackingDevicesController', () => {
     expect(ownership.send).toHaveBeenCalledWith({ cmd: 'tracking_archive_device' }, { code: 'SH-7K3F9Q', actor });
   });
 
-  it('deletes for good, its files with it, one left behind not failing it', async () => {
-    ownership.send.mockReturnValue(of({ storageKeys: ['private/tracking/a.pdf', 'private/tracking/b.jpg'] }));
-    storage.deleteFile.mockRejectedValueOnce(new Error('gone already'));
-    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  it('deletes for good, its files with it', async () => {
+    ownership.send.mockReturnValue(of({ id: 'own-1', storageKeys: ['private/tracking/a.pdf', 'private/tracking/b.jpg'] }));
     expect(await controller.deletePermanently({ user: { sub: '42' } }, 'SH-7K3F9Q')).toEqual({ success: true });
     expect(ownership.send).toHaveBeenCalledWith({ cmd: 'tracking_delete_device' }, { code: 'SH-7K3F9Q', actor });
-    expect(storage.deleteFile).toHaveBeenCalledTimes(2);
+    expect(files.delete).toHaveBeenCalledWith(['private/tracking/a.pdf', 'private/tracking/b.jpg']);
+    expect(journal.record).toHaveBeenCalledWith({ device: 'own-1' });
   });
 
   it("registers and lists in the organization's space of a member", async () => {

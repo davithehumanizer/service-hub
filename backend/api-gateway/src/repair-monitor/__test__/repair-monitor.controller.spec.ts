@@ -7,6 +7,8 @@ import { FluentLoggerService } from 'src/common/fluent-logger.service';
 import { FlexibleAuthGuard } from 'src/auth/flexible-auth.guard';
 import { PermissionsGuard } from 'src/auth/permission.guard';
 import { DeviceModelResolver } from 'src/devices/device-model-resolver.service';
+import { DeletedFilesService } from 'src/ownership/deleted-files.service';
+import { ErasureJournal } from 'src/retention/erasure-journal';
 
 describe('RepairMonitorController (api-gateway)', () => {
   let controller: RepairMonitorController;
@@ -16,6 +18,8 @@ describe('RepairMonitorController (api-gateway)', () => {
   const mockRepairersProxy = { send: jest.fn() };
   const mockExternalAdaptersProxy = { send: jest.fn() };
   const mockOwnershipProxy = { send: jest.fn() };
+  const mockDeletedFiles = { delete: jest.fn() };
+  const mockJournal = { record: jest.fn() };
   const mockResolver = { resolve: jest.fn() };
   const mockFluentLogger = {
     log: jest.fn(),
@@ -38,6 +42,8 @@ describe('RepairMonitorController (api-gateway)', () => {
         { provide: FluentLoggerService, useValue: mockFluentLogger },
         { provide: DeviceModelResolver, useValue: mockResolver },
         { provide: 'OWNERSHIP_SERVICE', useValue: mockOwnershipProxy },
+        { provide: DeletedFilesService, useValue: mockDeletedFiles },
+        { provide: ErasureJournal, useValue: mockJournal },
       ],
     })
       .overrideGuard(FlexibleAuthGuard)
@@ -865,6 +871,8 @@ describe('RepairMonitorController (api-gateway)', () => {
   });
 
   describe('deleteJourney', () => {
+    beforeEach(() => mockOwnershipProxy.send.mockReturnValue(of({ storageKeys: ['k1'] })));
+
     it('proves it is theirs by the account or the tokens', async () => {
       mockRepairMonitorProxy.send.mockReturnValue(of({ success: true }));
       await expect(
@@ -872,13 +880,38 @@ describe('RepairMonitorController (api-gateway)', () => {
       ).resolves.toEqual({ success: true });
       expect(mockRepairMonitorProxy.send).toHaveBeenCalledWith(
         { cmd: 'delete_repair_journey' },
-        { id: 'j-1', tokens: ['t1'], userId: '8' },
+        { id: 'j-1', tokens: ['t1'], userId: '8', check: false },
       );
       await controller.deleteJourney('j-1', {}, {});
       expect(mockRepairMonitorProxy.send).toHaveBeenLastCalledWith(
         { cmd: 'delete_repair_journey' },
-        { id: 'j-1', tokens: [], userId: undefined },
+        { id: 'j-1', tokens: [], userId: undefined, check: false },
       );
+    });
+
+    it('checks whose it is, then takes it out of the device, and goes last', async () => {
+      mockRepairMonitorProxy.send.mockReturnValue(of({ success: true }));
+      await controller.deleteJourney('j-1', { tokens: ['t1'] }, {});
+      expect(mockRepairMonitorProxy.send.mock.calls.map(([, payload]) => payload.check)).toEqual([true, false]);
+      expect(mockOwnershipProxy.send).toHaveBeenCalledWith(
+        { cmd: 'tracking_forget_journey' },
+        { journeyId: 'j-1' },
+      );
+      expect(mockDeletedFiles.delete).toHaveBeenCalledWith(['k1']);
+      const [checked, removed] = mockRepairMonitorProxy.send.mock.invocationCallOrder;
+      const [forgotten] = mockOwnershipProxy.send.mock.invocationCallOrder;
+      expect(checked < forgotten && forgotten < removed).toBe(true);
+      // Noted once known to be theirs, before anything goes.
+      expect(mockJournal.record.mock.calls).toEqual([[{ journey: 'j-1' }]]);
+      const [noted] = mockJournal.record.mock.invocationCallOrder;
+      expect(checked < noted && noted < forgotten).toBe(true);
+    });
+
+    it('keeps the journey when its device history could not be reached', async () => {
+      mockRepairMonitorProxy.send.mockReturnValue(of({ success: true }));
+      mockOwnershipProxy.send.mockReturnValue(throwError(() => new Error('down')));
+      await expect(controller.deleteJourney('j-1', { tokens: ['t1'] }, {})).rejects.toMatchObject({ status: 500 });
+      expect(mockRepairMonitorProxy.send).toHaveBeenCalledTimes(1);
     });
 
     it("keeps the service's status", async () => {
@@ -886,6 +919,9 @@ describe('RepairMonitorController (api-gateway)', () => {
         throwError(() => ({ message: 'Journey not found', status: 404 })),
       );
       await expect(controller.deleteJourney('j-1', {}, {})).rejects.toMatchObject({ status: 404 });
+      // Not theirs: nothing of the device is touched.
+      expect(mockOwnershipProxy.send).not.toHaveBeenCalled();
+      expect(mockJournal.record).not.toHaveBeenCalled();
       mockRepairMonitorProxy.send.mockReturnValue(throwError(() => new Error('down')));
       await expect(controller.deleteJourney('j-1', {}, {})).rejects.toMatchObject({ status: 500 });
     });

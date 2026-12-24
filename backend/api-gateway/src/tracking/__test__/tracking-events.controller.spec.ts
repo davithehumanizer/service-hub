@@ -9,7 +9,8 @@ import { TrackingDevicesController } from '../tracking-devices.controller';
 import { DeviceModelResolver } from 'src/devices/device-model-resolver.service';
 import { RoleCacheService } from 'src/roles/role-cache.service';
 import { mockAuthService } from 'src/auth/__test__/mocks/auth-service.mock';
-import { StorageService } from 'src/storage/storage.service';
+import { DeletedFilesService } from 'src/ownership/deleted-files.service';
+import { ErasureJournal } from 'src/retention/erasure-journal';
 import {
   ChangeStatusDto,
   CreateDeviceEventDto,
@@ -24,7 +25,7 @@ describe('TrackingEventsController', () => {
   // Someone in no organization: user-management answers null.
   const users = { send: jest.fn((_pattern?: { cmd: string }) => of(null as unknown)) };
   const actor = { userId: 42, organizationId: null, organizationCode: null, orgRole: null };
-  const storage = { deleteFile: jest.fn() };
+  const files = { delete: jest.fn(async () => ({ filesLeft: 0 })) };
   const resolver = { resolve: jest.fn(), models: jest.fn(), variants: jest.fn() };
   const user = { user: { id: 42 } };
 
@@ -43,7 +44,8 @@ describe('TrackingEventsController', () => {
         ActorResolver,
         { provide: 'USER_SERVICE', useValue: users },
         { provide: 'DEVICES_SERVICE', useValue: { send: jest.fn() } },
-        { provide: StorageService, useValue: storage },
+        { provide: DeletedFilesService, useValue: files },
+        { provide: ErasureJournal, useValue: { record: jest.fn() } },
         { provide: DeviceModelResolver, useValue: resolver },
         mockAuthService(),
         { provide: RoleCacheService, useValue: { getGuestRole: jest.fn() } },
@@ -170,14 +172,13 @@ describe('TrackingEventsController', () => {
       { id: 'c1d2e3f4-0000-4000-8000-000000000001', actor, changes: { notes: null } },
     );
     expect(await controller.remove(user, 'c1d2e3f4-0000-4000-8000-000000000001')).toEqual({ success: true });
-    expect(storage.deleteFile).not.toHaveBeenCalled();
+    expect(files.delete).toHaveBeenCalledWith([]);
   });
 
-  it('deletes the files of an event it deletes, a file left behind not failing it', async () => {
+  it('deletes the files of an event it deletes', async () => {
     ownership.send.mockReturnValue(of({ success: true, storageKeys: ['private/tracking/a.pdf', 'private/tracking/b.jpg'] }));
-    storage.deleteFile.mockRejectedValueOnce(new Error('disk'));
     expect(await controller.remove(user, 'e1')).toEqual({ success: true });
-    expect(storage.deleteFile.mock.calls).toEqual([['private/tracking/a.pdf'], ['private/tracking/b.jpg']]);
+    expect(files.delete).toHaveBeenLastCalledWith(['private/tracking/a.pdf', 'private/tracking/b.jpg']);
   });
 
   it('answers another author’s event as forbidden, and a missing one as not found', async () => {

@@ -47,6 +47,6 @@ export class RetentionReportDto {
   @ApiProperty({ description: 'Files of the former identification flow' })
   identificationPhotos: number;
 
-  @ApiProperty({ type: [String], description: 'Services that did not answer' })
+  @ApiProperty({ type: [String], description: 'What could not be done, tried again the next night' })
   failed: string[];
 }

@@ -3,6 +3,7 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { OwnershipController } from './ownership.controller';
 import { PersonalDevicesController } from './personal-devices.controller';
+import { DeletedFilesService } from './deleted-files.service';
 import { DevicesModule } from 'src/devices/devices.module';
 import { RolesModule } from 'src/roles/roles.module';
 import { AuthModule } from 'src/auth/auth.module';
@@ -37,6 +38,7 @@ import { AuthModule } from 'src/auth/auth.module';
     ]),
   ],
   controllers: [OwnershipController, PersonalDevicesController],
-  exports: [ClientsModule],
+  providers: [DeletedFilesService],
+  exports: [ClientsModule, DeletedFilesService],
 })
 export class OwnershipModule {}

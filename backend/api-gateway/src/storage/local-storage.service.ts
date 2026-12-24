@@ -51,8 +51,9 @@ export class LocalStorageService extends StorageService {
     try {
       await fs.promises.unlink(filePath);
       this.logger.log(`Deleted local file: ${filePath}`);
-    } catch {
-      // File may not exist — ignore
+    } catch (error) {
+      // Not there: as if deleted. Anything else leaves it, and is said.
+      if (error.code !== 'ENOENT') throw error;
     }
   }
 

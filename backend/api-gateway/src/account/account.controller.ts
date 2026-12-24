@@ -36,6 +36,7 @@ import { Permissions } from 'src/auth/permission.decorator';
 import { StorageService } from 'src/storage/storage.service';
 import { SessionCheckService } from 'src/roles/session-check.service';
 import { AccountDeletionService } from './account-deletion.service';
+import { FormerEmailsService } from './former-emails.service';
 import { callService, localeOf } from 'src/tracking/tracking-rpc';
 import {
   AccountDeletedDto,
@@ -85,6 +86,7 @@ export class AccountController {
     private readonly storage: StorageService,
     private readonly sessions: SessionCheckService,
     private readonly deletion: AccountDeletionService,
+    private readonly formerEmails: FormerEmailsService,
   ) {}
 
   @UseGuards(FlexibleAuthGuard, PermissionsGuard)
@@ -209,23 +211,11 @@ export class AccountController {
   @ApiResponse({ status: 400, description: 'INVALID_OR_EXPIRED_TOKEN.' })
   @ApiResponse({ status: 409, description: 'EMAIL_TAKEN meanwhile.' })
   async confirmEmailChange(@Body() dto: AccountTokenDto): Promise<EmailChangedDto> {
-    const { email, previous, userId } = await this.ask(this.users, 'account_confirm_email_change', {
+    const { email, userId } = await this.ask(this.users, 'account_confirm_email_change', {
       token: dto.token,
     });
-    // Otherwise neither the export nor a deletion would find them any more.
-    const moves = await Promise.allSettled(
-      [this.ownership, this.notifications].map((client) =>
-        firstValueFrom(client.send({ cmd: 'account_email_changed' }, { from: previous, to: email })),
-      ),
-    );
-    moves.forEach((move, i) => {
-      if (move.status === 'rejected') {
-        this.logger.error(
-          `Email change of account ${userId} not carried to ${['devices', 'tutorial alerts'][i]}`,
-          move.reason?.stack,
-        );
-      }
-    });
+    // Logged if a service does not follow, then tried again every night.
+    await this.formerEmails.carry(userId).catch(() => undefined);
     this.logger.log('Email changed', { event: 'account_email_changed', category: 'account', userId });
     return { email };
   }

@@ -29,6 +29,8 @@ describe('RetentionService', () => {
   let users: ReturnType<typeof client>;
   let others: ReturnType<typeof client>[];
   let deletion: { delete: jest.Mock };
+  let formerEmails: { carry: jest.Mock };
+  let files: { finish: jest.Mock; delete: jest.Mock };
   let env: Record<string, string>;
   let uploads: string;
   let service: RetentionService;
@@ -44,6 +46,8 @@ describe('RetentionService', () => {
     users = client((cmd) => (cmd === 'retention_due_accounts' ? due : { expiredSessions: 2 }));
     others = Array.from({ length: 6 }, () => client(() => ({ rows: 1 })));
     deletion = { delete: jest.fn(async () => ({ filesLeft: 0 })) };
+    formerEmails = { carry: jest.fn(async () => undefined) };
+    files = { finish: jest.fn(async () => ({ filesLeft: 0 })), delete: jest.fn(async () => ({ filesLeft: 0 })) };
     env = {
       STORAGE_PROVIDER: 'local',
       LOCAL_STORAGE_PATH: uploads,
@@ -67,6 +71,8 @@ describe('RetentionService', () => {
       deletion as never,
       { get: (key: string, fallback?: string) => env[key] ?? fallback } as never,
       new ErasureJournal({ get: (key: string, fallback?: string) => env[key] ?? fallback } as never),
+      formerEmails as never,
+      files as never,
     );
   };
 
@@ -99,7 +105,18 @@ describe('RetentionService', () => {
       expect(c.send).toHaveBeenCalledWith({ cmd: 'retention_purge' }, { dryRun: true });
     }
     expect(deletion.delete).not.toHaveBeenCalled();
+    expect(formerEmails.carry).not.toHaveBeenCalled();
+    expect(files.finish).not.toHaveBeenCalled();
     expect(fs.existsSync(path.join(uploads, 'identification'))).toBe(true);
+  });
+
+  it('says what it could not finish, and goes on', async () => {
+    formerEmails.carry.mockRejectedValueOnce(new Error('down'));
+    files.finish.mockResolvedValueOnce({ filesLeft: 2 });
+    await expect(service.run(false)).resolves.toMatchObject({
+      accounts: { deleted: 2 },
+      failed: ['changes of address', 'deleted files'],
+    });
   });
 
   it('erases for real, deletes the accounts due, and goes on past a failure', async () => {
@@ -160,7 +177,9 @@ describe('RetentionService', () => {
         return null;
       });
       others[4] = client((cmd, payload) => {
-        if (cmd === 'get_repairer') return payload.id === 'r1' ? { repairer_id: 'r1' } : new Error('not found');
+        if (cmd === 'get_repairer') {
+          return payload.id === 'r1' ? { repairer_id: 'r1' } : new Error('Repairer with id gone not found');
+        }
         return { rows: 0 };
       });
       service = build();
@@ -187,6 +206,62 @@ describe('RetentionService', () => {
       expect(left.join()).not.toContain('"account":9');
     });
 
+    it('every night, even while expired data is only counted', async () => {
+      await service.nightly();
+      expect(deletion.delete.mock.calls).toEqual([[3, 'back@example.org']]);
+      expect(others[4].send).toHaveBeenCalledWith({ cmd: 'delete_repairer' }, { id: 'r1', exclude: true });
+      expect(others[4].send).toHaveBeenCalledWith({ cmd: 'retention_purge' }, { dryRun: true });
+      expect(formerEmails.carry).toHaveBeenCalledWith();
+      expect(files.finish).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not take a service that is down for a page that is gone', async () => {
+      others[4] = client((cmd) => (cmd === 'get_repairer' ? new Error('connect ECONNREFUSED') : { rows: 0 }));
+      service = build();
+      await expect(service.run(false)).resolves.toMatchObject({ erasuresRedone: 1, failed: ['erasures'] });
+    });
+
+    it('erases again the devices and the journeys, with their files', async () => {
+      fs.writeFileSync(
+        journal,
+        [{ device: 'd1' }, { device: 'gone' }, { journey: 'j1' }, { journey: 'gone' }]
+          .map((erasure) => `${line(DAY, erasure)}\n`)
+          .join(''),
+      );
+      others[1] = client((cmd, payload) => {
+        if (cmd === 'tracking_forget_device') {
+          return { found: payload.id === 'd1', storageKeys: payload.check ? [] : ['of-device'] };
+        }
+        return cmd === 'tracking_forget_journey' ? { storageKeys: ['of-journey'] } : {};
+      });
+      others[2] = client((cmd, payload) => (cmd === 'forget_repair_journey' ? { found: payload.id === 'j1' } : {}));
+      service = build();
+      const asked = (from: number) =>
+        others[from].send.mock.calls
+          .filter(([{ cmd }]) => cmd !== 'retention_purge')
+          .map(([{ cmd }, payload]) => [cmd, payload]);
+
+      await expect(service.run(true)).resolves.toMatchObject({ erasuresRedone: 2, failed: [] });
+      expect(files.delete).not.toHaveBeenCalled();
+      expect([...asked(1), ...asked(2)].every(([, payload]) => (payload as { check?: boolean }).check)).toBe(true);
+
+      others[1].send.mockClear();
+      others[2].send.mockClear();
+      await expect(service.run(false)).resolves.toMatchObject({ erasuresRedone: 2, failed: [] });
+      expect(asked(1)).toEqual([
+        ['tracking_forget_device', { id: 'd1', check: true }],
+        ['tracking_forget_device', { id: 'd1' }],
+        ['tracking_forget_device', { id: 'gone', check: true }],
+        ['tracking_forget_journey', { journeyId: 'j1' }],
+      ]);
+      expect(asked(2)).toEqual([
+        ['forget_repair_journey', { id: 'j1', check: true }],
+        ['forget_repair_journey', { id: 'j1' }],
+        ['forget_repair_journey', { id: 'gone', check: true }],
+      ]);
+      expect(files.delete.mock.calls).toEqual([[['of-device']], [['of-journey']]]);
+    });
+
     it('says so when one fails, and goes on', async () => {
       deletion.delete.mockRejectedValueOnce(new Error('Deletion stopped at catalogue'));
       const report = await service.run(false);
@@ -209,6 +284,19 @@ describe('RetentionService', () => {
     await expect(service.run(false)).resolves.toMatchObject({ photosWithMetadata: 1 });
     expect((await sharp(tagged).metadata()).exif).toBeUndefined();
     await expect(service.run(false)).resolves.toMatchObject({ photosWithMetadata: 0 });
+    expect(fs.readdirSync(dir).sort()).toEqual(['a.jpg', 'b.png', 'c.pdf']);
+  });
+
+  it('keeps a photo whole when its copy cannot be written', async () => {
+    const dir = path.join(uploads, 'devices');
+    fs.mkdirSync(dir, { recursive: true });
+    const tagged = path.join(dir, 'a.jpg');
+    const before = await jpegWithPosition();
+    fs.writeFileSync(tagged, before);
+    jest.spyOn(fs.promises, 'rename').mockRejectedValueOnce(new Error('ENOSPC'));
+    await expect(service.run(false)).resolves.toMatchObject({ photosWithMetadata: 1 });
+    expect(fs.readFileSync(tagged).equals(before)).toBe(true);
+    expect(fs.readdirSync(dir)).toEqual(['a.jpg']);
   });
 
   it('counts nothing when the folder is gone', async () => {
@@ -226,14 +314,14 @@ describe('RetentionService', () => {
     await expect(service.run(true)).resolves.toBeDefined();
   });
 
-  it('every night, counts only unless deletion is switched on', async () => {
+  it('every night, counts only unless deletion is switched on, but finishes what was asked', async () => {
     const run = jest.spyOn(service, 'run').mockResolvedValue({} as never);
     await service.nightly();
     env.RETENTION_DELETE = 'true';
     await service.nightly();
     run.mockRejectedValueOnce(new Error('RETENTION_RUNNING'));
     await expect(service.nightly()).resolves.toBeUndefined();
-    expect(run.mock.calls).toEqual([[true], [false], [false]]);
+    expect(run.mock.calls).toEqual([[true, true], [false, true], [false, true]]);
   });
 });
 
