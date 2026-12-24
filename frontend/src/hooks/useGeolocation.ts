@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { forgetDetectedGeolocation, setDetectedGeolocation } from "../stores/authSlice";
 import { RootState } from "../stores/globalStore";
@@ -9,6 +9,15 @@ export const useGeolocation = () => {
   const allowed = useConsent("location");
 
   const user = useSelector((state: RootState) => state.auth.user);
+
+  // Signing out clears the position without reloading the page: found again.
+  const located = useSelector((state: RootState) => state.auth.latitude !== null);
+  const wasLocated = useRef(located);
+  const [timesCleared, setTimesCleared] = useState(0);
+  useEffect(() => {
+    if (wasLocated.current && !located) setTimesCleared((times) => times + 1);
+    wasLocated.current = located;
+  }, [located]);
 
   useEffect(() => {
     if (!allowed) {
@@ -105,5 +114,5 @@ export const useGeolocation = () => {
     return () => {
       current = false;
     };
-  }, [dispatch, allowed]);
+  }, [dispatch, allowed, timesCleared]);
 };

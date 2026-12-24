@@ -108,8 +108,7 @@
       "sendResetLink": "Reset-Link senden",
       "sending": "Senden...",
       "backToLogin": "Zurück zur Anmeldung",
-      "resetSent": "Wenn ein Konto diese Adresse verwendet, wurde soeben ein Link zum Zurücksetzen dorthin gesendet. Er ist eine Stunde lang gültig.",
-      "notSent": "Die E-Mail mit dem Link konnte nicht gesendet werden. Bitte versuchen Sie es später erneut."
+      "resetSent": "Wenn ein Konto diese Adresse verwendet, wurde soeben ein Link zum Zurücksetzen dorthin gesendet. Er ist eine Stunde lang gültig."
     },
     "resetPassword": {
       "title": "Passwort zurücksetzen",

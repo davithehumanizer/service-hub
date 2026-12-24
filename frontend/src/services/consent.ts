@@ -52,7 +52,11 @@ export const hasConsent = (category: ConsentCategory) => consent?.choices[catego
 export const saveConsent = (choices: ConsentChoices) => {
   consent = { version: TEXT_VERSION, date: new Date().toISOString(), choices };
   settingsOpen = false;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(consent));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(consent));
+  } catch {
+    // Storage refused or full: the choice holds until the page is left.
+  }
   notify();
 };
 

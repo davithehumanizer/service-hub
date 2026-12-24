@@ -90,12 +90,15 @@ api.interceptors.response.use(
           // le nouveau token dans la requête rejouée.
           originalRequest.headers.Authorization = `Bearer ${newToken}`;
           return api(originalRequest);
-        } else {
-          dispatch(logout()); // Déconnecter l'utilisateur si le refresh échoue
         }
       } catch (refreshError) {
         console.error("Erreur lors du refresh token :", refreshError);
-        dispatch(logout());
+      }
+      dispatch(logout()); // Déconnecter l'utilisateur si le refresh échoue
+      // Rejouée en invité : la session est finie, les pages publiques non.
+      if (originalRequest.headers.Authorization) {
+        delete originalRequest.headers.Authorization;
+        return api(originalRequest);
       }
     }
 

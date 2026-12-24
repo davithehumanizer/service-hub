@@ -108,8 +108,7 @@
       "sendResetLink": "Reset-link versturen",
       "sending": "Versturen...",
       "backToLogin": "Terug naar inloggen",
-      "resetSent": "Als een account dit adres gebruikt, is er zojuist een resetlink naartoe gestuurd. De link werkt één uur.",
-      "notSent": "De e-mail met de link kon niet worden verstuurd. Probeer het later opnieuw."
+      "resetSent": "Als een account dit adres gebruikt, is er zojuist een resetlink naartoe gestuurd. De link werkt één uur."
     },
     "resetPassword": {
       "title": "Wachtwoord opnieuw instellen",
