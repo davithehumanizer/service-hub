@@ -110,6 +110,17 @@ describe('redactSensitive', () => {
     );
   });
 
+  it('masks the edges of the map, centred on the visitor', () => {
+    expect(
+      redactSensitive('/api/v2/repairers?page=1&north=50.9&south=50.8&east=4.4&west=-4.3'),
+    ).toBe(
+      `/api/v2/repairers?page=1&north=${REDACTED}&south=${REDACTED}&east=${REDACTED}&west=${REDACTED}`,
+    );
+    expect(redactSensitive({ bounds: { north: 50.9, south: 50.8, east: 4.4, west: 4.3 } })).toEqual({
+      bounds: { north: null, south: null, east: null, west: null },
+    });
+  });
+
   it('leaves ordinary addresses as they are', () => {
     for (const url of [
       '/api/v1/users/reset-password-request',
