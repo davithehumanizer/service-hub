@@ -343,7 +343,7 @@ const BUILTIN_TOOLS: Partial<ApiTool>[] = [
     shortDescription:
       "Search second-hand and reconditioned spare parts offered by repairers, with prices and availability.",
     fullDescription:
-      "Access the PartsFinder catalogue through the Service Hub proxy. Search the parts repairers put up for sale, browse them by page, or list the ones compatible with a given device brand and model. Each record carries the part model, condition, asking prices, photos, and the repairer selling it with their address and delivery methods. Search results come from PartsFinder's Meilisearch indexes; a single part is read from its API, so the detail is authoritative rather than a cached copy.",
+      "Access the PartsFinder catalogue through the Service Hub proxy. Search the parts repairers put up for sale, browse them by page, or list the ones compatible with a given device brand and model. Each record carries the part model, condition, asking prices, photos, and the repairer selling it with their address. Everything comes from the search indexes that PartsFinder keeps up to date for the Service Hub.",
     // The upstream catalogue, as iFixit's entry points at ifixit.com: the API
     // below is the Service Hub proxy, the site is where the parts live.
     websiteUrl: "https://data.spareparts.care2repair.eu",
@@ -393,8 +393,7 @@ const BUILTIN_TOOLS: Partial<ApiTool>[] = [
       {
         method: "GET",
         path: "/spare-parts/:id",
-        description:
-          "Single spare part, read from the PartsFinder API with the index as fallback",
+        description: "Single spare part",
       },
     ],
   },

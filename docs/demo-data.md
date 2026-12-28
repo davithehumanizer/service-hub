@@ -240,7 +240,7 @@ déclaration ou relevé y est tracé avec l'id de l'utilisateur).
 | Repair Monitor | Environ 195 000 relevés importés ; quelques saisies ne bougent pas les graphiques. |
 | Fixometer | Facteurs écrits dans le code. |
 | Tutoriels iFixit et YouTube, recyclage, assistant | Appels externes ou textes statiques. |
-| Pièces détachées | Application externe (MariaDB, Meilisearch), sans saisie depuis le Service Hub. |
+| Pièces détachées | Application externe (PostgreSQL, Meilisearch), sans saisie depuis le Service Hub. |
 | Catalogue d'API | Saisie déjà possible (`SubmitToolPage`), visible après validation admin. |
 
 Ces données n'ont besoin que d'être retrouvées par la purge si un contributeur
