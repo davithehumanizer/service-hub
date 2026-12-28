@@ -40,12 +40,27 @@ const repairerIcon = new L.Icon({
 });
 
 const STATUS_COLORS: Record<string, string> = {
+  'spare-part-status-new': 'green',
+  'spare-part-status-open-box': 'green',
   'spare-part-status-excellent': 'green',
+  'spare-part-status-very-good': 'teal',
   'spare-part-status-good': 'teal',
   'spare-part-status-fair': 'yellow',
   'spare-part-status-poor': 'orange',
   'spare-part-status-for-parts': 'red',
 };
+
+/** As much of the date as is known: "2017", "June 2017" or "3 June 2017". */
+const formatEstimatedDate = (
+  { date, precision }: NonNullable<MeilisearchHit['estimatedDate']>,
+  locale: string,
+): string =>
+  new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: precision === 'year' ? undefined : 'long',
+    day: precision === 'day' ? 'numeric' : undefined,
+    timeZone: 'UTC',
+  }).format(new Date(date));
 
 const InfoRow: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, value }) => {
   if (!value) return null;
@@ -93,12 +108,10 @@ const SparePartDetail: React.FC = () => {
   const [part, setPart] = useState<MeilisearchHit | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [zoomed, setZoomed] = useState<{ url: string; credit?: string } | null>(null);
+  const [zoomed, setZoomed] = useState<string | null>(null);
 
-  // Always fetched, never taken from navigation state. The search hit that a
-  // list hands over carries the category but no repairer address, while the API
-  // carries the address; reusing the hit therefore drew a different page
-  // depending on whether the visitor arrived from a list or opened the link.
+  // Always fetched, never taken from navigation state: the page is the same
+  // whether the visitor arrived from a list or opened the link.
   useEffect(() => {
     setLoading(true);
     sparePartsService
@@ -151,7 +164,7 @@ const SparePartDetail: React.FC = () => {
 
   const statusColor = STATUS_COLORS[part.status?.slug ?? ''] ?? 'gray';
 
-  const catalogueUrl = sparePartCatalogueUrl(part.objectID, i18n.language);
+  const catalogueUrl = sparePartCatalogueUrl(part.objectID);
   const photos = (part.mediaObjects ?? []).filter(
     (m) => !m.mimeType || m.mimeType.startsWith('image/'),
   );
@@ -194,34 +207,20 @@ const SparePartDetail: React.FC = () => {
       {photos.length > 0 && (
         <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }} spacing="md" mb="lg">
           {photos.map((photo) => (
-            <Stack key={photo.url} gap={4}>
-              {/* flex none: as a flex item the picture's automatic minimum
-                  size is its intrinsic height at the column's width — 4:3 on
-                  these photographs — which reserved a row far taller than the
-                  160px shown, leaving a gap under the credit. */}
-              <Image
-                src={photo.url}
-                alt={photo.originalFilename ?? part.model?.name ?? t('sparePartDetail.sparePart')}
-                radius="md"
-                loading="lazy"
-                h={160}
-                fit="cover"
-                style={{ cursor: 'zoom-in', flex: 'none' }}
-                onClick={() =>
-                  setZoomed({ url: photo.url, credit: photo.originalFilename ?? undefined })
-                }
-                // A part whose image fails to load should not leave a broken icon
-                // in the grid; the placeholder keeps the layout intact.
-                fallbackSrc="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"
-              />
-              {/* The credit is a licence condition, not decoration: these
-                  photographs come from iFixit under CC BY-NC-SA. */}
-              {photo.originalFilename && (
-                <Text size="xs" c="dimmed" lineClamp={2}>
-                  {photo.originalFilename}
-                </Text>
-              )}
-            </Stack>
+            <Image
+              key={photo.url}
+              src={photo.url}
+              alt={part.model?.name ?? t('sparePartDetail.sparePart')}
+              radius="md"
+              loading="lazy"
+              h={160}
+              fit="cover"
+              style={{ cursor: 'zoom-in' }}
+              onClick={() => setZoomed(photo.url)}
+              // A part whose image fails to load should not leave a broken icon
+              // in the grid; the placeholder keeps the layout intact.
+              fallbackSrc="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"
+            />
           ))}
         </SimpleGrid>
       )}
@@ -237,16 +236,7 @@ const SparePartDetail: React.FC = () => {
         zIndex={1100}
         title={part.model?.name ?? t('sparePartDetail.sparePart')}
       >
-        {zoomed && (
-          <Stack gap="sm">
-            <Image src={zoomed.url} alt={zoomed.credit ?? ''} fit="contain" mah="75vh" />
-            {zoomed.credit && (
-              <Text size="sm" c="dimmed">
-                {zoomed.credit}
-              </Text>
-            )}
-          </Stack>
-        )}
+        {zoomed && <Image src={zoomed} alt="" fit="contain" mah="75vh" />}
       </Modal>
 
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
@@ -272,7 +262,7 @@ const SparePartDetail: React.FC = () => {
                 <Badge variant="light" color="gray" size="md">{part.model?.type?.category?.name}</Badge>
               } />
               <InfoRow label={t('sparePartDetail.brandStatus')} value={
-                part.model?.brand?.status?.name
+                part.model?.brand?.status && part.model.brand.status.slug !== 'brand-status-unknown'
                   ? <Text size="sm">{part.model.brand.status.name}</Text>
                   : undefined
               } />
@@ -302,11 +292,7 @@ const SparePartDetail: React.FC = () => {
               )}
               {part.estimatedDate && (
                 <InfoRow label={t('sparePartDetail.estimatedDate')} value={
-                  <Text size="sm">
-                    {typeof part.estimatedDate === 'object'
-                      ? new Date(part.estimatedDate.date).toLocaleDateString()
-                      : part.estimatedDate}
-                  </Text>
+                  <Text size="sm">{formatEstimatedDate(part.estimatedDate, i18n.language)}</Text>
                 } />
               )}
             </Stack>

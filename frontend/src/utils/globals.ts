@@ -9,28 +9,20 @@ const API_URL = process.env.REACT_APP_API_URL || "http://localhost:3000";
 const SPAREPARTS_URL =
   process.env.REACT_APP_SPAREPARTS_URL || "https://data.spareparts.care2repair.eu";
 
-// The catalogue only publishes en and fr; anything else would 404 on the
-// locale segment rather than fall back.
-const catalogueLocale = (language: string): string =>
-  language.startsWith("fr") ? "fr" : "en";
-
-/** Page for one spare part in the PartsFinder catalogue. */
-const sparePartCatalogueUrl = (objectID: string, language: string): string =>
-  `${SPAREPARTS_URL}/${catalogueLocale(language)}/search/details/spare_part/${encodeURIComponent(objectID)}`;
+/** Page for one spare part in the PartsFinder catalogue, in the visitor's language. */
+const sparePartCatalogueUrl = (objectID: string): string =>
+  `${SPAREPARTS_URL}/items/${encodeURIComponent(objectID)}`;
 
 /**
- * The catalogue's own search, opened on spare parts.
- *
- * Its home page holds all three searches — repairers, devices, spare parts —
- * and defaults to repairers, so `category` is what makes the link land where
- * the name promises. Carrying the term over means the visitor does not retype
- * what they just searched here.
+ * The catalogue's own search, opened on spare parts. Carrying the term over
+ * means the visitor does not retype what they just searched here.
  */
-const sparePartsCatalogueSearchUrl = (language: string, query?: string): string => {
-  const params = new URLSearchParams({ category: "spare_part" });
-  if (query) params.set("query", query);
+const sparePartsCatalogueSearchUrl = (query?: string): string => {
+  const params = new URLSearchParams({ tab: "spare_parts" });
+  // The catalogue refuses a longer term with an error page.
+  if (query) params.set("q", query.slice(0, 192));
 
-  return `${SPAREPARTS_URL}/${catalogueLocale(language)}/?${params}`;
+  return `${SPAREPARTS_URL}/?${params}`;
 };
 
 export {
