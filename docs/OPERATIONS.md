@@ -15,7 +15,8 @@ the code.
 
 Pushing to `main` runs everything: unit tests for the 13 backend services, then
 on the server maintenance page on → dump → `down` → `build --no-cache` → `up` →
-migrations → model assignment → maintenance page off → smoke test.
+migrations → model assignment → maintenance page off → smoke test → replaced
+images removed.
 
 The workflow reaches the server through repository secrets, never through
 values written in it: `SERVER_HOST`, `SERVER_USER` and `SSH_PRIVATE_KEY` for
@@ -70,6 +71,17 @@ The pipeline takes a compressed dump before rebuilding, runs migrations
 sequentially afterwards, and finishes with a smoke test that asserts — among
 other things — that `POST /auth/refresh` with only an email is rejected. That
 last check exists because it used to return a valid token for any account.
+
+**Keep the server's disk under 90%.** Past that, Elasticsearch creates no new
+index: a new day's logs have nowhere to go and Kibana can refuse to sign in, with
+"We couldn't log you in", while the site works. It happened on 2026-12-28, four
+months of replaced images and build cache having taken 190 GB. The last step of
+the deploy now removes them, without failing the deploy if it cannot. By hand,
+counting about five minutes for each release to clear:
+
+```bash
+docker image prune -f && docker builder prune -af --filter until=24h && df -h /
+```
 
 ### Maintenance page
 
