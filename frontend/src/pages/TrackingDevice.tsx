@@ -186,7 +186,7 @@ const TrackingDevice = () => {
     if (!device?.model) return;
     startNewJourney(dispatch);
     dispatch(setSearchFoundModels([]));
-    await pickOwnDevice(dispatch, { id: device.id, model: device.model, deviceId: device.deviceId });
+    await pickOwnDevice(dispatch, { ...device, model: device.model });
     history.push("/app/wizard");
   };
 
