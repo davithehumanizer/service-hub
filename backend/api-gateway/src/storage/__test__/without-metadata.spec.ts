@@ -2,8 +2,10 @@ import { BadRequestException } from '@nestjs/common';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import sharp = require('sharp');
+import type Sharp from 'sharp';
 import { carriesMetadata, imageTypeOf, withoutMetadata } from '../without-metadata';
+
+const sharp: typeof Sharp = require('sharp');
 
 // Two pixels wide, one high: a turn shows in the size.
 const PIXEL = { create: { width: 2, height: 1, channels: 3 as const, background: '#336699' } };
@@ -56,6 +58,15 @@ describe('withoutMetadata', () => {
     await expect(withoutMetadata(Buffer.from('not an image'), 'image/jpeg')).rejects.toThrow(
       new BadRequestException('UNREADABLE_IMAGE'),
     );
+  });
+
+  it('refuses another format sent under an accepted type', async () => {
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1"/>');
+    const others = [svg];
+    for (const format of ['gif', 'tiff', 'avif'] as const) others.push(await sharp(PIXEL).toFormat(format).toBuffer());
+    for (const other of others) {
+      await expect(withoutMetadata(other, 'image/jpeg')).rejects.toThrow('UNREADABLE_IMAGE');
+    }
   });
 });
 

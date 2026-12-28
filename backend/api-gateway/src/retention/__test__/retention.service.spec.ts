@@ -9,7 +9,9 @@ import { RetentionService } from '../retention.service';
 import { RetentionController } from '../retention.controller';
 import { RetentionRunDto } from '../retention.dto';
 import { ErasureJournal } from '../erasure-journal';
-import sharp = require('sharp');
+import type Sharp from 'sharp';
+
+const sharp: typeof Sharp = require('sharp');
 
 const PIXEL = { create: { width: 2, height: 1, channels: 3 as const, background: '#336699' } };
 const jpegWithPosition = () =>

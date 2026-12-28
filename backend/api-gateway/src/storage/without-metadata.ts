@@ -1,8 +1,15 @@
 import { BadRequestException } from '@nestjs/common';
-import sharp = require('sharp');
+import type Sharp from 'sharp';
+
+// The package is a function, and its types describe a default export.
+const sharp: typeof Sharp = require('sharp');
 
 // Files are rewritten in place: an open handle would serve the former one.
 sharp.cache({ files: 0 });
+
+// The type is what the sender says: only the accepted formats are ever read.
+sharp.block({ operation: ['VipsForeignLoad'] });
+sharp.unblock({ operation: ['VipsForeignLoadJpeg', 'VipsForeignLoadPng', 'VipsForeignLoadWebp'] });
 
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const IMAGE_EXTENSIONS = /\.(jpe?g|png|webp)$/i;
