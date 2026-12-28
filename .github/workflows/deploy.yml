@@ -305,3 +305,17 @@ jobs:
           fi
 
           echo "All smoke checks passed."
+
+      # Every release leaves the images it replaces and their build cache:
+      # 190 GB in four months. Past 90% of the disk, Elasticsearch creates no
+      # index, so no logs and no Kibana. Last, once the new release answers;
+      # the cache of the last day stays, for a rebuild without --no-cache.
+      - name: Remove the replaced images
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          ssh "$SERVER" << 'EOF'
+            docker image prune -f --filter label=com.docker.compose.project=care2repair | tail -1
+            docker builder prune -af --filter until=24h | tail -1
+            df -h / | tail -1
+          EOF

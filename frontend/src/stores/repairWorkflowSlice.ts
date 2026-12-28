@@ -239,6 +239,17 @@ const repairWorkflowSlice = createSlice({
     setWizardOwnership: (state, action: PayloadAction<string | undefined>) => {
       state.wizardOwnershipId = action.payload;
     },
+    // What is already known of the device answers for it. Picked again, it
+    // keeps what was changed since.
+    pickOwnedDevice: (
+      state,
+      action: PayloadAction<{ id: string; condition: ProductCondition }>,
+    ) => {
+      const { id, condition } = action.payload;
+      if (state.wizardOwnershipId === id) return;
+      state.wizardOwnershipId = id;
+      state.productCondition = condition;
+    },
     dismissDevicePrompt: (state) => {
       state.devicePromptDismissed = true;
     },
@@ -348,6 +359,7 @@ export const {
   resetWorkflow,
   setJourneyOwnership,
   setWizardOwnership,
+  pickOwnedDevice,
   dismissDevicePrompt,
   setJourneyId,
   dismissAccountPrompt,

@@ -11,8 +11,9 @@
 const SENSITIVE_KEY_PATTERN =
   /(password|passwd|pwd|secret|token|authorization|api[-_]?key|credential|bearer)/i;
 
-/** Where the visitor stands, in a search near them. */
-const POSITION_KEY_PATTERN = /^(lat|lng|lon|latitude|longitude)$/i;
+/** Where the visitor stands, in a search near them; the map's edges are around it. */
+const POSITION_KEY_PATTERN =
+  /^(lat|lng|lon|latitude|longitude|north|south|east|west)$/i;
 
 export const REDACTED = '[REDACTED]';
 
@@ -28,7 +29,10 @@ const URL_SECRETS: [RegExp, string][] = [
     `$1${REDACTED}`,
   ],
   [/#[\w.~=&%+-]{16,}/g, `#${REDACTED}`],
-  [/([?&](?:lat|lng|lon|latitude|longitude)=)[^&#\s"']+/gi, `$1${REDACTED}`],
+  [
+    /([?&](?:lat|lng|lon|latitude|longitude|north|south|east|west)=)[^&#\s"']+/gi,
+    `$1${REDACTED}`,
+  ],
 ];
 
 /** Masks the secrets an address carries, in any text. */

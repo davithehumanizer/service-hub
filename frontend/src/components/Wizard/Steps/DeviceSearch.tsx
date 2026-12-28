@@ -650,7 +650,7 @@ export default function DeviceSearch({ showDeviceDetailButton = false, color = '
       {subStep === 0 && !showDeviceDetailButton && (
         <MyDevicesPicker
           onPick={(owned) =>
-            owned.model && pickOwnDevice(dispatch, { id: owned.id, model: owned.model, deviceId: owned.deviceId })
+            owned.model && pickOwnDevice(dispatch, { ...owned, model: owned.model })
           }
         />
       )}
