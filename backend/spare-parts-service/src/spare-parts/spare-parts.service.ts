@@ -14,18 +14,38 @@ const squash = (value: unknown): string =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "");
 
+/**
+ * The words that tell a model from another. "+" is one of them: "Galaxy S24+" is
+ * another phone than "Galaxy S24". A network or a note in brackets is not.
+ */
+const modelWords = (name: unknown): string[] =>
+  String(name ?? "")
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\+/g, " plus ")
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word && !["4g", "5g", "lte"].includes(word));
+
+/** Spaces and dashes differ between the two catalogues: "WM-16 W890" is "WM16W890". */
+const sameModel = (a: string[], b: string[]): boolean =>
+  a.join("") === b.join("");
+
+/** "Serie 4 WAN28290" is "WAN28290" with its range in front. */
+const endsWithModel = (long: string[], short: string[]): boolean =>
+  long.some((_, i) => sameModel(long.slice(i), short));
+
 /** A device model as the catalogue names it, and the device on offer it was read from. */
 interface ModelCandidate {
   slug: string;
   brand: string;
-  name: string;
+  name: string[];
   deviceId?: string;
 }
 
 const candidate = (model: any, deviceId?: string): ModelCandidate => ({
   slug: String(model?.slug ?? ""),
   brand: squash(model?.brand?.name),
-  name: squash(model?.name),
+  name: modelWords(model?.name),
   deviceId,
 });
 
@@ -33,9 +53,9 @@ const candidate = (model: any, deviceId?: string): ModelCandidate => ({
  * Meilisearch ranks by relevance and never refuses: a known brand always brings
  * back that brand's other appliances. The hits have to be checked, not trusted.
  *
- * The two catalogues name the same machine at different lengths ("Galaxy S23" /
- * "Galaxy S23 5G"), so a longer or shorter name is accepted when no name is the
- * same, but only the best ranked one: "Galaxy S23 Ultra" is another phone.
+ * When no name is the same, one that only adds or drops a range in front is
+ * accepted, and only the best ranked. More words behind make another model:
+ * "Galaxy S24 Ultra", "Latitude 5420 Rugged".
  */
 const matching = (
   candidates: ModelCandidate[],
@@ -43,21 +63,21 @@ const matching = (
   model: string,
 ): ModelCandidate[] => {
   const wantBrand = squash(brand);
-  const wantModel = squash(model);
-  if (!wantBrand || !wantModel) {
+  const wantModel = modelWords(model);
+  if (!wantBrand || wantModel.length === 0) {
     return [];
   }
 
   const ofBrand = candidates.filter(
-    (c) => c.slug && c.name && c.brand === wantBrand,
+    (c) => c.slug && c.name.length > 0 && c.brand === wantBrand,
   );
-  const same = ofBrand.filter((c) => c.name === wantModel);
+  const same = ofBrand.filter((c) => sameModel(c.name, wantModel));
   if (same.length > 0) {
     return same;
   }
 
   const close = ofBrand.find(
-    (c) => c.name.includes(wantModel) || wantModel.includes(c.name),
+    (c) => endsWithModel(c.name, wantModel) || endsWithModel(wantModel, c.name),
   );
 
   return close ? ofBrand.filter((c) => c.slug === close.slug) : [];
@@ -178,6 +198,8 @@ export class SparePartsAdapterService {
                 q,
                 limit: 20,
                 attributesToRetrieve: ["compatibleDeviceModels"],
+                // Or twenty parts of one phone leave no room for the next.
+                distinct: "compatibleDeviceModels.slug",
               },
             ],
           },

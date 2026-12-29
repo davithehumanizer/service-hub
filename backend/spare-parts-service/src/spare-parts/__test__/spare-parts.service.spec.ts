@@ -326,14 +326,50 @@ describe('SparePartsAdapterService', () => {
       expectFilter('compatibleDeviceModels.slug IN ["device-model-s23"]');
     });
 
-    it('should accept the best ranked longer name, and only that one', async () => {
-      const fiveG = model('s23-5g', 'Samsung', 'Galaxy S23 5G');
-      const ultra = model('s23-ultra', 'Samsung', 'Galaxy S23 Ultra');
-      answer([], [fiveG, ultra]);
+    it.each([
+      ['Galaxy S23', 'Galaxy S23 5G'],
+      ['Galaxy S23 (Online Exclusive)', 'Galaxy S23'],
+      ['WAN28290', 'Serie 4 WAN28290'],
+      ['Serie 4 WAN28290', 'WAN28290'],
+      ['WM-16 W890', 'WM16W890'],
+    ])('should take "%s" and "%s" for one model', async (wanted, listed) => {
+      answer([], [model('listed', 'Any', listed)]);
 
-      await service.searchByDevice({ brand: 'Samsung', model: 'Galaxy S23' });
+      await service.searchByDevice({ brand: 'Any', model: wanted });
 
-      expectFilter('compatibleDeviceModels.slug IN ["device-model-s23-5g"]');
+      expectFilter('compatibleDeviceModels.slug IN ["device-model-listed"]');
+    });
+
+    it.each([
+      // Production listed the parts of the S24+ on the pages of both others.
+      ['Galaxy S24', 'Galaxy S24+'],
+      ['Galaxy S24 Ultra', 'Galaxy S24+'],
+      ['Galaxy S23 FE', 'Galaxy S23'],
+      ['Latitude 5420 Rugged', 'Latitude 5420'],
+      ['DW9520', 'DW9520D1'],
+    ])('should not take "%s" for "%s"', async (wanted, listed) => {
+      answer([], [model('listed', 'Any', listed)]);
+
+      const result = await service.searchByDevice({
+        brand: 'Any',
+        model: wanted,
+      });
+
+      expect(result).toEqual(nothing);
+    });
+
+    it('should accept only the best ranked of the names with a range in front', async () => {
+      answer(
+        [],
+        [
+          model('serie-4', 'Bosch', 'Serie 4 WAN28290'),
+          model('serie-6', 'Bosch', 'Serie 6 WAN28290'),
+        ],
+      );
+
+      await service.searchByDevice({ brand: 'Bosch', model: 'WAN28290' });
+
+      expectFilter('compatibleDeviceModels.slug IN ["device-model-serie-4"]');
     });
 
     it('should ignore case and punctuation when comparing', async () => {
