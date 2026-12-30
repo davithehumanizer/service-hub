@@ -482,7 +482,7 @@ services:
     # MEILISEARCH_URL and MEILISEARCH_SEARCH_TOKEN come from the env_file above,
     # which the deploy overwrites from the ENV_SPARE_PARTS_SERVICE secret — edit
     # the secret, not the file. The token is scoped to those three indexes and to
-    # the `search` action.
+    # the `search` and `documents.get` actions.
     networks:
       - logging-network
       - platform-network
@@ -594,7 +594,7 @@ networks:
     name: logging-network
     driver: bridge
 
-  # Shared with spareparts_symfony and with the MinIO stack in /opt/platform,
+  # Shared with the spare parts catalogue and with the MinIO stack in /opt/platform,
   # which owns it and must therefore be up first. Being external, a missing
   # network makes `up` refuse to start this entire stack — not just
   # spare-parts-service — so an ordering mistake here takes care2repair.eu down

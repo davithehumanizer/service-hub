@@ -3,7 +3,6 @@ import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { RpcException } from "@nestjs/microservices";
 import { firstValueFrom } from "rxjs";
-import { PartsFinderApiService } from "./parts-finder-api.service";
 
 const SPAREPART_INDEX = "app_prod_data_subdomain_sparepart";
 const DEVICE_INDEX = "app_prod_data_subdomain_device";
@@ -16,33 +15,77 @@ const squash = (value: unknown): string =>
     .replace(/[^a-z0-9]+/g, "");
 
 /**
- * Meilisearch ranks by relevance and never refuses: a known brand always brings
- * back that brand's other appliances. The hit has to be checked, not trusted.
- *
- * Model comparison is loose in both directions — the two catalogues name the
- * same machine at different lengths ("Galaxy S23" / "Galaxy S23 5G").
+ * The words that tell a model from another. "+" is one of them: "Galaxy S24+" is
+ * another phone than "Galaxy S24". A network or a note in brackets is not.
  */
-const matchesDevice = (hit: any, brand: string, model: string): boolean => {
-  if (!hit?.objectID) {
-    return false;
-  }
+const modelWords = (name: unknown): string[] =>
+  String(name ?? "")
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\+/g, " plus ")
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word && !["4g", "5g", "lte"].includes(word));
 
-  const hitBrand = squash(hit?.model?.brand?.name);
-  const hitModel = squash(hit?.model?.name);
+/** Spaces and dashes differ between the two catalogues: "WM-16 W890" is "WM16W890". */
+const sameModel = (a: string[], b: string[]): boolean =>
+  a.join("") === b.join("");
+
+/** "Serie 4 WAN28290" is "WAN28290" with its range in front. */
+const endsWithModel = (long: string[], short: string[]): boolean =>
+  long.some((_, i) => sameModel(long.slice(i), short));
+
+/** A device model as the catalogue names it, and the device on offer it was read from. */
+interface ModelCandidate {
+  slug: string;
+  brand: string;
+  name: string[];
+  deviceId?: string;
+}
+
+const candidate = (model: any, deviceId?: string): ModelCandidate => ({
+  slug: String(model?.slug ?? ""),
+  brand: squash(model?.brand?.name),
+  name: modelWords(model?.name),
+  deviceId,
+});
+
+/**
+ * Meilisearch ranks by relevance and never refuses: a known brand always brings
+ * back that brand's other appliances. The hits have to be checked, not trusted.
+ *
+ * When no name is the same, one that only adds or drops a range in front is
+ * accepted, and only the best ranked. More words behind make another model:
+ * "Galaxy S24 Ultra", "Latitude 5420 Rugged".
+ */
+const matching = (
+  candidates: ModelCandidate[],
+  brand: string,
+  model: string,
+): ModelCandidate[] => {
   const wantBrand = squash(brand);
-  const wantModel = squash(model);
-
-  if (!hitBrand || !hitModel || !wantBrand || !wantModel) {
-    return false;
+  const wantModel = modelWords(model);
+  if (!wantBrand || wantModel.length === 0) {
+    return [];
   }
 
-  return (
-    hitBrand === wantBrand &&
-    (hitModel === wantModel ||
-      hitModel.includes(wantModel) ||
-      wantModel.includes(hitModel))
+  const ofBrand = candidates.filter(
+    (c) => c.slug && c.name.length > 0 && c.brand === wantBrand,
   );
+  const same = ofBrand.filter((c) => sameModel(c.name, wantModel));
+  if (same.length > 0) {
+    return same;
+  }
+
+  const close = ofBrand.find(
+    (c) => endsWithModel(c.name, wantModel) || endsWithModel(wantModel, c.name),
+  );
+
+  return close ? ofBrand.filter((c) => c.slug === close.slug) : [];
 };
+
+/** `field IN ["a", "b"]`, each value once. */
+const isOneOf = (field: string, values: string[]): string =>
+  `${field} IN [${[...new Set(values)].map((v) => JSON.stringify(v)).join(", ")}]`;
 
 @Injectable()
 export class SparePartsAdapterService {
@@ -53,7 +96,6 @@ export class SparePartsAdapterService {
   constructor(
     private readonly httpService: HttpService,
     private readonly configService: ConfigService,
-    private readonly partsFinderApi: PartsFinderApiService,
   ) {
     this.baseUrl = this.configService.get<string>(
       "MEILISEARCH_URL",
@@ -99,41 +141,24 @@ export class SparePartsAdapterService {
       return { hits: [], estimatedTotalHits: 0, offset: 0, limit: 20 };
     }
   }
-  /**
-   * One part, read from the PartsFinder API rather than the search index.
-   *
-   * The index is a search projection: its shape is decided by a normalizer on
-   * the other side and changes without notice, it holds only what someone
-   * thought worth searching, and it drops anything the normalizer rejects. For a
-   * detail view that is the wrong contract. The API is versioned, scoped, and
-   * carries the fields a detail page actually needs — prices, the device the
-   * part belongs to, image links.
-   *
-   * Falls back to the index when the API is unreachable or unconfigured, so a
-   * misconfigured client degrades to the previous behaviour instead of an empty
-   * page.
-   */
+  /** One part. Its document is written for Service Hub: it holds all that the page shows. */
   async getById(data: { id: string }): Promise<any> {
-    const fromApi = await this.partsFinderApi.getSparePart(data.id);
-    if (fromApi) {
-      return fromApi;
-    }
-
     try {
-      // Fallback: search the index for the id and take the matching hit. This
-      // is a search for a known identifier, which is why it is a fallback and
-      // not the main path — Meilisearch tokenises the UUID and can return
-      // near-misses, so the exact objectID match below is doing real work.
-      const url = `${this.baseUrl}/indexes/${SPAREPART_INDEX}/search`;
-      const body = { q: data.id, limit: 5 };
+      const url = `${this.baseUrl}/indexes/${SPAREPART_INDEX}/documents/${encodeURIComponent(data.id)}`;
       const response = await firstValueFrom(
-        this.httpService.post<any>(url, body, { headers: this.headers() }),
+        this.httpService.get<any>(url, { headers: this.headers() }),
       );
-      const hits: any[] = response.data?.hits ?? [];
-
-      return hits.find((h) => h.objectID === data.id) ?? null;
+      return response.data;
     } catch (error: any) {
-      this.logger.error(`Meilisearch getById error: ${error?.message}`);
+      // The code, not the 404 alone: a missing index answers 404 too.
+      const code = error?.response?.data?.code;
+      if (code === "document_not_found") {
+        return null;
+      }
+
+      this.logger.error(
+        `Meilisearch getById error: ${error?.message}${code ? ` (${code})` : ""}`,
+      );
       // An index out of reach says nothing about the part: null would be
       // answered "not found".
       throw new RpcException({
@@ -154,50 +179,74 @@ export class SparePartsAdapterService {
   }): Promise<any> {
     const { brand, model, offset = 0, limit = 20 } = data;
     try {
-      // Ten candidates, not one: the top hit is often the wrong appliance of the
-      // right brand. See matchesDevice.
-      const deviceUrl = `${this.baseUrl}/indexes/${DEVICE_INDEX}/search`;
-      const deviceResponse = await firstValueFrom(
+      // Read from both sides: a model can have parts that fit it and no device
+      // on offer, or a device on offer whose parts were not declared to fit it.
+      const q = `${brand} ${model}`;
+      const found = await firstValueFrom(
         this.httpService.post<any>(
-          deviceUrl,
-          { q: `${brand} ${model}`, limit: 10 },
+          `${this.baseUrl}/multi-search`,
+          {
+            queries: [
+              {
+                indexUid: DEVICE_INDEX,
+                q,
+                limit: 20,
+                attributesToRetrieve: ["objectID", "model"],
+              },
+              {
+                indexUid: SPAREPART_INDEX,
+                q,
+                limit: 20,
+                attributesToRetrieve: ["compatibleDeviceModels"],
+                // Or twenty parts of one phone leave no room for the next.
+                distinct: "compatibleDeviceModels.slug",
+              },
+            ],
+          },
           { headers: this.headers() },
         ),
       );
-      const deviceHit = (deviceResponse.data?.hits ?? []).find((hit: any) =>
-        matchesDevice(hit, brand, model),
+      const [devices, parts] = (found.data?.results ?? []).map(
+        (result: any) => result?.hits ?? [],
+      );
+      const models = matching(
+        [
+          ...(devices ?? []).map((d: any) => candidate(d.model, d.objectID)),
+          ...(parts ?? []).flatMap((p: any) =>
+            (p.compatibleDeviceModels ?? []).map((m: any) => candidate(m)),
+          ),
+        ],
+        brand,
+        model,
       );
 
-      if (!deviceHit) {
+      if (models.length === 0) {
         // No brand-only fallback here on purpose: it is what put a television
         // board on a phone page.
         this.logger.warn(
-          `searchByDevice: no device matching "${brand} ${model}", returning nothing`,
+          `searchByDevice: no device model matching "${q}", returning nothing`,
         );
         return { hits: [], estimatedTotalHits: 0, offset, limit };
       }
 
-      // Step 2: filter spare parts on the device they belong to.
-      //
-      // This used to pass the device UUID as the query text. No spare part
-      // document contained it, so Meilisearch split the UUID on its hyphens,
-      // matched the fragments against everything, and returned the entire
-      // catalogue for every device — a wrong answer that looks like a right
-      // one. A filter either matches or returns nothing.
-      //
-      // device.id must be in the index's filterable attributes; Meilisearch
-      // rejects the request outright otherwise, which the catch below turns
-      // into an empty list.
-      const spareUrl = `${this.baseUrl}/indexes/${SPAREPART_INDEX}/search`;
+      const filters = [
+        isOneOf(
+          "compatibleDeviceModels.slug",
+          models.map((m) => m.slug),
+        ),
+      ];
+      const deviceIds = models.flatMap((m) => m.deviceId ?? []);
+      if (deviceIds.length > 0) {
+        filters.push(isOneOf("device.id", deviceIds));
+      }
+
+      // Both fields must be filterable in the catalogue's index: Meilisearch
+      // rejects the request otherwise, which the catch below turns into an
+      // empty list.
       const response = await firstValueFrom(
         this.httpService.post<any>(
-          spareUrl,
-          {
-            q: '',
-            filter: `device.id = "${deviceHit.objectID}"`,
-            offset,
-            limit,
-          },
+          `${this.baseUrl}/indexes/${SPAREPART_INDEX}/search`,
+          { q: "", filter: filters.join(" OR "), offset, limit },
           { headers: this.headers() },
         ),
       );

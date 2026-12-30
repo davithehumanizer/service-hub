@@ -44,10 +44,10 @@ export interface MeilisearchHit {
   model: SparePartModel;
   serialNumber?: string;
   status?: { slug: string; name: string };
+  /** A complete date, whose month or day means nothing beyond `precision`. */
   estimatedDate?: {
     date: string;
-    timezone_type: number;
-    timezone: string;
+    precision: 'year' | 'month' | 'day';
   } | null;
   prices: SparePartPrice[];
   repairer: SparePartRepairer;
@@ -62,7 +62,6 @@ export interface MeilisearchHit {
   mediaObjects?: Array<{
     url: string;
     mimeType?: string | null;
-    originalFilename?: string | null;
   }>;
   [key: string]: any;
 }

@@ -23,7 +23,10 @@ import { sparePartsCatalogueSearchUrl } from '../utils/globals';
 const PAGE_SIZE = 20;
 
 const STATUS_COLORS: Record<string, string> = {
+  'spare-part-status-new': 'green',
+  'spare-part-status-open-box': 'green',
   'spare-part-status-excellent': 'green',
+  'spare-part-status-very-good': 'teal',
   'spare-part-status-good': 'teal',
   'spare-part-status-fair': 'yellow',
   'spare-part-status-poor': 'orange',
@@ -91,7 +94,7 @@ const SparePartCard: React.FC<{ hit: MeilisearchHit; onClick: () => void }> = ({
 };
 
 const SparePartsCatalog: React.FC = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const history = useHistory();
   const location = useLocation();
   const params = new URLSearchParams(location.search);
@@ -182,7 +185,7 @@ const SparePartsCatalog: React.FC = () => {
             component="a"
             // The catalogue is a separate application on its own domain, so
             // this opens in a new tab rather than replacing the session here.
-            href={sparePartsCatalogueSearchUrl(i18n.language, query)}
+            href={sparePartsCatalogueSearchUrl(query)}
             target="_blank"
             rel="noopener noreferrer"
             variant="light"
